@@ -25,7 +25,13 @@ class KometDeltakerReplikering(
         }
 
         db.session {
-            // TODO: Gjeninnfør tidsstempelsjekken etter replay og verifisering av deltakere fra Komet.
+            val stored = queries.kometDeltaker.get(id)
+
+            if (stored != null && deltaker.oppdatertTidspunkt < stored.oppdatertTidspunkt) {
+                logger.info("Hopper over deltaker med id=$id fordi innkommende oppdatertTidspunkt er eldre enn lagret")
+                return@session
+            }
+
             logger.info("Forsøker å lagre deltaker med id=$id")
             queries.kometDeltaker.upsertKometDeltaker(deltaker)
         }

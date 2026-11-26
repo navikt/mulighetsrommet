@@ -50,7 +50,10 @@ class ReplikerDeltakerUseCase(
     private fun QueryContext.harEndringer(nyDeltaker: Deltaker): Boolean {
         val eksisterende = repository.deltaker.get(nyDeltaker.id) ?: return true
 
-        // TODO: Gjeninnfør tidsstempelsjekken etter replay og verifisering av deltakere fra Komet.
+        if (nyDeltaker.endretTidspunkt < eksisterende.endretTidspunkt) {
+            return false
+        }
+
         return eksisterende != nyDeltaker
     }
 }
