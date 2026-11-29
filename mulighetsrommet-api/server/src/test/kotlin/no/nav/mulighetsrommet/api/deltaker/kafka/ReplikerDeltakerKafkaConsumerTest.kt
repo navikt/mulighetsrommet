@@ -166,7 +166,7 @@ class ReplikerDeltakerKafkaConsumerTest : FunSpec({
             }
         }
 
-        test("overskriver ikke deltakelser når tidspunkt for endring er eldre enn det som er lagret i databasen") {
+        test("overskriver deltakelser når tidspunkt for endring er eldre enn det som er lagret i databasen") {
             val deltakerConsumer = createConsumer()
 
             val id = UUID.randomUUID()
@@ -203,8 +203,8 @@ class ReplikerDeltakerKafkaConsumerTest : FunSpec({
 
             database.run {
                 repository.deltaker.get(id).shouldNotBeNull().should {
-                    it.status.type shouldBe DeltakerStatusType.AVBRUTT
-                    it.endretTidspunkt shouldBe avbruttInstant
+                    it.status.type shouldBe DeltakerStatusType.DELTAR
+                    it.endretTidspunkt shouldBe Instant.parse("2023-01-31T23:00:00Z")
                 }
             }
         }

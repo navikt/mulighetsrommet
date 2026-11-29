@@ -110,7 +110,7 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
             }
         }
 
-        test("hopper over deltaker hvis innkommende endretTidspunkt er eldre enn lagret") {
+        test("oppdaterer deltaker hvis innkommende endretTidspunkt er eldre enn lagret") {
             db.session {
                 queries.kometDeltaker.upsertKometDeltaker(TestFixtures.Deltaker.GruppeAmo)
             }
@@ -122,7 +122,9 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
             deltakerConsumer.consume(utdatertDeltaker.id, Json.encodeToJsonElement(utdatertDeltaker))
 
             db.session {
-                queries.kometDeltaker.get(amtDeltakerEksternV1.id)?.startDato.shouldBeNull()
+                val lagret = queries.kometDeltaker.get(amtDeltakerEksternV1.id).shouldNotBeNull()
+                lagret.startDato shouldBe LocalDate.of(2025, 1, 1)
+                lagret.oppdatertTidspunkt shouldBe LocalDateTime.parse("2021-12-31T00:00:00")
             }
         }
 
@@ -236,7 +238,7 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
             }
         }
 
-        test("beholder lagret deltaker når tidsstempelet er mer enn tre sekunder eldre") {
+        test("oppdaterer lagret deltaker når tidsstempelet er mer enn tre sekunder eldre") {
             db.session {
                 queries.kometDeltaker.upsertKometDeltaker(
                     TestFixtures.Deltaker.GruppeAmo.copy(
@@ -259,10 +261,10 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
 
             db.session {
                 val lagret = queries.kometDeltaker.get(deltaker.id).shouldNotBeNull()
-                lagret.oppdatertTidspunkt shouldBe LocalDateTime.parse("2025-01-02T11:00:03.000001")
-                lagret.startDato.shouldBeNull()
-                lagret.prosentStilling shouldBe 50f
-                lagret.dagerPerUke shouldBe 2.5f
+                lagret.oppdatertTidspunkt shouldBe LocalDateTime.parse("2025-01-02T11:00:00")
+                lagret.startDato shouldBe LocalDate.of(2025, 1, 1)
+                lagret.prosentStilling shouldBe 75f
+                lagret.dagerPerUke shouldBe 3f
             }
         }
 
