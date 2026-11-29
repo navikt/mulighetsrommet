@@ -63,7 +63,7 @@ class ReplikerDeltakerUseCaseTest : FunSpec({
         db.repository.deltaker.get(eksisterende.id).shouldBeNull()
     }
 
-    test("overskriver ikke deltaker når tidspunkt for endring er eldre enn det som er lagret i databasen") {
+    test("overskriver deltaker når tidspunkt for endring er eldre enn det som er lagret i databasen") {
         val db = TestAdminDatabase()
 
         val nyereEndring = Instant.parse("2023-03-01T00:00:00Z")
@@ -86,11 +86,11 @@ class ReplikerDeltakerUseCaseTest : FunSpec({
         val replikerDeltaker = ReplikerDeltakerUseCase(db)
 
         replikerDeltaker.execute(ReplikerDeltaker(id, eldreDeltaker))
-            .shouldBe(ReplikerDeltakerResultat.IngenEndring)
+            .shouldBe(ReplikerDeltakerResultat.Lagret(lagretDeltaker.gjennomforingId))
 
         db.repository.deltaker.get(id).shouldNotBeNull().should {
-            it.status.type shouldBe DeltakerStatusType.DELTAR
-            it.endretTidspunkt shouldBe nyereEndring
+            it.status.type shouldBe DeltakerStatusType.AVBRUTT
+            it.endretTidspunkt shouldBe Instant.parse("2023-02-01T00:00:00Z")
         }
     }
 
@@ -192,7 +192,7 @@ class ReplikerDeltakerUseCaseTest : FunSpec({
         }
     }
 
-    test("beholder deltaker når innkommende tidsstempel er mer enn tre sekunder eldre") {
+    test("oppdaterer deltaker når innkommende tidsstempel er mer enn tre sekunder eldre") {
         val db = TestAdminDatabase()
         val lagret = DeltakerFixtures.createDeltaker(
             gjennomforingId = UUID.randomUUID(),
@@ -207,11 +207,11 @@ class ReplikerDeltakerUseCaseTest : FunSpec({
         )
 
         ReplikerDeltakerUseCase(db).execute(ReplikerDeltaker(eldre.id, eldre))
-            .shouldBe(ReplikerDeltakerResultat.IngenEndring)
+            .shouldBe(ReplikerDeltakerResultat.Lagret(lagret.gjennomforingId))
 
         db.repository.deltaker.get(lagret.id).shouldNotBeNull().should {
-            it.status.type shouldBe DeltakerStatusType.DELTAR
-            it.endretTidspunkt shouldBe Instant.parse("2025-01-02T11:00:03.000001Z")
+            it.status.type shouldBe DeltakerStatusType.AVBRUTT
+            it.endretTidspunkt shouldBe Instant.parse("2025-01-02T11:00:00Z")
         }
     }
 })

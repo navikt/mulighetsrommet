@@ -25,14 +25,7 @@ class KometDeltakerReplikering(
         }
 
         db.session {
-            val stored = queries.kometDeltaker.get(id)
-
-            // TODO: Fjern toleransen etter replay av deltakere med feilaktig nyere tidsstempel fra Komet.
-            if (stored != null && deltaker.oppdatertTidspunkt < stored.oppdatertTidspunkt.minusSeconds(3)) {
-                logger.info("Hopper over deltaker med id=$id fordi innkommende oppdatertTidspunkt er mer enn tre sekunder eldre enn lagret")
-                return@session
-            }
-
+            // TODO: Gjeninnfør tidsstempelsjekken etter replay og verifisering av deltakere fra Komet.
             logger.info("Forsøker å lagre deltaker med id=$id")
             queries.kometDeltaker.upsertKometDeltaker(deltaker)
         }
