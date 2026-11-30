@@ -14,6 +14,7 @@ import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
 import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.mapper.UtbetalingMapper
 import no.nav.mulighetsrommet.api.utbetaling.model.SystemgenerertPrismodell
 import no.nav.mulighetsrommet.api.utbetaling.model.Tilskuddstype
@@ -126,7 +127,7 @@ class GenererUtbetalingService(
             statuser = listOf(TilsagnStatus.GODKJENT),
         )
         return hentGenererteUtbetalinger(gjennomforingId).map { utbetaling ->
-            val blokkeringer = blokkeringer(utbetaling.periode, utbetaling.beregning, forslag, godkjenteTilsagn)
+            val blokkeringer = blokkeringer(utbetaling.periode, utbetaling.beregning, utbetaling.tilskuddstype, forslag, godkjenteTilsagn)
             queries.utbetaling.setBlokkeringer(utbetaling.id, blokkeringer)
             utbetaling.copy(blokkeringer = blokkeringer)
         }
@@ -217,6 +218,7 @@ class GenererUtbetalingService(
         periode: Periode,
         beregning: UtbetalingBeregning,
     ): Utbetaling {
+        val tilskuddstype = Tilskuddstype.TILTAK_DRIFTSTILSKUDD
         val forrigeKrav = db.session { queries.utbetaling.getSisteGodkjenteUtbetaling(gjennomforingId) }
         val forrigeReferanse = when (forrigeKrav?.betalingsinformasjon) {
             is Betalingsinformasjon.BBan -> forrigeKrav.betalingsinformasjon.referanse
@@ -228,14 +230,14 @@ class GenererUtbetalingService(
                 gjennomforingId = gjennomforingId,
                 statuser = listOf(TilsagnStatus.GODKJENT),
             )
-            blokkeringer(periode, beregning, forslag, godkjenteTilsagn)
+            blokkeringer(periode, beregning, tilskuddstype, forslag, godkjenteTilsagn)
         }
         val opprett = UpsertUtbetaling.Generering(
             id = UUID.randomUUID(),
             gjennomforingId = gjennomforingId,
             periode = periode,
             beregning = beregning,
-            tilskuddstype = Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
+            tilskuddstype = tilskuddstype,
             referanse = forrigeReferanse,
             blokkeringer = blokkeringer,
         )
@@ -264,11 +266,18 @@ class GenererUtbetalingService(
     private fun blokkeringer(
         periode: Periode,
         beregning: UtbetalingBeregning,
+        tilskuddstype: Tilskuddstype,
         forslag: List<DeltakerForslag>,
         tilsagn: List<Tilsagn>,
     ): Set<Utbetaling.Blokkering> {
         val relevanteForslag = UtbetalingAdvarsler.relevanteForslag(periode, beregning, forslag)
-        val relevanteTilsagn = tilsagn.filter { it.periode.intersects(periode) && it.status == TilsagnStatus.GODKJENT }
+        val tilsagnTyper = TilsagnType.fromTilskuddstype(tilskuddstype)
+        val relevanteTilsagn = tilsagn.filter {
+            it.periode.intersects(periode) &&
+                it.status == TilsagnStatus.GODKJENT &&
+                it.type in tilsagnTyper &&
+                it.beregning.output.pris.valuta == beregning.output.pris.valuta
+        }
 
         return setOfNotNull(
             Utbetaling.Blokkering.UBEHANDLET_FORSLAG.takeIf {
