@@ -316,8 +316,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       express-prom-bundle:
-        specifier: 8.0.0
-        version: 8.0.0(prom-client@15.1.3)
+        specifier: 9.0.0
+        version: 9.0.0(@prometheus-io/client@0.16.1)
       html-react-parser:
         specifier: 6.1.10
         version: 6.1.10(@types/react@19.2.14)(react@19.2.8)
@@ -5155,11 +5155,11 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  express-prom-bundle@8.0.0:
-    resolution: {integrity: sha512-UHdpaMks6Z/tvxQsNzhsE7nkdXb4/zEh/jwN0tfZSZOEF+aD0dlfl085EU4jveOq09v01c5sIUfjV4kJODZ2eQ==}
-    engines: {node: '>=18'}
+  express-prom-bundle@9.0.0:
+    resolution: {integrity: sha512-L+QSdn4BCTYNCM+njYUzoWqvDRDcZhcSYDuCe4ifTMgqbH5xu2z/y6DcJJM18f2WkHd4TuQh5YgTlqbfw8I7kQ==}
+    engines: {node: '>=22'}
     peerDependencies:
-      prom-client: '>=15.0.0'
+      '@prometheus-io/client': '>=0.16.0'
 
   express@5.3.0:
     resolution: {integrity: sha512-qCqy1xSoaugxOD4IVHb1ZWdkvCF2W3aE2okKouWj8VwJ+ztskSiXoBnCSJqfKT+cVPJhuJqe9YLbY425+Zh00g==}
@@ -6499,6 +6499,10 @@ packages:
 
   on-finished@2.4.1:
     resolution: {integrity: sha512-oVlzkg3ENAhCk2zdv7IJwd/QUD4z2RxRwpkcGY8psCVcCYZNq4wYnVWALHM+brtuJjePWiYF/ClmuDr8Ch5+kg==}
+    engines: {node: '>= 0.8'}
+
+  on-finished@2.4.2:
+    resolution: {integrity: sha512-ATWUv387i+nLD49EiDoOft5scf32Vsdz3ktrQJG9bi7jRFmaXTssvyvj1EmeKVVgvesbqUtvQQvaS2TpTukAZQ==}
     engines: {node: '>= 0.8'}
 
   on-headers@1.1.0:
@@ -12756,7 +12760,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       http-errors: 2.0.1
       iconv-lite: 0.7.3
-      on-finished: 2.4.1
+      on-finished: 2.4.2
       qs: 6.16.1
       raw-body: 3.0.2
       type-is: 2.1.0
@@ -13612,11 +13616,11 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  express-prom-bundle@8.0.0(prom-client@15.1.3):
+  express-prom-bundle@9.0.0(@prometheus-io/client@0.16.1):
     dependencies:
+      '@prometheus-io/client': 0.16.1
       '@types/express': 5.0.6
-      on-finished: 2.4.1
-      prom-client: 15.1.3
+      on-finished: 2.4.2
       url-value-parser: 2.2.0
 
   express@5.3.0:
@@ -13717,7 +13721,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       encodeurl: 2.0.0
       escape-html: 1.0.3
-      on-finished: 2.4.1
+      on-finished: 2.4.2
       parseurl: 1.3.3
       statuses: 2.0.2
     transitivePeerDependencies:
@@ -15089,6 +15093,10 @@ snapshots:
     dependencies:
       ee-first: 1.1.1
 
+  on-finished@2.4.2:
+    dependencies:
+      ee-first: 1.1.1
+
   on-headers@1.1.0: {}
 
   once@1.4.0:
@@ -16089,7 +16097,7 @@ snapshots:
       http-errors: 2.0.1
       mime-types: 3.0.2
       ms: 2.1.3
-      on-finished: 2.4.1
+      on-finished: 2.4.2
       range-parser: 1.3.0
       statuses: 2.0.2
     transitivePeerDependencies:
