@@ -49,13 +49,12 @@ class OppgaverService(val db: ApiDatabase) {
                     ),
                 )
                 addAll(
-                    queries.oppgave
-                        .getDeltakerManglerTilsagnOppgaveData(
-                            tiltakskoder = tiltakskoder.ifEmpty { null },
-                            arrangorer = arrangorer.ifEmpty { null },
-                            navEnheter = navEnheter.ifEmpty { null },
-                        )
-                        .mapNotNull { toOppgave(it, ansatt) },
+                    tilsagnManglerOppgaver(
+                        tiltakskoder = tiltakskoder,
+                        arrangorer = arrangorer,
+                        kostnadssteder = navEnheter,
+                        ansatt = ansatt,
+                    ),
                 )
             }
             if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.UTBETALING_LINJE }) {
@@ -159,6 +158,23 @@ class OppgaverService(val db: ApiDatabase) {
                 kostnadssteder = kostnadssteder.ifEmpty { null },
                 tiltakskoder = tiltakskoder.ifEmpty { null },
                 arrangorer = arrangorer.ifEmpty { null },
+            )
+            .asSequence()
+            .mapNotNull { toOppgave(it, ansatt) }
+            .toList()
+    }
+
+    private fun QueryContext.tilsagnManglerOppgaver(
+        tiltakskoder: Set<Tiltakskode>,
+        kostnadssteder: Set<NavEnhetNummer>,
+        arrangorer: Set<UUID>,
+        ansatt: NavAnsatt,
+    ): List<Oppgave> {
+        return queries.oppgave
+            .getDeltakerManglerTilsagnOppgaveData(
+                tiltakskoder = tiltakskoder.ifEmpty { null },
+                arrangorer = arrangorer.ifEmpty { null },
+                navEnheter = kostnadssteder.ifEmpty { null },
             )
             .asSequence()
             .mapNotNull { toOppgave(it, ansatt) }
