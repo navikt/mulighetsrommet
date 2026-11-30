@@ -22,7 +22,7 @@
   "dependencies": {
     "@grafana/faro-web-sdk": "2.14.0",
     "@highcharts/react": "5.4.0",
-    "@hookform/resolvers": "7.0.6",
+    "@hookform/resolvers": "7.0.8",
     "@mr/frontend-common": "workspace:*",
     "@navikt/aksel-icons": "8.22.1",
     "@navikt/ds-css": "8.22.1",
@@ -33,8 +33,8 @@
     "@portabletext/toolbar": "9.0.27",
     "@portabletext/types": "4.0.2",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/react-query": "5.107.1",
-    "@tanstack/react-query-devtools": "5.107.1",
+    "@tanstack/react-query": "5.108.3",
+    "@tanstack/react-query-devtools": "5.108.3",
     "@tiltaksadministrasjon/api-client": "workspace:*",
     "@unhead/react": "3.4.3",
     "dequal": "2.0.3",
@@ -59,16 +59,16 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.3.0",
-    "axe-core": "4.14.0",
+    "axe-core": "4.14.1",
     "cross-env": "10.1.0",
     "eslint": "10.15.0",
-    "msw": "3.0.6",
+    "msw": "3.0.7",
     "playwright": "1.65.1",
     "postcss": "8.5.33",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "8.3.8",
-    "vitest": "5.1.0"
+    "vitest": "5.1.1"
   },
   "msw": {
     "workerDirectory": [
