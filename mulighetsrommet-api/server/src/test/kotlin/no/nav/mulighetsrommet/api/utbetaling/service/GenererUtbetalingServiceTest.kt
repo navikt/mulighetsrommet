@@ -36,7 +36,9 @@ import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFi
 import no.nav.mulighetsrommet.api.tilsagn.TilsagnService
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningFastSatsPerBenyttetPlassPerManed
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningFri
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.FastSatsPerAvtaltTiltaksplassPerManedBeregning
 import no.nav.mulighetsrommet.api.utbetaling.model.FastSatsPerTiltaksplassPerManedBeregning
@@ -62,6 +64,8 @@ import no.nav.mulighetsrommet.model.Kontonummer
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
+import no.nav.mulighetsrommet.model.Valuta
+import no.nav.mulighetsrommet.model.withValuta
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -146,7 +150,7 @@ class GenererUtbetalingServiceTest : FunSpec({
         }
 
         test("lagrer tidligste tidspunkt for utbetaling basert på konfigurert kalkulering") {
-            var tidligstTidspunktForUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, periode ->
+            val tidligstTidspunktForUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, periode ->
                 if (periode == januar) februar.start.atStartOfDay().toInstant(ZoneOffset.UTC) else null
             }
             val service = createUtbetalingService(
@@ -857,16 +861,16 @@ class GenererUtbetalingServiceTest : FunSpec({
                 ),
             ).initialize(database.api)
 
-            var utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
+            val utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
 
-            utbetaling = database.run {
+            val avbruttUtbetaling = database.run {
                 queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.AVBRUTT)
                 queries.utbetaling.getOrError(utbetaling.id)
             }
 
-            val regenerert = service.regenererUtbetaling(utbetaling).shouldNotBeNull()
-            regenerert.id shouldNotBe utbetaling.id
-            regenerert.beregning shouldBe utbetaling.beregning
+            val regenerert = service.regenererUtbetaling(avbruttUtbetaling).shouldNotBeNull()
+            regenerert.id shouldNotBe avbruttUtbetaling.id
+            regenerert.beregning shouldBe avbruttUtbetaling.beregning
         }
 
         test("regenering feiler hvis allerede regenerert") {
@@ -881,16 +885,16 @@ class GenererUtbetalingServiceTest : FunSpec({
                 ),
             ).initialize(database.api)
 
-            var utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
+            val utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
 
-            utbetaling = database.run {
+            val avbruttUtbetaling = database.run {
                 queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.AVBRUTT)
                 queries.utbetaling.getOrError(utbetaling.id)
             }
 
-            service.regenererUtbetaling(utbetaling)
+            service.regenererUtbetaling(avbruttUtbetaling)
             shouldThrow<IllegalArgumentException> {
-                service.regenererUtbetaling(utbetaling).shouldBeNull()
+                service.regenererUtbetaling(avbruttUtbetaling).shouldBeNull()
             }
         }
     }
@@ -1036,6 +1040,66 @@ class GenererUtbetalingServiceTest : FunSpec({
             val utbetaling = service.genererUtbetalingerForPeriode(januar)
                 .shouldHaveSize(1)
                 .first()
+
+            utbetaling.blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
+        }
+
+        test("generert utbetaling blir blokkert når det ikke finnes et tilsagn med gyldig type") {
+            MulighetsrommetTestDomain(
+                deltakere = listOf(deltaker),
+            ) {
+                queries.tilsagn.upsert(aftTilsagn.copy(type = TilsagnType.INVESTERING))
+                setTilsagnStatus(aftTilsagn, TilsagnStatus.GODKJENT)
+            }.initialize(database.api)
+
+            val utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
+
+            utbetaling.blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
+            database.run {
+                queries.utbetaling.getOrError(utbetaling.id).blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
+            }
+        }
+
+        test("generert utbetaling blir blokkert når tilsagnet har feil valuta") {
+            MulighetsrommetTestDomain(
+                deltakere = listOf(deltaker),
+            ) {
+                queries.tilsagn.upsert(
+                    aftTilsagn.copy(
+                        belopBrukt = 0.withValuta(Valuta.SEK),
+                        beregning = TilsagnBeregningFri.beregn(
+                            TilsagnBeregningFri.Input(1000.withValuta(Valuta.SEK)),
+                        ),
+                    ),
+                )
+                setTilsagnStatus(aftTilsagn, TilsagnStatus.GODKJENT)
+            }.initialize(database.api)
+
+            val utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
+
+            utbetaling.blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
+            database.run {
+                queries.utbetaling.getOrError(utbetaling.id).blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
+            }
+
+            database.run {
+                queries.tilsagn.upsert(aftTilsagn)
+                setTilsagnStatus(aftTilsagn, TilsagnStatus.GODKJENT)
+            }
+
+            service.oppdaterUtbetalingBlokkeringerForGjennomforing(AFT1.id).shouldHaveSize(1).first()
+                .blokkeringer.shouldBeEmpty()
+        }
+
+        test("generert utbetaling blir blokkert når tilsagnets periode ikke overlapper") {
+            MulighetsrommetTestDomain(
+                deltakere = listOf(deltaker),
+            ) {
+                queries.tilsagn.upsert(aftTilsagn.copy(periode = februar))
+                setTilsagnStatus(aftTilsagn, TilsagnStatus.GODKJENT)
+            }.initialize(database.api)
+
+            val utbetaling = service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).first()
 
             utbetaling.blokkeringer shouldBe setOf(Utbetaling.Blokkering.MANGLER_TILSAGN)
         }
