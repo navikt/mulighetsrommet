@@ -113,20 +113,56 @@ class GjennomforingRoutesTest : FunSpec({
             }
         }
 
-        test("403 Forbidden når bruker ikke har generell tilgang") {
-            withTestApplication(appConfig()) {
-                val navAnsattClaims = getAnsattClaims(ansatt, setOf(gjennomforingSkrivRolle))
+        listOf(
+            "getGjennomforinger" to "",
+            "lastNedGjennomforingerSomExcel" to "/excel",
+        ).forEach { (operation, path) ->
+            test("$operation returnerer tilgangsproblem når bruker mangler generell tilgang") {
+                withTestApplication(appConfig()) {
+                    val navAnsattClaims = getAnsattClaims(ansatt, setOf(gjennomforingSkrivRolle))
 
-                val response = client.post("/api/tiltaksadministrasjon/gjennomforinger") {
-                    bearerAuth(oauth.issueToken(claims = navAnsattClaims).serialize())
-                    contentType(ContentType.Application.Json)
-                    setBody(GetGjennomforingerRequest())
+                    val response = client.post("/api/tiltaksadministrasjon/gjennomforinger$path") {
+                        bearerAuth(oauth.issueToken(claims = navAnsattClaims).serialize())
+                        contentType(ContentType.Application.Json)
+                        setBody(GetGjennomforingerRequest())
+                    }
+
+                    response.status shouldBe HttpStatusCode.Forbidden
+                    val problem = response.body<JsonObject>()
+                    problem["type"]?.jsonPrimitive?.content shouldBe "mangler-tilgang"
+                    problem["title"]?.jsonPrimitive?.content shouldBe "Mangler tilgang til ressurs"
+                    problem["status"]?.jsonPrimitive?.content shouldBe "403"
+                    problem["missingRoles"]?.jsonArray
+                        ?.map { it.jsonPrimitive.content }
+                        ?.toSet() shouldBe setOf(Rolle.TILTAKADMINISTRASJON_GENERELL.visningsnavn)
                 }
+            }
+        }
 
-                response.status shouldBe HttpStatusCode.Forbidden
-                response.body<JsonObject>()["missingRoles"]!!.jsonArray
-                    .map { it.jsonPrimitive.content }
-                    .toSet() shouldBe setOf(Rolle.TILTAKADMINISTRASJON_GENERELL.visningsnavn)
+        val gjennomforingId = UUID.randomUUID()
+        listOf(
+            "getGjennomforing" to "/$gjennomforingId",
+            "getTiltaksnummer" to "/$gjennomforingId/tiltaksnummer",
+            "getGjennomforingDeltakerSummary" to "/$gjennomforingId/deltaker-summary",
+            "getGjennomforingHandlinger" to "/$gjennomforingId/handlinger",
+        ).forEach { (operation, path) ->
+            test("$operation returnerer tilgangsproblem når bruker mangler generell tilgang") {
+                withTestApplication(appConfig()) {
+                    val navAnsattClaims = getAnsattClaims(ansatt, setOf(gjennomforingSkrivRolle))
+
+                    val response = client.get("/api/tiltaksadministrasjon/gjennomforinger$path") {
+                        bearerAuth(oauth.issueToken(claims = navAnsattClaims).serialize())
+                    }
+
+                    response.status shouldBe HttpStatusCode.Forbidden
+                    val problem = response.body<JsonObject>()
+                    problem["type"]?.jsonPrimitive?.content shouldBe "mangler-tilgang"
+                    problem["title"]?.jsonPrimitive?.content shouldBe "Mangler tilgang til ressurs"
+                    problem["status"]?.jsonPrimitive?.content shouldBe "403"
+                    problem["missingRoles"]?.jsonArray
+                        ?.map { it.jsonPrimitive.content }
+                        ?.toSet() shouldBe setOf(Rolle.TILTAKADMINISTRASJON_GENERELL.visningsnavn)
+                }
             }
         }
 
@@ -161,6 +197,44 @@ class GjennomforingRoutesTest : FunSpec({
 
                 response.status shouldBe HttpStatusCode.OK
                 response.contentType() shouldBe ContentType.Application.Xlsx
+            }
+        }
+    }
+
+    context("les enkeltplass") {
+        val gjennomforing = GjennomforingDboFixtures.EnkelAmo
+
+        beforeEach {
+            MulighetsrommetTestDomain(
+                ansatte = listOf(ansatt),
+                gjennomforinger = listOf(gjennomforing),
+            ).initialize(database.api)
+        }
+
+        afterEach {
+            database.truncateAll()
+        }
+
+        test("403 med tilgangsproblem når bruker har generell tilgang, men mangler lesetilgang til enkeltplass") {
+            withTestApplication(appConfig()) {
+                val navAnsattClaims = getAnsattClaims(ansatt, setOf(generellRolle))
+
+                val response = client.get("/api/tiltaksadministrasjon/gjennomforinger/${gjennomforing.id}") {
+                    bearerAuth(oauth.issueToken(claims = navAnsattClaims).serialize())
+                }
+
+                response.status shouldBe HttpStatusCode.Forbidden
+                val problem = response.body<JsonObject>()
+                problem["type"]?.jsonPrimitive?.content shouldBe "mangler-tilgang"
+                problem["title"]?.jsonPrimitive?.content shouldBe "Du mangler lesetilgang til enkeltplass"
+                problem["status"]?.jsonPrimitive?.content shouldBe "403"
+                problem["missingRoles"]?.jsonArray
+                    ?.map { it.jsonPrimitive.content }
+                    ?.toSet() shouldBe setOf(
+                    Rolle.OKONOMI_LES.visningsnavn,
+                    Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS.visningsnavn,
+                    Rolle.OKONOMI_BESLUTTER_ENKELTPLASS.visningsnavn,
+                )
             }
         }
     }
