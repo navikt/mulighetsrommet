@@ -1226,6 +1226,12 @@ class AdminUtbetalingServiceTest : FunSpec({
             val utbetalingLinjer = database.run { queries.utbetalingLinje.getByUtbetalingId(utbetaling.id) }
             utbetalingLinjer.size shouldBe 1
             utbetalingLinjer[0].id shouldBe utbetalingLinje1.id
+            database.run {
+                queries.totrinnskontroll.get(
+                    utbetalingLinje2.id,
+                    TotrinnskontrollType.UTBETALING_LINJE_OPPRETTELSE,
+                ).shouldBeNull()
+            }
         }
 
         test("alle utbetalingLinjer (selv godkjente) blir returnert når saksbehandler returnerer en utbetalingslinje") {
@@ -1857,6 +1863,8 @@ class AdminUtbetalingServiceTest : FunSpec({
             database.run {
                 queries.utbetaling.get(korreksjon.id) shouldBe null
                 queries.utbetalingLinje.getByUtbetalingId(korreksjon.id).shouldBeEmpty()
+                queries.totrinnskontroll.get(linje.id, TotrinnskontrollType.UTBETALING_LINJE_OPPRETTELSE).shouldBeNull()
+                queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.UTBETALING, korreksjon.id).entries.shouldBeEmpty()
             }
         }
 

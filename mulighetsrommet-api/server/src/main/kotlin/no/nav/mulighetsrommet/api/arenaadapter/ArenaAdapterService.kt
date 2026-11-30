@@ -4,6 +4,7 @@ import arrow.core.getOrElse
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorError
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
+import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.enhetsregister.EnhetsregisterError
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingAvtaleService
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
@@ -90,6 +91,7 @@ class ArenaAdapterService(
         require(gjennomforing is GjennomforingArena && gjennomforing.oppstart == GjennomforingOppstartstype.ENKELTPLASS) {
             "Gjennomføring med id=$id er ikke et enkeltplass-tiltak fra Arena"
         }
+        queries.endringshistorikk.deleteByDocumentId(EndringshistorikkType.GJENNOMFORING, id)
         queries.gjennomforing.delete(id)
         outbox.publish(id, null)
     }

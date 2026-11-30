@@ -5,6 +5,7 @@ import com.github.kagkarlsson.scheduler.task.helper.OneTimeTask
 import com.github.kagkarlsson.scheduler.task.helper.Tasks
 import kotlinx.serialization.Serializable
 import kotliquery.queryOf
+import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.TransactionalQueryContext
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
@@ -99,7 +100,10 @@ class GenererUtbetalingService(
             if (oppdatertBeregning == null) {
                 // TODO: sletting burde kanskje også gjøres via UtbetalingService
                 log.info("Sletter utbetaling=${utbetaling.id} fordi den ikke lengre er relevant for arrangør")
-                db.session { queries.utbetaling.delete(utbetaling.id) }
+                db.transaction {
+                    queries.endringshistorikk.deleteByDocumentId(EndringshistorikkType.UTBETALING, utbetaling.id)
+                    queries.utbetaling.delete(utbetaling.id)
+                }
                 return@mapNotNull null
             }
 

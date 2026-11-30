@@ -158,6 +158,10 @@ class UtbetalingService(
         }
 
         linjerSomSkalSlettes.forEach { linje ->
+            queries.totrinnskontroll.deleteByEntityId(
+                linje.id,
+                setOf(TotrinnskontrollType.UTBETALING_LINJE_OPPRETTELSE),
+            )
             queries.utbetalingLinje.delete(linje.id)
         }
 
@@ -223,9 +227,14 @@ class UtbetalingService(
             if (linje.status != UtbetalingLinjeStatus.RETURNERT) {
                 return FieldError.of("UtbetalingLinje var i feil status").nel().left()
             }
+            queries.totrinnskontroll.deleteByEntityId(
+                linje.id,
+                setOf(TotrinnskontrollType.UTBETALING_LINJE_OPPRETTELSE),
+            )
             queries.utbetalingLinje.delete(linje.id)
         }
 
+        queries.endringshistorikk.deleteByDocumentId(EndringshistorikkType.UTBETALING, id)
         queries.utbetaling.delete(id).right()
     }
 

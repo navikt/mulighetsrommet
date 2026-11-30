@@ -5,6 +5,7 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.data.forAll
 import io.kotest.data.row
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -16,6 +17,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseRequest
+import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.navansatt.service.NavAnsattService
 import no.nav.mulighetsrommet.api.ApplicationConfigTest
 import no.nav.mulighetsrommet.api.QueryContext
@@ -394,6 +396,8 @@ class TilsagnServiceTest : FunSpec({
 
             database.run {
                 queries.tilsagn.getAll() shouldHaveSize 0
+                queries.totrinnskontroll.get(requestId, TotrinnskontrollType.TILSAGN_OPPRETTELSE).shouldBeNull()
+                queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.TILSAGN, requestId).entries.shouldBeEmpty()
             }
         }
 
