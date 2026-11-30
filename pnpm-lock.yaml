@@ -643,14 +643,14 @@ importers:
         specifier: 8.23.0
         version: 8.23.0
       '@portabletext/editor':
-        specifier: 8.2.13
-        version: 8.2.13(@types/react@19.2.14)(react@19.2.8)
+        specifier: 8.2.15
+        version: 8.2.15(@types/react@19.2.14)(react@19.2.8)
       '@portabletext/plugin-list-index':
-        specifier: 2.0.26
-        version: 2.0.26(@portabletext/editor@8.2.13(@types/react@19.2.14)(react@19.2.8))(react@19.2.8)
+        specifier: 2.0.28
+        version: 2.0.28(@portabletext/editor@8.2.15(@types/react@19.2.14)(react@19.2.8))(react@19.2.8)
       '@portabletext/toolbar':
-        specifier: 9.0.27
-        version: 9.0.27(@portabletext/editor@8.2.13(@types/react@19.2.14)(react@19.2.8))(@types/react@19.2.14)(react@19.2.8)
+        specifier: 9.0.29
+        version: 9.0.29(@portabletext/editor@8.2.15(@types/react@19.2.14)(react@19.2.8))(@types/react@19.2.14)(react@19.2.8)
       '@portabletext/types':
         specifier: 4.0.2
         version: 4.0.2
@@ -2635,16 +2635,30 @@ packages:
     peerDependencies:
       react: ^19.3.1
 
+  '@portabletext/editor@8.2.15':
+    resolution: {integrity: sha512-VerHYc5nA68yjKr8W1jmg0PQ8Dymqj4aF5PYvEzkbZQVakRJmtrX+dUUxN9/NSIwzeCq76cwN9DdsqUINFx94A==}
+    engines: {node: '>=22.12'}
+    peerDependencies:
+      react: ^19.3.1
+
   '@portabletext/html@2.0.2':
     resolution: {integrity: sha512-9s69Dd2F5QjSHeiM11w+vnuYSjSDatXK3W033rpVCOG5AItVglFUmZzKh7UqAFeV6T9sTSjCfaX7lo2UesK6Uw==}
     engines: {node: '>=22.12'}
 
-  '@portabletext/keyboard-shortcuts@3.0.0':
-    resolution: {integrity: sha512-YsK/3mkFEVHs021S9EGA885p6eIe3XzFcARKD7scqtNaPBz7y579XXoa78kXe6XBLgiuKmB8eU3/Ucdnvi5SCA==}
+  '@portabletext/html@2.0.3':
+    resolution: {integrity: sha512-SOiJjn0aYEIdo8sQ8YAPPAw1ErfaT3JOq4wDfeDEnHbeiEOGExt41KTTUNuMza6swShAcuITvneCaxfDVtAdiQ==}
+    engines: {node: '>=22.12'}
+
+  '@portabletext/keyboard-shortcuts@3.0.1':
+    resolution: {integrity: sha512-d7GxT5JyX449OOII1Xf+pGn3tGNbnEHXCD7CTesi7SN9EqW5ILgBLoKp7yUcqsmcfnWJASx1B/uq54BXkW1s9w==}
     engines: {node: '>=22.12'}
 
   '@portabletext/patches@3.0.5':
     resolution: {integrity: sha512-ItBZMdRSkoYPa0Mckv72lfLdMhku0H3EUTWftdh9JQpkKgUOQIYffuA0HqKBxGo3CNXU3SVLWe2UjNJACGRTFg==}
+    engines: {node: '>=22.12'}
+
+  '@portabletext/patches@3.0.6':
+    resolution: {integrity: sha512-zVIz9zUD0UJhYyLEIqGXTTdvsiVmd0pRpwGoXr5U0zqAr8uRu/yu5zAHAeqZIAQJKnpcMWi3kPQYY0XokwByow==}
     engines: {node: '>=22.12'}
 
   '@portabletext/plugin-character-pair-decorator@9.0.27':
@@ -2673,6 +2687,13 @@ packages:
     engines: {node: '>=22.12'}
     peerDependencies:
       '@portabletext/editor': ^8.2.13
+      react: ^19.2
+
+  '@portabletext/plugin-list-index@2.0.28':
+    resolution: {integrity: sha512-I5eSEVlFxeAYT8GQ2IkmoKYjTvU9+/AGvcHtjSvxl+EG4b1B1GFb088rHRZEaB7WQ4wH5RsmBdwmY26jM346lQ==}
+    engines: {node: '>=22.12'}
+    peerDependencies:
+      '@portabletext/editor': ^8.2.15
       react: ^19.2
 
   '@portabletext/plugin-markdown-shortcuts@9.0.27':
@@ -2717,27 +2738,27 @@ packages:
     peerDependencies:
       react: ^19
 
-  '@portabletext/repair@1.0.3':
-    resolution: {integrity: sha512-zHTMVj31lk7dTGHqW4dzWUVWZczT+zdpgkxraozAtuZDDpkL3/vCLtxEox3wg2py1/jGZk+3hNHZXw+9ax6UXg==}
+  '@portabletext/repair@1.0.4':
+    resolution: {integrity: sha512-CQla0KrI9hTsGA3QgF+gs5ZQj58pyBpvud9pKZ7TjGFYYjocOL/kQ9EoQcAFJ1MX48w2NsdnZyn8IguEv+Lcig==}
     engines: {node: '>=22.12'}
 
   '@portabletext/sanity-bridge@5.0.0':
     resolution: {integrity: sha512-t+SLh3olBGXpmNXlOFwoT8/njYo3nCOnzO53l1olD9PWZB+DYicTMhZRax0AJ59FHM2TxuJVglM6YX+8ABlQLQ==}
     engines: {node: '>=22.12'}
 
-  '@portabletext/schema@3.1.0':
-    resolution: {integrity: sha512-Th8x0I21GDDv+yQEqF1w/G9iuyLkFdUM424VSSCCdZRSnfor2m23m+GFdf3pVTte6TPOzu4Ku89FwqyRRJ2vxQ==}
+  '@portabletext/schema@3.1.1':
+    resolution: {integrity: sha512-GR6KBbTYS6YAc7b9rYecqRbLmhUXeGEOCvA3qUs6dKariACBhuBM+CUtakbwyrnioQknpOeI8J+jFOFJka3vXw==}
     engines: {node: '>=22.12'}
 
   '@portabletext/to-html@6.0.0':
     resolution: {integrity: sha512-kMqr55pJDBsIyOHLeVccFMFfJxSdozS+A1TeYhiihIinSDhb6ibUxpQIpg0B1n54vZJJW8rDs+QayP3vQqLKUg==}
     engines: {node: '>=22.12'}
 
-  '@portabletext/toolbar@9.0.27':
-    resolution: {integrity: sha512-TOkra76t59zeoQecNK5zbgmk1LXnx9YXde1eU35GeuzTfug4TdkU+n9jao+E6AGLS+eKH7+hVX8hqXGaTanUtQ==}
+  '@portabletext/toolbar@9.0.29':
+    resolution: {integrity: sha512-p+wbceGshBcZbcz1VySIcPGWUyGpltbHc9WZaMNmw7/eGBlQRQyR/0Rls16MjEwRwuINaN8YGW6/IvcO+gdAIg==}
     engines: {node: '>=22.12'}
     peerDependencies:
-      '@portabletext/editor': ^8.2.13
+      '@portabletext/editor': ^8.2.15
       react: ^19.3.1
 
   '@portabletext/toolkit@6.0.0':
@@ -10276,11 +10297,28 @@ snapshots:
 
   '@portabletext/editor@8.2.13(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
-      '@portabletext/html': 2.0.2
-      '@portabletext/keyboard-shortcuts': 3.0.0
-      '@portabletext/patches': 3.0.5
-      '@portabletext/repair': 1.0.3
-      '@portabletext/schema': 3.1.0
+      '@portabletext/html': 2.0.3
+      '@portabletext/keyboard-shortcuts': 3.0.1
+      '@portabletext/patches': 3.0.6
+      '@portabletext/repair': 1.0.4
+      '@portabletext/schema': 3.1.1
+      '@portabletext/to-html': 6.0.0
+      '@sanity/diff-match-patch': 3.2.1
+      '@xstate/react': 6.1.0(@types/react@19.2.14)(react@19.2.8)(xstate@5.33.4)
+      obug: 3.0.0
+      react: 19.2.8
+      scroll-into-view-if-needed: 3.2.1
+      xstate: 5.33.4
+    transitivePeerDependencies:
+      - '@types/react'
+
+  '@portabletext/editor@8.2.15(@types/react@19.2.14)(react@19.2.8)':
+    dependencies:
+      '@portabletext/html': 2.0.3
+      '@portabletext/keyboard-shortcuts': 3.0.1
+      '@portabletext/patches': 3.0.6
+      '@portabletext/repair': 1.0.4
+      '@portabletext/schema': 3.1.1
       '@portabletext/to-html': 6.0.0
       '@sanity/diff-match-patch': 3.2.1
       '@xstate/react': 6.1.0(@types/react@19.2.14)(react@19.2.8)(xstate@5.33.4)
@@ -10293,12 +10331,21 @@ snapshots:
 
   '@portabletext/html@2.0.2':
     dependencies:
-      '@portabletext/schema': 3.1.0
+      '@portabletext/schema': 3.1.1
       '@vercel/stega': 1.1.0
 
-  '@portabletext/keyboard-shortcuts@3.0.0': {}
+  '@portabletext/html@2.0.3':
+    dependencies:
+      '@portabletext/schema': 3.1.1
+      '@vercel/stega': 1.1.0
+
+  '@portabletext/keyboard-shortcuts@3.0.1': {}
 
   '@portabletext/patches@3.0.5':
+    dependencies:
+      '@sanity/diff-match-patch': 3.2.1
+
+  '@portabletext/patches@3.0.6':
     dependencies:
       '@sanity/diff-match-patch': 3.2.1
 
@@ -10329,6 +10376,11 @@ snapshots:
       '@portabletext/editor': 8.2.13(@types/react@19.2.14)(react@19.2.8)
       react: 19.2.8
 
+  '@portabletext/plugin-list-index@2.0.28(@portabletext/editor@8.2.15(@types/react@19.2.14)(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      '@portabletext/editor': 8.2.15(@types/react@19.2.14)(react@19.2.8)
+      react: 19.2.8
+
   '@portabletext/plugin-markdown-shortcuts@9.0.27(@portabletext/editor@8.2.13(@types/react@19.2.14)(react@19.2.8))(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
       '@portabletext/editor': 8.2.13(@types/react@19.2.14)(react@19.2.8)
@@ -10352,7 +10404,7 @@ snapshots:
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@portabletext/editor': 8.2.13(@types/react@19.2.14)(react@19.2.8)
-      '@portabletext/keyboard-shortcuts': 3.0.0
+      '@portabletext/keyboard-shortcuts': 3.0.1
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
@@ -10370,30 +10422,30 @@ snapshots:
       '@portabletext/types': 4.0.2
       react: 19.2.8
 
-  '@portabletext/repair@1.0.3':
+  '@portabletext/repair@1.0.4':
     dependencies:
-      '@portabletext/patches': 3.0.5
-      '@portabletext/schema': 3.1.0
+      '@portabletext/patches': 3.0.6
+      '@portabletext/schema': 3.1.1
 
   '@portabletext/sanity-bridge@5.0.0(@types/react@19.2.14)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@3.0.6(@types/node@26.6.6)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)))':
     dependencies:
-      '@portabletext/schema': 3.1.0
+      '@portabletext/schema': 3.1.1
       '@sanity/types': 6.23.0(@types/react@19.2.14)(vitest@5.1.0(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(msw@3.0.6(@types/node@26.6.6)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(yaml@2.9.1)))
     transitivePeerDependencies:
       - '@types/react'
       - vitest
 
-  '@portabletext/schema@3.1.0': {}
+  '@portabletext/schema@3.1.1': {}
 
   '@portabletext/to-html@6.0.0':
     dependencies:
       '@portabletext/toolkit': 6.0.0
       '@portabletext/types': 4.0.2
 
-  '@portabletext/toolbar@9.0.27(@portabletext/editor@8.2.13(@types/react@19.2.14)(react@19.2.8))(@types/react@19.2.14)(react@19.2.8)':
+  '@portabletext/toolbar@9.0.29(@portabletext/editor@8.2.15(@types/react@19.2.14)(react@19.2.8))(@types/react@19.2.14)(react@19.2.8)':
     dependencies:
-      '@portabletext/editor': 8.2.13(@types/react@19.2.14)(react@19.2.8)
-      '@portabletext/keyboard-shortcuts': 3.0.0
+      '@portabletext/editor': 8.2.15(@types/react@19.2.14)(react@19.2.8)
+      '@portabletext/keyboard-shortcuts': 3.0.1
       '@xstate/react': 6.1.0(@types/react@19.2.14)(react@19.2.8)(xstate@5.33.4)
       react: 19.2.8
       xstate: 5.33.4
