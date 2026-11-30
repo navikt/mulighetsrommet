@@ -10,6 +10,7 @@ import io.ktor.server.util.getValue
 import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerService
 import no.nav.mulighetsrommet.api.ApiDatabase
+import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingTiltaksadministrasjon
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
@@ -128,7 +129,13 @@ fun Route.tilsagnRoutesBeregning() {
                         .getAll(typer = listOf(TilsagnType.TILSAGN), gjennomforingId = request.gjennomforingId)
                         .firstOrNull()
 
-                    val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker = request.deltaker)
+                    val deltaker = request.deltaker?.let { deltakerId ->
+                        repository.deltaker.get(deltakerId)
+                            ?.takeIf { it.gjennomforingId == gjennomforing.id }
+                            ?: throw StatusException(HttpStatusCode.BadRequest, "Ugyldig deltaker=$deltakerId")
+                    }
+
+                    val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker)
                     if (gjennomforing.prismodell is Prismodell.AnnenAvtaltPris) {
                         defaults.copy(
                             periodeStart = request.periodeStart,
@@ -297,7 +304,7 @@ fun resolveTilsagnDefaults(
     gyldigTilsagnPeriode: GyldigTilsagnPeriode,
     gjennomforing: GjennomforingTiltaksadministrasjon,
     tilsagn: Tilsagn?,
-    deltaker: UUID?,
+    deltaker: Deltaker?,
 ): TilsagnRequest {
     val prismodell = gjennomforing.prismodell
 
@@ -351,7 +358,7 @@ fun resolveTilsagnDefaults(
         kostnadssted = gjennomforing.ansvarligEnhet.enhetsnummer,
         beregning = beregning,
         deltakere = listOfNotNull(
-            deltaker?.let { TilsagnDeltakerRequest(deltakerId = it, innholdAnnet = null) },
+            deltaker?.let { TilsagnDeltakerRequest(deltakerId = it.id, innholdAnnet = it.innholdAnnet) },
         ),
     )
 }

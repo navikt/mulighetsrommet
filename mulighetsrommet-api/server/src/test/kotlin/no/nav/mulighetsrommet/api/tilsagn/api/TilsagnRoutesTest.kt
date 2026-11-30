@@ -147,33 +147,70 @@ class TilsagnRoutesTest : FunSpec({
 
     test("standardverdier for annen avtalt pris bruker periode og deltaker fra forespørselen") {
         val gjennomforing = GjennomforingDboFixtures.GruppeAmo1
+        val deltakerMedInnhold = DeltakerFixtures.createDeltaker(
+            gjennomforingId = gjennomforing.id,
+            innhold = "Viktig innhold",
+        )
+        val deltakerUtenInnhold = DeltakerFixtures.createDeltaker(gjennomforingId = gjennomforing.id)
         MulighetsrommetTestDomain(
             avtaler = listOf(AvtaleFixtures.gruppeAmo),
             gjennomforinger = listOf(gjennomforing),
+            deltakere = listOf(deltakerMedInnhold, deltakerUtenInnhold),
         ).initialize(database.api)
 
         withTestApplication(appConfig("AVVIST_SKJERMING")) {
             val claims = getAnsattClaims(ansatt, setOf(generellRolle, saksbehandlerRolle))
-            val deltakerId = UUID.randomUUID()
-            val request = TilsagnDefaultsRequest(
-                gjennomforingId = gjennomforing.id,
-                type = TilsagnType.TILSAGN,
-                periodeStart = "2025-01-01",
-                periodeSlutt = "2025-03-31",
-                deltaker = deltakerId,
+            val cases = listOf(
+                deltakerMedInnhold.id to listOf(
+                    TilsagnDeltakerRequest(deltakerId = deltakerMedInnhold.id, innholdAnnet = "Viktig innhold"),
+                ),
+                deltakerUtenInnhold.id to listOf(
+                    TilsagnDeltakerRequest(deltakerId = deltakerUtenInnhold.id, innholdAnnet = null),
+                ),
+                null to emptyList(),
             )
-            val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
-                bearerAuth(oauth.issueToken(claims = claims).serialize())
-                contentType(ContentType.Application.Json)
-                setBody(request)
-            }
+            cases.forEach { (deltakerId, forventedeDeltakere) ->
+                val request = TilsagnDefaultsRequest(
+                    gjennomforingId = gjennomforing.id,
+                    type = TilsagnType.TILSAGN,
+                    periodeStart = "2025-01-01",
+                    periodeSlutt = "2025-03-31",
+                    deltaker = deltakerId,
+                )
+                val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
+                    bearerAuth(oauth.issueToken(claims = claims).serialize())
+                    contentType(ContentType.Application.Json)
+                    setBody(request)
+                }
 
-            response.status shouldBe HttpStatusCode.OK
-            response.body<TilsagnRequest>().should {
-                it.periodeStart shouldBe "2025-01-01"
-                it.periodeSlutt shouldBe "2025-03-31"
-                it.kostnadssted shouldBe NavEnhetNummer("0400")
-                it.deltakere shouldBe listOf(TilsagnDeltakerRequest(deltakerId = deltakerId, innholdAnnet = null))
+                response.status shouldBe HttpStatusCode.OK
+                response.body<TilsagnRequest>().should {
+                    it.periodeStart shouldBe "2025-01-01"
+                    it.periodeSlutt shouldBe "2025-03-31"
+                    it.kostnadssted shouldBe NavEnhetNummer("0400")
+                    it.deltakere shouldBe forventedeDeltakere
+                }
+            }
+        }
+    }
+
+    test("standardverdier avvises for ukjent deltaker eller deltaker fra en annen gjennomføring") {
+        withTestApplication(appConfig("AVVIST_SKJERMING")) {
+            val claims = getAnsattClaims(ansatt, setOf(generellRolle, saksbehandlerRolle))
+            listOf(UUID.randomUUID(), deltaker.id).forEach { deltakerId ->
+                val request = TilsagnDefaultsRequest(
+                    gjennomforingId = GjennomforingDboFixtures.EnkelAmo.id,
+                    type = TilsagnType.TILSAGN,
+                    deltaker = deltakerId,
+                )
+                val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
+                    bearerAuth(oauth.issueToken(claims = claims).serialize())
+                    contentType(ContentType.Application.Json)
+                    setBody(request)
+                }
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ProblemDetail>().detail shouldBe "Ugyldig deltaker=$deltakerId"
             }
         }
     }
