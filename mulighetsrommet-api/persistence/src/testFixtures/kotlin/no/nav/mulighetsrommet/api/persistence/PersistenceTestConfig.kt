@@ -9,4 +9,5 @@ val outboxConfig = OutboxTopics(
     sisteTiltakstyperV3 = "siste-tiltakstyper-v3",
     totrinnskontrollHendelseV2 = "totrinnskontroll-hendelse-v2",
     sisteTiltaksgjennomforingerV2 = "siste-tiltaksgjennomforinger-v2",
+    enkeltplassHendelserV1 = "enkeltplass-hendelser-v1",
 )
