@@ -1,4 +1,4 @@
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-21@sha256:10779abd35ac63b7e666f8c396df9e2755fddad5be6f48965f21f5a1db4beb8d
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/jre:openjdk-21@sha256:5c8c407c4373ffaf3b66524c0ef418aca12bd79f4f1b8271872f9255ff6fe5ff
 LABEL org.opencontainers.image.source="https://github.com/navikt/mulighetsrommet"
 
 WORKDIR /app
