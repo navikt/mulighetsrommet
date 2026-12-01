@@ -206,11 +206,7 @@ class GjennomforingEnkeltplassService(
                     return@either logEndring("Prisendring sendt til godkjenning", gjennomforingId, behandling.behandletAv)
                 }
 
-                TotrinnskontrollStatus.RETURNERT,
-                -> raise(
-                    FieldError.of("Kan ikke endre prismodell på en enkeltplass med returnert økonomi")
-                        .nel(),
-                )
+                TotrinnskontrollStatus.RETURNERT -> endrePrismodell(gjennomforingId, prismodell, behandling)
             }
         }
     }
