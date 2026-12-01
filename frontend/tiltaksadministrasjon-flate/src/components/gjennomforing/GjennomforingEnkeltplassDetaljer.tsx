@@ -27,6 +27,7 @@ import {
   TotrinnskontrollDtoTilBeslutning,
 } from "@tiltaksadministrasjon/api-client";
 import {
+  erReturnert,
   erSattPaVent,
   erTilBeslutning,
   utledBehandletAvNavn,
@@ -137,7 +138,9 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
           </DetaljerLayout>
           <DetaljerLayout>
             <Definisjonsliste title="Arrangør" definitions={arrangorMeta} columns={1} />
-            {deltaker && <PrisOgBetalingsbetingelser prismodell={prismodell} />}
+            {deltaker && !erReturnert(okonomi) && (
+              <PrisOgBetalingsbetingelser prismodell={prismodell} />
+            )}
             {erSattPaVent(okonomi) && <OkonomiStatusSattPaVent okonomi={okonomi} />}
             {prisendring && erTilBeslutning(prisendring.totrinnskontroll) && (
               <PrisendringTilGodkjenning {...prisendring} />
