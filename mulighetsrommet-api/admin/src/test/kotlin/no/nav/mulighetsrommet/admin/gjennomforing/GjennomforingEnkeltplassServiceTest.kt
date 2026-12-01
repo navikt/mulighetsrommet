@@ -1176,21 +1176,34 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 }
             }
 
-            test("avviser prisendring når økonomi er RETURNERT") {
+            test("oppretter ny økonomi til godkjenning etter tilbakekalling av første prisinformasjon") {
                 val soktInn = createRequest()
                 val forsteBehandling = behandling(opprettetAv)
-                val enkeltplass = service.soktInn(soktInn, forsteBehandling).shouldBeRight()
+                service.soktInn(soktInn, forsteBehandling).shouldBeRight()
 
-                // Simuler ugyldig tilstand - tjenesten tillater foreløpig ikke å sette status RETURNERT (kun SATT_PA_VENT)
-                database.run {
-                    totrinnskontroll.upsert(enkeltplass.okonomi.shouldNotBeNull().returner(besluttetAv).shouldBeRight())
-                }
+                val tilbakekalt = service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeRight()
+                tilbakekalt.gjennomforing.prismodell
+                    .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                tilbakekalt.okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.RETURNERT
 
-                service.endrePrisinformasjon(
+                val nyBehandling = behandling(opprettetAv, "Oppdatert prisinformasjon")
+                val oppdatert = service.endrePrisinformasjon(
                     soktInn.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
-                    behandling(opprettetAv),
-                ) shouldBeLeft listOf(FieldError.of("Kan ikke endre prismodell på en enkeltplass med returnert økonomi"))
+                    nyBehandling,
+                ).shouldBeRight()
+
+                oppdatert.gjennomforing.prismodell
+                    .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                oppdatert.okonomi.shouldNotBeNull().should {
+                    it.id shouldBe nyBehandling.id
+                    it.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+                    it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+                    it.behandling.utfortAv shouldBe opprettetAv
+                    it.behandling.begrunnelse shouldBe "Oppdatert prisinformasjon"
+                    it.beslutning.shouldBeNull()
+                }
+                oppdatert.prisendring.shouldBeNull()
             }
 
             test("feiler dersom enkeltplass ikke er søkt inn") {
