@@ -8946,6 +8946,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TilsagnDeltakerDto"
+        valgtAvArrangor:
+          type: boolean
       required:
       - deltakere
       - gjorOppTilsagn
@@ -8955,6 +8957,7 @@ components:
       - pris
       - status
       - tilsagn
+      - valgtAvArrangor
     UtbetalingLinjeStatusDto:
       type: object
       properties:
