@@ -2074,14 +2074,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.behandling.begrunnelse shouldBe "Oppdatert pris fra veileder"
                     it.beslutning.shouldBeNull()
                 }
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
-                        it.id shouldBe behandling.id
-                        it.status shouldBe TotrinnskontrollHendelse.Status.TIL_BEHANDLING
-                        it.besluttetAv.shouldBeNull()
-                    }
+                hendelser().single().shouldBeTypeOf<PrisinformasjonTilBehandling>().should {
+                    it.gjennomforingId shouldBe arena.id
+                    it.payload.totrinnskontrollId shouldBe behandling.id
+                    it.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(4200)
                 }
             }
 
@@ -2099,7 +2095,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 database.run {
                     gjennomforing.getGjennomforing(arena.id).shouldBeTypeOf<GjennomforingArena>()
                     totrinnskontroll.findById(behandling.id).shouldBeNull()
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2)).shouldBeEmpty()
+                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.enkeltplassHendelserV1)).shouldBeEmpty()
                 }
             }
 
