@@ -99,7 +99,6 @@ export function MigrerEnkeltplassModal({
                   </Heading>
                   <HGrid columns={{ xs: 1, md: 2 }} gap="space-16">
                     <MetadataVStack label="Tiltakstype" value={kandidat.tiltakstype.navn} />
-                    <MetadataVStack label="Innhold" value={kandidat.navn} />
                     <MetadataVStack label="Ansvarlig Nav-enhet" value={kandidat.ansvarligEnhet} />
                     <MetadataVStack label="Tiltaksnummer" value={kandidat.tiltaksnummer} />
                     <MetadataVStack

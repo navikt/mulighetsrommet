@@ -103,6 +103,10 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
       value: formaterNavEnhet(gjennomforing.ansvarligEnhet),
     },
     {
+      key: gjennomforingTekster.tiltaksnummerLabel,
+      value: gjennomforing.tiltaksnummer,
+    },
+    {
       key: gjennomforingTekster.innholdAnnet.label,
       value: deltaker?.innholdAnnet,
       fritekst: true,

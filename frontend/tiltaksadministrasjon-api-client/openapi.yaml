@@ -6936,8 +6936,6 @@ components:
           format: uuid
         tiltaksnummer:
           type: string
-        navn:
-          type: string
         tiltakstype:
           $ref: "#/components/schemas/Gjennomforing.Tiltakstype"
         arrangor:
@@ -6964,7 +6962,6 @@ components:
       - deltaker
       - deltakerStatus
       - id
-      - navn
       - sluttDato
       - startDato
       - tiltaksnummer

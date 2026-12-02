@@ -48,7 +48,6 @@ class ArenaEnkeltplassDtoQuery(
             ArenaEnkeltplassDto(
                 id = gjennomforing.id,
                 tiltaksnummer = requireNotNull(gjennomforing.arena).tiltaksnummer,
-                navn = gjennomforing.navn,
                 tiltakstype = gjennomforing.tiltakstype,
                 arrangor = gjennomforing.arrangor,
                 ansvarligEnhet = ansvarligEnhet,
