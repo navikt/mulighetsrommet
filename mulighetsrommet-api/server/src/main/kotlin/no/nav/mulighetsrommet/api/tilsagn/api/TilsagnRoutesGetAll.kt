@@ -6,23 +6,19 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.util.getValue
 import kotlinx.serialization.Serializable
-import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.parameters.getPaginationParams
+import no.nav.mulighetsrommet.api.plugins.getAccessType
+import no.nav.mulighetsrommet.api.plugins.getNavIdent
 import no.nav.mulighetsrommet.api.plugins.queryParameterUuid
 import no.nav.mulighetsrommet.api.responses.PaginationSummary
-import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningAnnenAvtaltPris
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningAvtaltPrisPerBenyttetPlassPerHeleUke
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningAvtaltPrisPerBenyttetPlassPerManed
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningAvtaltPrisPerBenyttetPlassPerUke
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningAvtaltPrisPerTimeOppfolgingPerDeltaker
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningFastSatsPerBenyttetPlassPerManed
-import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningFri
+import no.nav.mulighetsrommet.api.tilsagn.TilsagnTabellQuery
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
+import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.model.DataDrivenTableDto
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.ProblemDetail
+import no.nav.mulighetsrommet.tokenprovider.requireAzureAd
 import org.koin.ktor.ext.inject
 import java.util.UUID
 
@@ -34,7 +30,7 @@ data class PaginatedDataDrivenTableResponse(
 )
 
 fun Route.tilsagnRoutesGetAll() {
-    val db: ApiDatabase by inject()
+    val tilsagnTabellQuery: TilsagnTabellQuery by inject()
 
     get({
         description = "Hent alle tilsagn for gitt gjennomføring"
@@ -43,7 +39,9 @@ fun Route.tilsagnRoutesGetAll() {
         request {
             queryParameter<Int>("page")
             queryParameter<Int>("size")
-            queryParameterUuid("gjennomforingId")
+            queryParameterUuid("gjennomforingId") {
+                required = true
+            }
             queryParameter<List<TilsagnStatus>>("statuser") {
                 explode = true
             }
@@ -62,7 +60,7 @@ fun Route.tilsagnRoutesGetAll() {
             }
         }
     }) {
-        val gjennomforingId: UUID? by call.queryParameters
+        val gjennomforingId: UUID by call.queryParameters
         val status = call.queryParameters.getAll("statuser")
             ?.map { TilsagnStatus.valueOf(it) }
         val kostnadssteder = call.queryParameters.getAll("kostnadssteder")
@@ -70,84 +68,17 @@ fun Route.tilsagnRoutesGetAll() {
             ?.toSet()
         val pagination = getPaginationParams()
 
-        val response = db.session {
-            val tilsagn = queries.tilsagn.getAllPaginated(
-                gjennomforingId = gjennomforingId,
-                statuser = status,
-                kostnadssteder = kostnadssteder,
-                pagination = pagination,
-            )
-            PaginatedDataDrivenTableResponse(
-                pagination = PaginationSummary.of(pagination, tilsagn.totalCount),
-                table = toTilsagnDataTable(tilsagn.items),
-                kostnadssteder = queries.tilsagn.getKostnadssteder(gjennomforingId),
-            )
-        }
+        val response = tilsagnTabellQuery.getTabell(
+            gjennomforingId = gjennomforingId,
+            statuser = status,
+            kostnadssteder = kostnadssteder,
+            pagination = pagination,
+            navIdent = getNavIdent(),
+            onBehalfOf = PersonaliaService.OnBehalfOf.NavAnsatt(call.getAccessType().requireAzureAd()),
+        )
 
         call.respond(response)
     }
-}
-
-private fun toTilsagnDataTable(tilsagn: List<Tilsagn>): DataDrivenTableDto {
-    return DataDrivenTableDto(
-        columns = listOf(
-            DataDrivenTableDto.Column("bestillingsnummer", "Tilsagnsnummer"),
-            DataDrivenTableDto.Column("periodeStart", "Periodestart"),
-            DataDrivenTableDto.Column("periodeSlutt", "Periodeslutt"),
-            DataDrivenTableDto.Column("type", "Tilsagntype"),
-            DataDrivenTableDto.Column("kostnadssted", "Kostnadssted"),
-            DataDrivenTableDto.Column(
-                "antallPlasser",
-                "Antall plasser",
-                align = DataDrivenTableDto.Column.Align.RIGHT,
-            ),
-            DataDrivenTableDto.Column("belop", "Totalbeløp", align = DataDrivenTableDto.Column.Align.RIGHT),
-            DataDrivenTableDto.Column("status", "Status", align = DataDrivenTableDto.Column.Align.RIGHT),
-            DataDrivenTableDto.Column("action", null, sortable = false),
-        ),
-        rows = tilsagn.map { tilsagn ->
-            DataDrivenTableDto.Row(
-                cells = mapOf(
-                    "bestillingsnummer" to DataElement.text(tilsagn.bestilling.bestillingsnummer),
-                    "periodeStart" to DataElement.date(tilsagn.periode.start),
-                    "periodeSlutt" to DataElement.date(tilsagn.periode.getLastInclusiveDate()),
-                    "type" to DataElement.text(tilsagn.type.displayName()),
-                    "kostnadssted" to DataElement.text(tilsagn.kostnadssted.navn),
-                    "antallPlasser" to when (tilsagn.beregning) {
-                        is TilsagnBeregningAnnenAvtaltPris -> null
-                        is TilsagnBeregningFri -> null
-                        is TilsagnBeregningFastSatsPerBenyttetPlassPerManed -> DataElement.number(tilsagn.beregning.input.antallPlasser)
-                        is TilsagnBeregningAvtaltPrisPerBenyttetPlassPerManed -> DataElement.number(tilsagn.beregning.input.antallPlasser)
-                        is TilsagnBeregningAvtaltPrisPerBenyttetPlassPerUke -> DataElement.number(tilsagn.beregning.input.antallPlasser)
-                        is TilsagnBeregningAvtaltPrisPerBenyttetPlassPerHeleUke -> DataElement.number(tilsagn.beregning.input.antallPlasser)
-                        is TilsagnBeregningAvtaltPrisPerTimeOppfolgingPerDeltaker -> DataElement.number(tilsagn.beregning.input.antallPlasser)
-                    },
-                    "belop" to DataElement.money(tilsagn.beregning.output.pris),
-                    "status" to toTilsagnStatusTag(tilsagn.status),
-                    "action" to toTilsagnAction(tilsagn),
-                ),
-            )
-        },
-    )
-}
-
-private fun toTilsagnAction(tilsagn: Tilsagn): DataElement.Link {
-    val text = when (tilsagn.status) {
-        TilsagnStatus.GODKJENT,
-        TilsagnStatus.OPPGJORT,
-        TilsagnStatus.ANNULLERT,
-        -> "Detaljer"
-
-        TilsagnStatus.TIL_GODKJENNING,
-        TilsagnStatus.RETURNERT,
-        TilsagnStatus.TIL_ANNULLERING,
-        TilsagnStatus.TIL_OPPGJOR,
-        -> "Behandle"
-    }
-    return DataElement.Link(
-        text = text,
-        href = "/gjennomforinger/${tilsagn.gjennomforing.id}/tilsagn/${tilsagn.id}",
-    )
 }
 
 fun toTilsagnStatusTag(status: TilsagnStatus): DataElement.Status {

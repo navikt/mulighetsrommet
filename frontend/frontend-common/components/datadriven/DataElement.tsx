@@ -2,6 +2,7 @@ import { formaterDato } from "../../utils/date";
 import { DataElementMoneyAmount } from "./DataElementMoneyAmount";
 import { DataElementMathOperator } from "./DataElementMathOperator";
 import { DataElementMultiLinkModal } from "./DataElementMultiLinkModal";
+import { DataElementPersonalia } from "./DataElementPersonalia";
 import { DataElementStatusTag } from "./DataElementStatusTag";
 import { DataElement } from "./types";
 import { formatText } from "./util";
@@ -28,6 +29,8 @@ export function getDataElement(element: DataElement) {
       return <DataElementMultiLinkModal data={element} />;
     case "DATA_ELEMENT_MONEY_AMOUNT":
       return <DataElementMoneyAmount data={element} />;
+    case "DATA_ELEMENT_PERSONALIA":
+      return <DataElementPersonalia data={element} />;
     case undefined:
       throw new Error(`Unrecognized data element: ${element}`);
   }
