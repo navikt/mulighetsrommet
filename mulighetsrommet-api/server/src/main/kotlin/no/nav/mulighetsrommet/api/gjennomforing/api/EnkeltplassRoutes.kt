@@ -33,6 +33,7 @@ import no.nav.mulighetsrommet.admin.personalia.tilBrukertekst
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
+import no.nav.mulighetsrommet.api.navansatt.ktor.NavAnsattManglerTilgang
 import no.nav.mulighetsrommet.api.navansatt.ktor.authorize
 import no.nav.mulighetsrommet.api.plugins.getAccessType
 import no.nav.mulighetsrommet.api.plugins.getNavIdent
@@ -252,7 +253,7 @@ private fun toProblemDetail(error: FinnArenaEnkeltplassError): ProblemDetail = w
 }
 
 private fun toProblemDetail(error: EnkeltplassBeslutningError): ProblemDetail = when (error) {
-    is EnkeltplassBeslutningError.ManglerTilgang -> Forbidden(error.message)
+    is EnkeltplassBeslutningError.ManglerTilgang -> NavAnsattManglerTilgang(error.roller, error.message)
 
     is EnkeltplassBeslutningError.Valideringsfeil -> ValidationError(errors = error.errors)
 

@@ -584,8 +584,8 @@ class GjennomforingEnkeltplassService(
         )
         OkonomiAuthorization.erOkonomiBeslutter(ansatt, kontekst).onLeft { error ->
             when (error) {
-                is OkonomiAuthorizationError.ManglerTilgang -> errors.raise(EnkeltplassBeslutningError.ManglerTilgang("Du mangler tilgang til å beslutte økonomi for enkeltplassen"))
-                is OkonomiAuthorizationError.ManglerKontorspesifikkTilgang -> errors.raise(EnkeltplassBeslutningError.ManglerTilgang("Du mangler kontorspesifikk tilgang til å beslutte økonomi for enkeltplassen"))
+                is OkonomiAuthorizationError.ManglerTilgang -> errors.raise(EnkeltplassBeslutningError.ManglerTilgang("Du mangler tilgang til å beslutte økonomi for enkeltplassen", error.requiredRoles))
+                is OkonomiAuthorizationError.ManglerKontorspesifikkTilgang -> errors.raise(EnkeltplassBeslutningError.ManglerTilgang("Du mangler kontorspesifikk tilgang til å beslutte økonomi for enkeltplassen", error.requiredRoles))
             }
         }
     }
