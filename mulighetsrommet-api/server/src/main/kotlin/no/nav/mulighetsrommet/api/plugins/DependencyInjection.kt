@@ -212,6 +212,7 @@ private fun db(config: AppConfig) = module {
             sisteTiltakstyperV3 = config.kafka.topics.sisteTiltakstyperTopic,
             totrinnskontrollHendelseV2 = config.kafka.topics.totrinnskontrollV2Topic,
             sisteTiltaksgjennomforingerV2 = config.kafka.topics.sisteTiltaksgjennomforingerV2Topic,
+            enkeltplassHendelserV1 = config.kafka.topics.enkeltplassHendelserV1Topic,
         )
         SqlAdminDatabase(database, topics)
     }

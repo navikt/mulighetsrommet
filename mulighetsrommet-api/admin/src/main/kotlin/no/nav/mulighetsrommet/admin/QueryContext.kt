@@ -13,6 +13,7 @@ import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringQueryHandle
 import no.nav.mulighetsrommet.admin.tiltak.AdminTiltakstypeQueryHandler
 import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseQueryHandler
 import no.nav.mulighetsrommet.admin.totrinnskontroll.TotrinnskontrollQueryHandler
+import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorRepository
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleRepository
@@ -71,6 +72,8 @@ abstract class QueryContext {
     }
 
     interface Outbox {
+        fun publish(hendelse: EnkeltplassHendelseV1)
+
         fun publish(tiltakstype: Tiltakstype)
 
         fun publish(totrinnskontroll: Totrinnskontroll)
