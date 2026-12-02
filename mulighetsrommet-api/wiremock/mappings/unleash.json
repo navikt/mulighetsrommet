@@ -9,7 +9,7 @@
       "version": 1,
       "features": [
         {
-          "name": "fake.toggle",
+          "name": "arrangor-utbetaling-flate.velg-tilsagn",
           "enabled": true,
           "strategies": []
         }

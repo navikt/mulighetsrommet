@@ -3,7 +3,7 @@ import { Features } from "@/api/features/useFeatureToggle";
 import { FeatureToggle } from "@tiltaksadministrasjon/api-client";
 
 const mockFeatures: Features = {
-  [FeatureToggle.FAKE_TOGGLE]: true,
+  [FeatureToggle.ARRANGORFLATE_VELG_TILSAGN]: true,
 };
 
 export const featureToggleHandlers = [

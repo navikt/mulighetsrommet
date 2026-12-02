@@ -60,6 +60,7 @@ export interface OpprettKravFormState {
   kontonummer?: string;
   kid?: string;
   files: FileObject[];
+  valgteTilsagn: string[];
 }
 
 export default function OpprettKravRoute() {
@@ -103,6 +104,7 @@ function OpprettKravContent({ orgnr, gjennomforingId }: OpprettKravContentProps)
   const [formState, setFormState] = useState<OpprettKravFormState>({
     periodeType: PeriodeType.EKSKLUSIV,
     files: [],
+    valgteTilsagn: [],
   });
   const [clientErrors, setClientErrors] = useState<FieldError[]>([]);
   const [deltakere, setDeltakere] = useState<OpprettKravDeltakere | null>(null);
@@ -238,6 +240,7 @@ function OpprettKravContent({ orgnr, gjennomforingId }: OpprettKravContentProps)
       periodeType: formState.periodeType,
       kidNummer: formState.kid || null,
       vedlegg: acceptedFiles.map((f) => f.file),
+      valgteTilsagn: formState.valgteTilsagn,
     });
 
     if (result.errors) {
@@ -283,6 +286,7 @@ function OpprettKravContent({ orgnr, gjennomforingId }: OpprettKravContentProps)
         return (
           <OppsummeringSteg
             innsendingsInformasjon={innsendingSteg.definisjonsListe}
+            tilsagn={innsendingSteg.tilsagn}
             formState={formState}
             errors={errors}
             goToPreviousStep={goToPreviousStep}

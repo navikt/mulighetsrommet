@@ -20,6 +20,7 @@ import {
   VStack,
   Box,
   InfoCard,
+  InlineMessage,
 } from "@navikt/ds-react";
 import { SyntheticEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { OpprettKravFormState } from "~/routes/$orgnr.opprett-krav.$gjennomforingid";
@@ -74,7 +75,12 @@ export default function InnsendingsinformasjonSteg({
   const handlePeriodeSelected = useCallback(
     ({ periodeStart, periodeSlutt, periodeType }: DatoVelgerPeriodeChange) => {
       setFieldErrors([]);
-      const state = { periodeType, periodeStart, periodeSlutt };
+      const state: Partial<OpprettKravFormState> = {
+        periodeType,
+        periodeStart,
+        periodeSlutt,
+        valgteTilsagn: [],
+      };
       updateFormState(state);
 
       if (periodeStart && periodeSlutt) {
@@ -95,6 +101,10 @@ export default function InnsendingsinformasjonSteg({
     },
     [updateFormState, setFieldErrors, data.datoVelger],
   );
+
+  function handleValgtTilsagn(tilsagnIds: string[]) {
+    updateFormState({ valgteTilsagn: tilsagnIds });
+  }
 
   useEffect(() => {
     if (relevanteTilsagn.length > 0) {
@@ -127,7 +137,23 @@ export default function InnsendingsinformasjonSteg({
           />
         </Box>
         {valgtPeriode && relevanteTilsagn.length > 0 && (
-          <TilgjengeligeTilsagnDataGrid tilsagn={relevanteTilsagn} />
+          <Box>
+            <Heading level="3" size="medium" spacing>
+              Tilgjengelige tilsagn
+            </Heading>
+            <VStack gap="space-16">
+              <InlineMessage status="info">
+                Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid
+                av faktisk forbruk i perioden.
+              </InlineMessage>
+              <TilgjengeligeTilsagnDataGrid
+                tilsagn={relevanteTilsagn}
+                selectionMode={data.velgTilsagnEnabled ? "multiple" : "none"}
+                onValgtTilsagnChange={handleValgtTilsagn}
+                valgteTilsagn={formState.valgteTilsagn}
+              />
+            </VStack>
+          </Box>
         )}
         {valgtPeriode && relevanteTilsagn.length === 0 && (
           <InfoCard data-color="warning">

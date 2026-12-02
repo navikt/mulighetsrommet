@@ -1,4 +1,4 @@
-import { Heading, InlineMessage, Box, VStack, BodyShort, HGrid } from "@navikt/ds-react";
+import { VStack, BodyShort, HGrid } from "@navikt/ds-react";
 import { DataGrid } from "@navikt/ds-react/PREVIEW";
 import { ArrangorflateTilsagnDto } from "@arrangor-utbetalinger/api-client";
 import { tekster } from "../../tekster";
@@ -110,7 +110,19 @@ const columns: DataGrid.Columns<ArrangorflateTilsagnDto> = [
   },
 ];
 
-export function TilgjengeligeTilsagnDataGrid({ tilsagn }: { tilsagn: ArrangorflateTilsagnDto[] }) {
+interface TilgjengeligeTilsagnDataGridProps {
+  tilsagn: ArrangorflateTilsagnDto[];
+  selectionMode: DataGrid.Selection["mode"];
+  onValgtTilsagnChange?: (ids: string[]) => void;
+  valgteTilsagn?: string[];
+}
+
+export function TilgjengeligeTilsagnDataGrid({
+  tilsagn,
+  selectionMode,
+  onValgtTilsagnChange,
+  valgteTilsagn = [],
+}: TilgjengeligeTilsagnDataGridProps) {
   const harDeltakere = tilsagn.some((row) => row.deltakere.length > 0);
   const synligeKolonner = harDeltakere
     ? columns
@@ -126,58 +138,55 @@ export function TilgjengeligeTilsagnDataGrid({ tilsagn }: { tilsagn: Arrangorfla
       },
     ],
   );
-
   return (
-    <Box>
-      <Heading level="3" size="medium" spacing>
-        Tilgjengelige tilsagn
-      </Heading>
-      <VStack gap="space-16">
-        <InlineMessage status="info">
-          Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid av
-          faktisk forbruk i perioden.
-        </InlineMessage>
-        <DataGrid columns={synligeKolonner} data={sortedData} getRowId={(row) => row.id}>
-          <DataGrid.Table<ArrangorflateTilsagnDto>
-            layout="auto"
-            {...(harDeltakere
-              ? {
-                  detailsPanel: {
-                    isRowExpandable: (row) => row.deltakere.length > 1,
-                    getContent: (row) => (
-                      <HGrid
-                        as="ul"
-                        columns={{ xs: 1, sm: 2, lg: 3 }}
-                        gap="space-16"
-                        padding="space-16"
-                        margin="space-0"
-                        style={{ listStyle: "none" }}
-                      >
-                        {row.deltakere
-                          .toSorted((a, b) => collator.compare(a.navn ?? "", b.navn ?? ""))
-                          .map((deltaker, index) => (
-                            <li key={index}>
-                              <VStack gap="space-2">
-                                <BodyShort>{deltaker.navn}</BodyShort>
-                                <BodyShort size="small">{deltaker.norskIdent ?? "-"}</BodyShort>
-                              </VStack>
-                            </li>
-                          ))}
-                      </HGrid>
-                    ),
-                  },
-                }
-              : {})}
-            sorting={{
-              allowMultiSort: true,
-              sortOrder: harDeltakere
-                ? sortState
-                : sortState.filter((sort) => sort.columnId !== "deltakere"),
-              onSortOrderChange: handleSortOrderChange,
-            }}
-          />
-        </DataGrid>
-      </VStack>
-    </Box>
+    <DataGrid
+      columns={synligeKolonner}
+      data={sortedData}
+      getRowId={(row) => row.id}
+      selection={{
+        mode: selectionMode,
+        onSelectedRowIdsChange: onValgtTilsagnChange,
+        selectedRowIds: valgteTilsagn,
+      }}
+    >
+      <DataGrid.Table<ArrangorflateTilsagnDto>
+        layout="auto"
+        {...(harDeltakere
+          ? {
+              detailsPanel: {
+                isRowExpandable: (row) => row.deltakere.length > 1,
+                getContent: (row) => (
+                  <HGrid
+                    as="ul"
+                    columns={{ xs: 1, sm: 2, lg: 3 }}
+                    gap="space-16"
+                    padding="space-16"
+                    margin="space-0"
+                    style={{ listStyle: "none" }}
+                  >
+                    {row.deltakere
+                      .toSorted((a, b) => collator.compare(a.navn ?? "", b.navn ?? ""))
+                      .map((deltaker, index) => (
+                        <li key={index}>
+                          <VStack gap="space-2">
+                            <BodyShort>{deltaker.navn}</BodyShort>
+                            <BodyShort size="small">{deltaker.norskIdent ?? "-"}</BodyShort>
+                          </VStack>
+                        </li>
+                      ))}
+                  </HGrid>
+                ),
+              },
+            }
+          : {})}
+        sorting={{
+          allowMultiSort: true,
+          sortOrder: harDeltakere
+            ? sortState
+            : sortState.filter((sort) => sort.columnId !== "deltakere"),
+          onSortOrderChange: handleSortOrderChange,
+        }}
+      />
+    </DataGrid>
   );
 }

@@ -9355,7 +9355,7 @@ components:
     FeatureToggle:
       type: string
       enum:
-      - FAKE_TOGGLE
+      - ARRANGORFLATE_VELG_TILSAGN
     LagretFilterType:
       type: string
       enum:
