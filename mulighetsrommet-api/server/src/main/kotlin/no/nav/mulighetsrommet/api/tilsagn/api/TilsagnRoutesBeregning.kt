@@ -38,7 +38,6 @@ import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnDeltakerRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnInputLinjeRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
-import no.nav.mulighetsrommet.api.tilsagn.model.ValutaBelopRequest
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.ktor.exception.StatusException
 import no.nav.mulighetsrommet.model.DeltakerStatusType
@@ -151,7 +150,10 @@ fun Route.tilsagnRoutesBeregning() {
                 }
 
                 TilsagnType.TILSKUDD_TIL_OPPLAERING ->
-                    throw StatusException(HttpStatusCode.BadRequest, "Tilskudd til opplæring kan ikke opprettes manuelt")
+                    throw StatusException(
+                        HttpStatusCode.BadRequest,
+                        "Tilskudd til opplæring kan ikke opprettes manuelt",
+                    )
             }
 
             call.respond(HttpStatusCode.OK, defaults)
@@ -278,7 +280,7 @@ fun resolveTilsagnRequest(tilsagn: Tilsagn, prismodell: Prismodell): TilsagnRequ
             else -> emptyList()
         },
         antallTimerOppfolgingPerDeltaker = getAntallTimerOppfolgingPerdeltaker(tilsagn.beregning),
-        pris = getDefaultPris(prismodell),
+        pris = null,
     )
 
     return TilsagnRequest(
@@ -346,7 +348,7 @@ fun resolveTilsagnDefaults(
             ),
         ),
         antallTimerOppfolgingPerDeltaker = tilsagn?.let { getAntallTimerOppfolgingPerdeltaker(it.beregning) },
-        pris = getDefaultPris(prismodell),
+        pris = null,
     )
 
     return TilsagnRequest(
@@ -472,11 +474,6 @@ private fun resolveBeregningTypeAndPrisbetingelser(
 
 private fun getAntallTimerOppfolgingPerdeltaker(beregning: TilsagnBeregning): Int? = when (beregning) {
     is TilsagnBeregningAvtaltPrisPerTimeOppfolgingPerDeltaker -> beregning.input.antallTimerOppfolgingPerDeltaker
-    else -> null
-}
-
-private fun getDefaultPris(prismodell: Prismodell): ValutaBelopRequest? = when (prismodell) {
-    is Prismodell.AnskaffetEnkeltplass -> ValutaBelopRequest(prismodell.totalbelop.belop, prismodell.totalbelop.valuta)
     else -> null
 }
 
