@@ -32,8 +32,6 @@ import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonTilBehandlingPayload
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto.EnkeltplassPrisinformasjon
-import no.nav.mulighetsrommet.api.contracts.totrinnskontroll.TotrinnskontrollAgent
-import no.nav.mulighetsrommet.api.contracts.totrinnskontroll.TotrinnskontrollHendelse
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltakelsesmengde
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
@@ -2142,14 +2140,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.behandling.begrunnelse shouldBe "Oppdatert pris fra veileder"
                     it.beslutning.shouldBeNull()
                 }
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
-                        it.id shouldBe behandling.id
-                        it.status shouldBe TotrinnskontrollHendelse.Status.TIL_BEHANDLING
-                        it.besluttetAv.shouldBeNull()
-                    }
+                hendelser().single().shouldBeTypeOf<PrisinformasjonTilBehandling>().should {
+                    it.gjennomforingId shouldBe arena.id
+                    it.payload.totrinnskontrollId shouldBe behandling.id
+                    it.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(4200)
                 }
             }
 
@@ -2166,7 +2160,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 database.run {
                     gjennomforing.getGjennomforing(arena.id).shouldBeTypeOf<GjennomforingArena>()
                     totrinnskontroll.findById(prisBehandling.id).shouldBeNull()
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2)).shouldBeEmpty()
+                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.enkeltplassHendelserV1)).shouldBeEmpty()
                 }
             }
 
@@ -2281,17 +2275,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                             besluttetBegrunnelse = null,
                         )
                     }
-
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
-                        it.status shouldBe TotrinnskontrollHendelse.Status.GODKJENT
-                        it.behandletAv shouldBe TotrinnskontrollAgent.NavAnsatt(NavAnsattFixture.DonaldDuck.navIdent)
-                        it.behandletBegrunnelse shouldBe "Overført fra Arena"
-                        it.besluttetAv shouldBe TotrinnskontrollAgent.System("Tiltaksadministrasjon")
-                    }
-                }
             }
 
             test("publiserer migrert gjennomføring som enkeltplass") {
