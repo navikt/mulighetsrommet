@@ -30,6 +30,7 @@ export function EnkeltplassPrisinformasjonFelter({ tiltakskode }: { tiltakskode:
       <FormSelect<EnkeltplassPrisinformasjonValues>
         name="type"
         label="Prismodell"
+        description="Du kan ikke bytte mellom tilskudd og anskaffelse etter at enkeltplassen er overført."
         rules={{ required: "Velg prismodell" }}
       >
         <option value="">Velg prismodell</option>
@@ -43,6 +44,7 @@ export function EnkeltplassPrisinformasjonFelter({ tiltakskode }: { tiltakskode:
         <FormTextField<EnkeltplassPrisinformasjonValues>
           name="totalbelop"
           label="Totalbeløp (NOK)"
+          description="Oppgi totalbeløpet for hele perioden, inkludert beløp som allerede er utbetalt i Arena."
           type="number"
           min={1}
           step={1}
@@ -75,8 +77,9 @@ function TilskuddPrisinformasjonFelter() {
       <FormCheckboxGroup<EnkeltplassPrisinformasjonValues>
         name="tilskuddstyper"
         legend="Velg hvilke tilskudd som er aktuelle og anslå Navs utgifter"
-        description="Hvis opplæringen går over flere semestre, skal du oppgi det estimerte totalbeløpet for hele perioden."
+        description="Oppgi det estimerte totalbeløpet for hele perioden, inkludert beløp som allerede er utbetalt i Arena."
         size="small"
+        rules={{ required: "Velg minst ett tilskudd" }}
       >
         {[
           OpplaeringtilskuddKode.SEMESTERAVGIFT,

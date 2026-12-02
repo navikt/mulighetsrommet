@@ -1,11 +1,11 @@
 import {
-  BodyShort,
   Box,
   CopyButton,
   Fieldset,
-  HGrid,
   Heading,
+  HGrid,
   HStack,
+  InfoCard,
   Modal,
   VStack,
 } from "@navikt/ds-react";
@@ -25,6 +25,7 @@ import { FormProvider, SubmitHandler, useForm } from "react-hook-form";
 import { FormButtons } from "@/components/skjema/FormButtons";
 import { applyValidationErrors } from "@/components/skjema/helpers";
 import { useId } from "react";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 export function MigrerEnkeltplassModal({
   kandidat,
@@ -98,7 +99,6 @@ export function MigrerEnkeltplassModal({
                   </Heading>
                   <HGrid columns={{ xs: 1, md: 2 }} gap="space-16">
                     <MetadataVStack label="Tiltakstype" value={kandidat.tiltakstype.navn} />
-                    <MetadataVStack label="Innhold" value={kandidat.navn} />
                     <MetadataVStack label="Ansvarlig Nav-enhet" value={kandidat.ansvarligEnhet} />
                     <MetadataVStack label="Tiltaksnummer" value={kandidat.tiltaksnummer} />
                     <MetadataVStack
@@ -177,9 +177,12 @@ export function MigrerEnkeltplassModal({
                       />
                     </VStack>
                   </Fieldset>
-                  <BodyShort>
-                    Enkeltplassen overføres når du trykker «Overfør enkeltplass».
-                  </BodyShort>
+                  <InfoCard data-color="info">
+                    <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+                      Når du overfører enkeltplassen, fatter du samtidig et endringsvedtak. Brukeren
+                      får beskjed, og navnet ditt vises som den som har gjort endringen.
+                    </InfoCard.Message>
+                  </InfoCard>
                 </VStack>
               </Box>
             </VStack>

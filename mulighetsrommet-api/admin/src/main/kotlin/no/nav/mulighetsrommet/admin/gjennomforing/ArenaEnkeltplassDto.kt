@@ -17,7 +17,6 @@ import java.util.UUID
 data class ArenaEnkeltplassDto(
     val id: UUID,
     val tiltaksnummer: Tiltaksnummer,
-    val navn: String,
     val tiltakstype: Gjennomforing.Tiltakstype,
     val arrangor: Gjennomforing.ArrangorUnderenhet,
     val ansvarligEnhet: NavEnhetNummer,
