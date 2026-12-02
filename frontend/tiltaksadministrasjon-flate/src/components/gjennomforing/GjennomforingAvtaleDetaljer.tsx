@@ -69,7 +69,6 @@ export function GjennomforingAvtaleDetaljer(props: Props) {
                 spores tilbake til gjennomføringen basert på løpenummeret. I tillegg vises det i
                 utbetalingsløsningen for tiltaksarrangører.
               </BodyShort>
-              <BodyShort>Løpenummeret vil på sikt erstatte "tiltaksnummeret" fra Arena.</BodyShort>
             </VStack>
           </HelpText>
         </HStack>

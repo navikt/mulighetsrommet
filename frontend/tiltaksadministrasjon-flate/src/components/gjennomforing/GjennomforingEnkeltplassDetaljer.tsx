@@ -91,10 +91,8 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
               </Heading>
               <BodyShort>
                 Hver tiltaksgjennomføring har et unikt løpenummer. Alle tilsagn og utbetalinger kan
-                spores tilbake til gjennomføringen basert på løpenummeret. I tillegg vises det i
-                utbetalingsløsningen for tiltaksarrangører.
+                spores tilbake til gjennomføringen basert på løpenummeret.
               </BodyShort>
-              <BodyShort>Løpenummeret vil på sikt erstatte "tiltaksnummeret" fra Arena.</BodyShort>
             </VStack>
           </HelpText>
         </HStack>
