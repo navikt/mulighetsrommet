@@ -83,6 +83,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         korreksjon = null,
         innsending = Utbetaling.Innsending(
             tidspunkt = LocalDate.of(2025, 1, 2).atStartOfDay(),
+            valgteTilsagn = emptySet(),
         ),
         valuta = Valuta.NOK,
         beregning = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed(
@@ -259,6 +260,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         korreksjon = null,
         innsending = Utbetaling.Innsending(
             tidspunkt = LocalDate.of(2025, 1, 2).atStartOfDay(),
+            valgteTilsagn = emptySet(),
         ),
         valuta = Valuta.NOK,
         beregning = UtbetalingBeregningAvtaltPrisPerTimeOppfolging(
@@ -390,7 +392,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         val arrangorflateUtbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
             status = utbetaling.status,
             createdAt = utbetaling.createdAt,
-            innsending = utbetaling.innsending?.let { ArrangorflateUtbetaling.Innsending(it.tidspunkt) },
+            innsending = utbetaling.innsending?.let { ArrangorflateUtbetaling.Innsending(it.tidspunkt, it.valgteTilsagn) },
             beregning = utbetaling.beregning,
             betalingsinformasjon = utbetaling.betalingsinformasjon.shouldBeInstanceOf<Betalingsinformasjon.BBan>(),
             arrangor = ArrangorflateUtbetaling.Arrangor(

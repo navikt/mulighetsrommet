@@ -86,13 +86,11 @@ class ArrangorflateUtbetalingService(
                 beregning = beregning,
                 referanse = opprett.kidNummer?.let { Betalingsreferanse.KidNummer(it) },
                 tilskuddstype = tilskuddstype,
+                valgteTilsagn = opprett.valgteTilsagn,
             )
             scheduleJournalforUtbetaling(utbetaling.id, opprett.vedlegg)
 
-            val opprettetUtbetaling = utbetalingService.opprettUtbetaling(utbetaling, Arrangor).bind()
-            queries.utbetaling.insertValgteTilsagn(opprettetUtbetaling.id, opprett.valgteTilsagn)
-
-            opprettetUtbetaling
+            utbetalingService.opprettUtbetaling(utbetaling, Arrangor).bind()
         }
     }
 

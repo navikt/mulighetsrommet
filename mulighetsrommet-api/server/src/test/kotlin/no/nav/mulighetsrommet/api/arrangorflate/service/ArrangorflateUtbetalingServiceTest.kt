@@ -91,7 +91,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
         database.truncateAll()
     }
 
-    var umiddelbarUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, _ -> null }
+    val umiddelbarUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, _ -> null }
     val betalingsinformasjon: BetalingsinformasjonQuery = mockk()
 
     fun createTilsagnService(): TilsagnService = TilsagnService(
@@ -147,7 +147,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 1000.NOK,
                     vedlegg = emptyList(),
-                    valgteTilsagn = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -163,7 +163,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
             ).initialize(database.api)
 
             val service = createUtbetalingService()
-            val valgteTilsagn = listOf(Tilsagn1.id, Tilsagn2.id)
+            val valgteTilsagn = setOf(Tilsagn1.id, Tilsagn2.id)
             val id = UUID.randomUUID()
 
             service.opprettUtbetaling(
@@ -179,7 +179,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
             ).shouldBeRight()
 
             database.run {
-                queries.utbetaling.getValgteTilsagn(id) shouldContainExactlyInAnyOrder valgteTilsagn
+                queries.utbetaling.getOrError(id).innsending?.valgteTilsagn shouldContainExactlyInAnyOrder valgteTilsagn
             }
         }
 
@@ -201,7 +201,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                         kidNummer = null,
                         pris = 1000.NOK,
                         vedlegg = emptyList(),
-                        valgteTilsagn = listOf(UUID.randomUUID()),
+                        valgteTilsagn = setOf(UUID.randomUUID()),
                     ),
                 )
             }.exceptionOrNull().shouldNotBeNull()
@@ -227,7 +227,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 500.NOK,
                     vedlegg = emptyList(),
-                    valgteTilsagn = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -251,7 +251,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 750.NOK,
                     vedlegg = emptyList(),
-                    valgteTilsagn = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -296,7 +296,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                         kidNummer = null,
                         pris = 100.NOK,
                         vedlegg = emptyList(),
-                        valgteTilsagn = emptyList(),
+                        valgteTilsagn = emptySet(),
                     ),
                 ) shouldBeLeft listOf(
                     FieldError.of("Kan ikke opprette utbetaling for denne tiltaksgjennomføringen"),
@@ -325,7 +325,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 1000.NOK,
                     vedlegg = vedlegg,
-                    valgteTilsagn = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -355,7 +355,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                 kidNummer = null,
                 pris = 1000.NOK,
                 vedlegg = emptyList(),
-                valgteTilsagn = emptyList(),
+                valgteTilsagn = emptySet(),
             )
 
             service.opprettUtbetaling(opprett).shouldBeRight()
@@ -854,7 +854,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                         periode = januar,
                         sats = 7_321.NOK,
                         antallPlasser = 1,
-                        stengt = setOf(),
+                        stengt = emptySet(),
                     ),
                     output = TilsagnBeregningFastSatsPerBenyttetPlassPerManed.Output(pris = 7_321.NOK),
                 ),
@@ -985,7 +985,10 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
     context("regenererUtbetaling") {
         val avbruttUtbetaling = utbetalingDto1.copy(
             status = UtbetalingStatusType.AVBRUTT,
-            innsending = Utbetaling.Innsending(LocalDateTime.of(2025, 1, 31, 12, 0)),
+            innsending = Utbetaling.Innsending(
+                tidspunkt = LocalDateTime.of(2025, 1, 31, 12, 0),
+                valgteTilsagn = emptySet(),
+            ),
             beregning = getForhandsgodkjentBeregning(
                 periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1)),
                 pris = 1000.NOK,
@@ -994,7 +997,10 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
 
         val avbruttArrangorflateUtbetaling = arrangorflateUtbetalingDto1.copy(
             status = UtbetalingStatusType.AVBRUTT,
-            innsending = ArrangorflateUtbetaling.Innsending(LocalDateTime.of(2025, 1, 31, 12, 0)),
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDateTime.of(2025, 1, 31, 12, 0),
+                valgteTilsagn = emptySet(),
+            ),
             beregning = getForhandsgodkjentBeregning(
                 periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1)),
                 pris = 1000.NOK,
@@ -1049,12 +1055,12 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
 private fun getForhandsgodkjentBeregning(periode: Periode, pris: ValutaBelop) = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed(
     input = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed.Input(
         satser = setOf(SatsPeriode(periode, 20205.NOK)),
-        stengt = setOf(),
-        deltakelser = setOf(),
+        stengt = emptySet(),
+        deltakelser = emptySet(),
     ),
     output = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed.Output(
         pris = pris,
-        deltakelser = setOf(),
+        deltakelser = emptySet(),
     ),
 )
 

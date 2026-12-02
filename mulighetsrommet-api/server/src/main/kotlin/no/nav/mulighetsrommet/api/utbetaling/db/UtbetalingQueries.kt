@@ -423,36 +423,6 @@ class UtbetalingQueries(private val session: Session) {
         return getOrError(id)
     }
 
-    fun insertValgteTilsagn(utbetalingId: UUID, tilsagnIds: List<UUID>) = withTransaction(session) {
-        @Language("PostgreSQL")
-        val insertQuery = """
-            insert into utbetaling_tilsagn_arrangor (utbetaling_id, tilsagn_id)
-            values (:utbetaling_id::uuid, :tilsagn_id::uuid)
-            on conflict do nothing
-        """.trimIndent()
-        val params = tilsagnIds.distinct().map { tilsagnId ->
-            mapOf(
-                "utbetaling_id" to utbetalingId,
-                "tilsagn_id" to tilsagnId,
-            )
-        }
-        if (params.isNotEmpty()) {
-            batchPreparedNamedStatement(insertQuery, params)
-        }
-    }
-
-    fun getValgteTilsagn(utbetalingId: UUID): List<UUID> {
-        @Language("PostgreSQL")
-        val query = """
-            select tilsagn_id
-            from utbetaling_tilsagn_arrangor
-            where utbetaling_id = :utbetaling_id::uuid
-            order by tilsagn_id
-        """.trimIndent()
-
-        return session.list(queryOf(query, mapOf("utbetaling_id" to utbetalingId))) { it.uuid("tilsagn_id") }
-    }
-
     fun setStatus(id: UUID, status: UtbetalingStatusType) {
         @Language("PostgreSQL")
         val query = """
@@ -755,6 +725,31 @@ class UtbetalingQueries(private val session: Session) {
         session.execute(queryOf(query, ud))
     }
 
+    fun setValgteTilsagnFraInnsending(utbetalingId: UUID, tilsagnIds: Set<UUID>) = withTransaction(session) {
+        @Language("PostgreSQL")
+        val deleteQuery = """
+            delete from utbetaling_tilsagn_innsending
+            where utbetaling_id = :utbetaling_id::uuid
+        """.trimIndent()
+
+        @Language("PostgreSQL")
+        val insertQuery = """
+            insert into utbetaling_tilsagn_innsending (utbetaling_id, tilsagn_id)
+            values (:utbetaling_id::uuid, :tilsagn_id::uuid)
+            on conflict do nothing
+        """.trimIndent()
+        val params = tilsagnIds.distinct().map { tilsagnId ->
+            mapOf(
+                "utbetaling_id" to utbetalingId,
+                "tilsagn_id" to tilsagnId,
+            )
+        }
+        execute(queryOf(deleteQuery, mapOf("utbetaling_id" to utbetalingId)))
+        if (params.isNotEmpty()) {
+            batchPreparedNamedStatement(insertQuery, params)
+        }
+    }
+
     private fun Row.toUtbetaling(): Utbetaling {
         val id = uuid("id")
         val valuta = string("valuta").let { Valuta.valueOf(it) }
@@ -775,6 +770,7 @@ class UtbetalingQueries(private val session: Session) {
                 )
             }
         }
+
         return Utbetaling(
             id = id,
             gjennomforing = Utbetaling.Gjennomforing(
@@ -799,7 +795,10 @@ class UtbetalingQueries(private val session: Session) {
                 )
             },
             innsending = localDateTimeOrNull("innsendt_av_arrangor_tidspunkt")?.let { tidspunkt ->
-                Utbetaling.Innsending(tidspunkt)
+                Utbetaling.Innsending(
+                    tidspunkt,
+                    valgteTilsagn = array<UUID>("valgt_tilsagn_innsending").toSet(),
+                )
             },
             status = UtbetalingStatusType.valueOf(string("status")),
             valuta = valuta,
