@@ -10,7 +10,9 @@ import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
+import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingAvtaleService
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
@@ -30,10 +32,12 @@ import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.arena.ArenaGjennomforingDbo
 import no.nav.mulighetsrommet.arena.Avslutningsstatus
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
+import no.nav.mulighetsrommet.model.Arena
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 class ArenaAdapterServiceTest : FunSpec({
@@ -440,10 +444,23 @@ class ArenaAdapterServiceTest : FunSpec({
 
         test("sletter enkeltplass Arena-gjennomforing fra databasen og publiserer tombstone til kafka") {
             val service = createArenaAdapterService()
+            database.run {
+                queries.endringshistorikk.logEndring(
+                    type = EndringshistorikkType.GJENNOMFORING,
+                    operation = "TEST",
+                    agent = Arena,
+                    documentId = arenaEnkelAmo.id,
+                    timestamp = LocalDateTime.now(),
+                ) { JsonNull }
+            }
             service.removeTiltaksgjennomforing(arenaEnkelAmo.id)
 
             database.run {
                 queries.gjennomforing.getGjennomforing(arenaEnkelAmo.id).shouldBeNull()
+                queries.endringshistorikk.getEndringshistorikk(
+                    EndringshistorikkType.GJENNOMFORING,
+                    arenaEnkelAmo.id,
+                ).entries.shouldBeEmpty()
 
                 val record = queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1).first()
                 record.topic shouldBe ApplicationConfigTest.kafka.topics.sisteTiltaksgjennomforingerV2Topic

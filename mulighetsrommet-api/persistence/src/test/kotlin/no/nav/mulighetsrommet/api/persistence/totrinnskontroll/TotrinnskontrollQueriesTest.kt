@@ -253,4 +253,41 @@ class TotrinnskontrollQueriesTest : FunSpec({
             }
         }
     }
+
+    test("deleteByEntityId sletter bare oppgitte typer for entity") {
+        database.runAndRollback {
+            val entityId = UUID.randomUUID()
+            val otherEntityId = UUID.randomUUID()
+            val deletedType = TotrinnskontrollType.TILSAGN_OPPRETTELSE
+            val retainedType = TotrinnskontrollType.values().first { it != deletedType }
+
+            fun insert(entity: UUID, type: TotrinnskontrollType) {
+                queries.totrinnskontroll.upsert(
+                    Totrinnskontroll(
+                        id = UUID.randomUUID(),
+                        entityId = entity,
+                        type = type,
+                        behandling = Totrinnskontroll.Behandling(
+                            utfortAv = Tiltaksadministrasjon,
+                            tidspunkt = Instant.now(),
+                            begrunnelse = null,
+                            aarsaker = emptyList(),
+                        ),
+                        beslutning = null,
+                        status = TotrinnskontrollStatus.TIL_BEHANDLING,
+                    ),
+                )
+            }
+
+            insert(entityId, deletedType)
+            insert(entityId, retainedType)
+            insert(otherEntityId, deletedType)
+
+            queries.totrinnskontroll.deleteByEntityId(entityId, setOf(deletedType))
+
+            queries.totrinnskontroll.get(entityId, deletedType) shouldBe null
+            queries.totrinnskontroll.getOrError(entityId, retainedType).type shouldBe retainedType
+            queries.totrinnskontroll.getOrError(otherEntityId, deletedType).type shouldBe deletedType
+        }
+    }
 })
