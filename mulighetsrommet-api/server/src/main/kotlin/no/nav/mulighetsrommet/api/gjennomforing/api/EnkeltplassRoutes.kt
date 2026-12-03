@@ -199,6 +199,7 @@ data class FinnArenaEnkeltplassRequest(val search: String)
 @Serializable
 data class MigrerEnkeltplassRequest(
     val type: PrismodellType,
+    val begrunnelse: String,
     val totalbelop: Int? = null,
     val prisbetingelser: String? = null,
     val tilskudd: Map<Opplaeringtilskudd.Kode, Int> = emptyMap(),
@@ -225,7 +226,7 @@ private fun MigrerEnkeltplassRequest.toCommand(id: UUID): Validated<MigrerEnkelt
             MigrerEnkeltplassRequest::type,
         ).nel().left()
     }
-    return MigrerEnkeltplass(id, prismodell).right()
+    return MigrerEnkeltplass(id, prismodell, begrunnelse).right()
 }
 
 @Serializable

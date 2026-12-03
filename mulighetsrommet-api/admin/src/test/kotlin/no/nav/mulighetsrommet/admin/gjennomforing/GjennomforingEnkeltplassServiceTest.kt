@@ -2122,8 +2122,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             test("migrerer med økonomi til vanlig godkjenning") {
                 val behandling = behandling(opprettetAv, "Oppdatert pris fra veileder")
                 service.migrerEnkeltplassTilGodkjenning(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
-                    behandling,
+                    gjennomforingId = arena.id,
+                    prismodell = UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    behandling = behandling,
                 ).shouldBeRight()
 
                 val enkeltplass = service.get(arena.id).shouldNotBeNull()
@@ -2154,18 +2155,19 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             test("ugyldig prisinformasjon lar gjennomføringen forbli ARENA uten økonomi eller hendelser") {
-                val prisBehandling = behandling(opprettetAv)
+                val behandling = behandling(opprettetAv)
 
                 service.migrerEnkeltplassTilGodkjenning(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(0)),
-                    prisBehandling,
+                    gjennomforingId = arena.id,
+                    prismodell = UpsertEnkeltplass.Prismodell.Anskaffelse(0),
+                    behandling = behandling,
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                     listOf(FieldError("/totalbelop", "Totalbeløp må være større enn 0")),
                 )
 
                 database.run {
                     gjennomforing.getGjennomforing(arena.id).shouldBeTypeOf<GjennomforingArena>()
-                    totrinnskontroll.findById(prisBehandling.id).shouldBeNull()
+                    totrinnskontroll.findById(behandling.id).shouldBeNull()
                     kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2)).shouldBeEmpty()
                 }
             }
@@ -2175,8 +2177,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val service = createService(migrert, mockk())
 
                 service.migrerEnkeltplassTilGodkjenning(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
-                    behandling(opprettetAv),
+                    gjennomforingId = arena.id,
+                    prismodell = UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    behandling = behandling(opprettetAv),
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                     listOf(FieldError.of("Gjennomføringen må ha nøyaktig én deltaker")),
                 )
@@ -2221,7 +2224,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
 
                 hoyereUtdanningService.migrerEnkeltplass(
-                    MigrerEnkeltplass(hoyereUtdanning.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                    MigrerEnkeltplass(
+                        hoyereUtdanning.id,
+                        UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                        begrunnelse = "Utgifter til opplæring er vurdert",
+                    ),
                     ansattContext,
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                     listOf(FieldError("/type", "Høyere utdanning kan ikke ha prismodellen anskaffet enkeltplass")),
@@ -2234,6 +2241,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val command = MigrerEnkeltplass(
                     arena.id,
                     UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(emptyMap(), "Etter søknad"),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
                 )
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
@@ -2247,7 +2255,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             test("migrerer og lagrer ingen kostnader med innsendt begrunnelse") {
-                val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.IngenKostnader("Ingen utgifter"))
+                val command = MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.IngenKostnader("Ingen utgifter"),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                )
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
                 service.get(arena.id).shouldNotBeNull().gjennomforing.prismodell
@@ -2256,8 +2268,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     .payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.IngenKostnader("Ingen utgifter")
             }
 
-            test("lagrer og publiserer økonomi for migrert enkeltplass") {
-                val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200))
+            test("lagrer og publiserer økonomi med trimmet begrunnelse for migrert enkeltplass") {
+                val command = MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "  Utgifter til opplæring er vurdert  ",
+                )
                 val enkeltplass = service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
                 enkeltplass.gjennomforing.prismodell
@@ -2266,6 +2282,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val okonomi = enkeltplass.okonomi.shouldNotBeNull()
                 okonomi.status shouldBe TotrinnskontrollStatus.GODKJENT
                 okonomi.behandling.utfortAv shouldBe NavAnsattFixture.DonaldDuck.navIdent
+                okonomi.behandling.begrunnelse shouldBe "Utgifter til opplæring er vurdert"
                 okonomi.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
 
                 hendelser().single().shouldBeTypeOf<PrisinformasjonGodkjent>()
@@ -2276,7 +2293,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                             totrinnskontrollId = okonomi.id,
                             prisinformasjon = EnkeltplassPrisinformasjon.Anskaffelse(4200),
                             behandletAv = HendelseAgent.NavAnsatt(NavAnsattFixture.DonaldDuck.navIdent),
-                            behandletBegrunnelse = "Overført fra Arena",
+                            behandletBegrunnelse = "Utgifter til opplæring er vurdert",
                             besluttetAv = HendelseAgent.System("Tiltaksadministrasjon"),
                             besluttetBegrunnelse = null,
                         )
@@ -2288,14 +2305,33 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
                         it.status shouldBe TotrinnskontrollHendelse.Status.GODKJENT
                         it.behandletAv shouldBe TotrinnskontrollAgent.NavAnsatt(NavAnsattFixture.DonaldDuck.navIdent)
-                        it.behandletBegrunnelse shouldBe "Overført fra Arena"
+                        it.behandletBegrunnelse shouldBe "Utgifter til opplæring er vurdert"
                         it.besluttetAv shouldBe TotrinnskontrollAgent.System("Tiltaksadministrasjon")
                     }
                 }
             }
 
+            test("migrering krever Navs begrunnelse og endrer ikke gjennomføringen ved blank begrunnelse") {
+                service.migrerEnkeltplass(
+                    MigrerEnkeltplass(
+                        arena.id,
+                        UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                        begrunnelse = " \n ",
+                    ),
+                    ansattContext,
+                ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
+                    listOf(FieldError("/begrunnelse", "Oppgi begrunnelse")),
+                )
+
+                hendelser().shouldBeEmpty()
+            }
+
             test("publiserer migrert gjennomføring som enkeltplass") {
-                val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200))
+                val command = MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                )
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
                 database.run {
@@ -2316,7 +2352,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     )
                 }
 
-                val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200))
+                val command = MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                )
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
                 database.run {
@@ -2333,7 +2373,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 } returns personalia(deltaker.id).copy(avvistGrunn = AvvistGrunn.AVVIST_HABILITET)
 
                 createService(migrert, personaliaPort).migrerEnkeltplass(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                    MigrerEnkeltplass(
+                        arena.id,
+                        UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                        begrunnelse = "Utgifter til opplæring er vurdert",
+                    ),
                     ansattContext,
                 ) shouldBeLeft MigrerEnkeltplassError.ManglerTilgang(AvvistGrunn.AVVIST_HABILITET)
 
@@ -2348,7 +2392,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 shouldThrow<IllegalArgumentException> {
                     createService(migrert, personaliaPort).migrerEnkeltplass(
-                        MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                        MigrerEnkeltplass(
+                            arena.id,
+                            UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                            begrunnelse = "Utgifter til opplæring er vurdert",
+                        ),
                         ansattContext,
                     )
                 }
@@ -2358,7 +2406,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             test("ugyldig prisinformasjon fører ikke til migrering") {
                 service.migrerEnkeltplass(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(0)),
+                    MigrerEnkeltplass(
+                        arena.id,
+                        UpsertEnkeltplass.Prismodell.Anskaffelse(0),
+                        begrunnelse = "Utgifter til opplæring er vurdert",
+                    ),
                     ansattContext,
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                     listOf(FieldError("/totalbelop", "Totalbeløp må være større enn 0")),
@@ -2371,6 +2423,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                             mapOf(Opplaeringtilskudd.Kode.SEMESTERAVGIFT to 0),
                             null,
                         ),
+                        begrunnelse = "Utgifter til opplæring er vurdert",
                     ),
                     ansattContext,
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
@@ -2378,7 +2431,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
 
                 service.migrerEnkeltplass(
-                    MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.IngenKostnader(" ")),
+                    MigrerEnkeltplass(
+                        arena.id,
+                        UpsertEnkeltplass.Prismodell.IngenKostnader(" "),
+                        begrunnelse = "Utgifter til opplæring er vurdert",
+                    ),
                     ansattContext,
                 ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                     listOf(FieldError("/prisbetingelser", "Begrunnelse må fylles ut")),
@@ -2388,7 +2445,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             test("gjentatt innsending overskriver ikke prisinformasjonen eller oppretter ny økonomigodkjenning") {
-                val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200))
+                val command = MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                )
                 val enkeltplass = service.migrerEnkeltplass(command, ansattContext)
                     .shouldBeRight()
 
@@ -2414,7 +2475,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             database.run { this.deltaker.save(deltaker) }
 
             val resultat = createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ).shouldBeRight()
 
@@ -2436,7 +2501,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             database.run { this.deltaker.save(deltaker) }
 
             createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Deltakeren har ikke en relevant status og periode for migrering fra Arena")),
@@ -2450,7 +2519,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val service = createService(migrert, mockk())
 
             service.migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Gjennomføringen må ha nøyaktig én deltaker")),
@@ -2482,7 +2555,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             createService(migrert, mockk<PersonaliaPort>()).migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Gjennomføringen må ha nøyaktig én deltaker")),
@@ -2506,7 +2583,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             createService().migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Tiltakstypen er ikke migrert")),
@@ -2529,7 +2610,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(GjennomforingFixtures.Oppfolging1.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    GjennomforingFixtures.Oppfolging1.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Gjennomføringen er ikke av typen Arena")),
@@ -2551,7 +2636,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(annen.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    annen.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Tiltakstypen støtter ikke migrering fra Arena")),
@@ -2573,7 +2662,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
 
             createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200)),
+                MigrerEnkeltplass(
+                    arena.id,
+                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
+                    begrunnelse = "Utgifter til opplæring er vurdert",
+                ),
                 ansattContext,
             ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
                 listOf(FieldError.of("Gjennomføringen mangler ansvarlig Nav-enhet fra Arena")),

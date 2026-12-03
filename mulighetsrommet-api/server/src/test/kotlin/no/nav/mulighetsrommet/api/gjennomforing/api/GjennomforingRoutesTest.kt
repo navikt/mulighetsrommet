@@ -472,6 +472,7 @@ class GjennomforingRoutesTest : FunSpec({
                     setBody(
                         MigrerEnkeltplassRequest(
                             type = PrismodellType.ANSKAFFET_ENKELTPLASS,
+                            begrunnelse = "Utgifter til opplæring er vurdert",
                             totalbelop = 4200,
                         ),
                     )
@@ -557,6 +558,7 @@ class GjennomforingRoutesTest : FunSpec({
                     setBody(
                         MigrerEnkeltplassRequest(
                             type = PrismodellType.TILSKUDD_TIL_OPPLAERING,
+                            begrunnelse = "Utgifter til opplæring er vurdert",
                             tilskudd = mapOf(
                                 Opplaeringtilskudd.Kode.SEMESTERAVGIFT to 1500,
                                 Opplaeringtilskudd.Kode.SKOLEPENGER to 3000,

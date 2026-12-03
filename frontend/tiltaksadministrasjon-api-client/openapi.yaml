@@ -6996,6 +6996,8 @@ components:
       properties:
         type:
           $ref: "#/components/schemas/PrismodellType"
+        begrunnelse:
+          type: string
         totalbelop:
           type:
           - "null"
@@ -7011,6 +7013,7 @@ components:
             type: integer
             format: int32
       required:
+      - begrunnelse
       - prisbetingelser
       - tilskudd
       - totalbelop

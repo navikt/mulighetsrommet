@@ -26,6 +26,11 @@ import { FormButtons } from "@/components/skjema/FormButtons";
 import { applyValidationErrors } from "@/components/skjema/helpers";
 import { useId } from "react";
 import { InformationSquareIcon } from "@navikt/aksel-icons";
+import { FormTextarea } from "@/components/skjema/FormTextarea";
+
+interface MigrerEnkeltplassValues extends EnkeltplassPrisinformasjonValues {
+  begrunnelse: string;
+}
 
 export function MigrerEnkeltplassModal({
   kandidat,
@@ -35,7 +40,7 @@ export function MigrerEnkeltplassModal({
   onClose: () => void;
 }) {
   const formId = useId();
-  const form = useForm<EnkeltplassPrisinformasjonValues>({
+  const form = useForm<MigrerEnkeltplassValues>({
     defaultValues: {
       type:
         kandidat.tiltakstype.tiltakskode === Tiltakskode.HOYERE_UTDANNING
@@ -45,13 +50,14 @@ export function MigrerEnkeltplassModal({
       prisbetingelser: "",
       tilskuddstyper: [],
       tilskudd: {},
+      begrunnelse: "",
     },
     shouldUnregister: true,
   });
   const migration = useMigrerEnkeltplass();
   const pending = migration.isPending;
 
-  const onSubmit: SubmitHandler<EnkeltplassPrisinformasjonValues> = (values) => {
+  const onSubmit: SubmitHandler<MigrerEnkeltplassValues> = (values) => {
     if (!values.type || pending) {
       return;
     }
@@ -61,6 +67,7 @@ export function MigrerEnkeltplassModal({
         id: kandidat.id,
         body: {
           type: values.type,
+          begrunnelse: values.begrunnelse.trim(),
           totalbelop:
             values.type === PrismodellType.ANSKAFFET_ENKELTPLASS ? Number(values.totalbelop) : null,
           prisbetingelser: values.prisbetingelser || null,
@@ -177,6 +184,22 @@ export function MigrerEnkeltplassModal({
                       />
                     </VStack>
                   </Fieldset>
+                  <Box
+                    borderWidth="1 0 0 0"
+                    borderColor="neutral-subtle"
+                    paddingBlock="space-16 space-0"
+                  >
+                    <FormTextarea<MigrerEnkeltplassValues>
+                      name="begrunnelse"
+                      label="Navs begrunnelse"
+                      disabled={pending}
+                      rules={{
+                        required: "Oppgi begrunnelse",
+                        validate: (value) =>
+                          (typeof value === "string" && !!value.trim()) || "Oppgi begrunnelse",
+                      }}
+                    />
+                  </Box>
                   <InfoCard data-color="info">
                     <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
                       Når du overfører enkeltplassen, fatter du samtidig et endringsvedtak. Brukeren
