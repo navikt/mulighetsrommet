@@ -1,6 +1,11 @@
 import { GjennomforingFilter } from "@/components/filter/GjennomforingFilter";
 import { GjennomforingFilterTags } from "@/components/filter/GjennomforingFilterTags";
 import { GjennomforingTable } from "@/components/gjennomforing/GjennomforingTable";
+import {
+  ArenaEnkeltplassSok,
+  ArenaEnkeltplassSokResultat,
+} from "@/components/gjennomforing/ArenaEnkeltplassSok";
+import { erArenaEnkeltplassSok } from "@/api/gjennomforing/useMigrerEnkeltplass";
 import { GjennomforingAvtaleIkon } from "@/components/ikoner/GjennomforingAvtaleIkon";
 import { ReloadAppErrorBoundary } from "@/ErrorBoundary";
 import { ManglerTilgangTilPersonErrorBoundary } from "@/components/gjennomforing/ManglerTilgangTilPersonAlert";
@@ -33,6 +38,11 @@ export function GjennomforingerPage() {
     deleteFilter,
     setDefaultFilter,
   } = useGjennomforingerSavedFilterState();
+
+  const search = filter.values.search;
+  const sokIArena = erArenaEnkeltplassSok(search);
+  const [arenaResultat, setArenaResultat] = useState<ArenaEnkeltplassSokResultat>();
+  const harArenaEnkeltplasser = arenaResultat?.search === search && arenaResultat.harEnkeltplasser;
 
   return (
     <>
@@ -71,9 +81,16 @@ export function GjennomforingerPage() {
             <ReloadAppErrorBoundary>
               <ManglerTilgangTilPersonErrorBoundary resetKeys={[filter.values.search]}>
                 <Suspense fallback={<ListSkeleton />}>
+                  {sokIArena && (
+                    <ArenaEnkeltplassSok
+                      key={search}
+                      search={search}
+                      onResultsChange={setArenaResultat}
+                    />
+                  )}
                   <GjennomforingTable
-                    tilbyMigrering
                     filter={filter.values}
+                    hideIfEmpty={harArenaEnkeltplasser}
                     updateFilter={updateFilter}
                     tagsHeight={tagsHeight}
                     filterOpen={filterOpen}

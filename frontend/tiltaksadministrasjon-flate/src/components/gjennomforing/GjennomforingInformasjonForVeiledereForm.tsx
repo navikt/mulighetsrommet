@@ -1,4 +1,4 @@
-import { Button, Heading, HStack, Modal, Search } from "@navikt/ds-react";
+import { Button, Heading, HStack, Modal } from "@navikt/ds-react";
 import {
   AvtaleDto,
   GjennomforingService,
@@ -10,6 +10,7 @@ import { GjennomforingList } from "./GjennomforingList";
 import { splitNavEnheterByType } from "@/api/enhet/helpers";
 import { InformasjonForVeiledereForm } from "@/components/redaksjoneltInnhold/InformasjonForVeiledereForm";
 import { GjennomforingFormValues } from "@/pages/gjennomforing/form/validation";
+import { DebouncedSearch } from "@/components/filter/DebouncedSearch";
 
 interface Props {
   avtale: AvtaleDto;
@@ -105,12 +106,12 @@ export function GjennomforingInformasjonForVeiledereForm({ avtale, veilederinfo 
           <Heading size="medium">Kopier redaksjonelt innhold fra gjennomføring</Heading>
         </Modal.Header>
         <Modal.Body style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
-          <Search
+          <DebouncedSearch
             label="Søk på navn eller tiltaksnummer"
             variant="simple"
             hideLabel={false}
             autoFocus
-            onChange={(search) => setSearch(search)}
+            onChange={setSearch}
             value={search}
           />
           <GjennomforingList

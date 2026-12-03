@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArenaEnkeltplassDto,
   EnkeltplassService,
@@ -19,16 +19,14 @@ export function useEnkeltplassHandlinger() {
 }
 
 export function erArenaEnkeltplassSok(search: string) {
-  return /^(\d{4}[#/]\d+|\d{11})$/.test(search.trim());
+  return /^(\d{4}[#/]\d+|\d{11})$/.test(search);
 }
 
-export function useFinnArenaEnkeltplass(search: string, enabled: boolean) {
-  return useQuery<ArenaEnkeltplassDto[], ProblemDetail>({
+export function useFinnArenaEnkeltplass(search: string) {
+  return useSuspenseQuery<ArenaEnkeltplassDto[], ProblemDetail>({
     queryKey: QueryKeys.arenaEnkeltplasser(search),
-    enabled: enabled && erArenaEnkeltplassSok(search),
     retry: false,
     gcTime: 0,
-    throwOnError: false,
     refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       const { data } = await EnkeltplassService.finnArenaEnkeltplass({
