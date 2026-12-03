@@ -308,6 +308,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       },
     },
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
+    valgtAvArrangor: false,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -368,6 +369,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       },
       id: "10000000-0000-0000-0000-000000000002",
     },
+    valgtAvArrangor: false,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -424,6 +426,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       },
       id: "10000000-0000-0000-0000-000000000003",
     },
+    valgtAvArrangor: false,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -476,6 +479,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
         aarsaker: [],
       },
     },
+    valgtAvArrangor: false,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -536,6 +540,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
         utfall: TotrinnskontrollDtoUtfall.GODKJENT,
       },
     },
+    valgtAvArrangor: false,
   },
 ];
 

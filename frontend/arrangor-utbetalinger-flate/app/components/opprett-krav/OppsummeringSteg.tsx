@@ -1,4 +1,9 @@
-import { FieldError, LabeledDataElement, PeriodeType } from "@arrangor-utbetalinger/api-client";
+import {
+  ArrangorflateTilsagnDto,
+  FieldError,
+  LabeledDataElement,
+  PeriodeType,
+} from "@arrangor-utbetalinger/api-client";
 import { Separator } from "@mr/frontend-common/components/datadriven/Metadata";
 import {
   Box,
@@ -17,9 +22,11 @@ import { tekster } from "~/tekster";
 import { errorAt } from "~/utils/validering";
 import { Definisjonsliste, LabeledDataElementList } from "../common/Definisjonsliste";
 import { addDuration, formaterDato, formaterPeriode } from "@mr/frontend-common/utils/date";
+import { TilgjengeligeTilsagnDataGrid } from "../common/TilgjengeligeTilsagnDataGrid";
 
 interface OppsummeringStepProps {
   innsendingsInformasjon: Array<LabeledDataElement>;
+  tilsagn: Array<ArrangorflateTilsagnDto>;
   formState: OpprettKravFormState;
   errors: FieldError[];
   goToPreviousStep: () => void;
@@ -29,6 +36,7 @@ interface OppsummeringStepProps {
 
 export default function OppsummeringStep({
   innsendingsInformasjon,
+  tilsagn,
   formState,
   errors,
   goToPreviousStep,
@@ -42,7 +50,7 @@ export default function OppsummeringStep({
     e.preventDefault();
     onSubmit(bekreftelse);
   };
-
+  const valgteTilsagn = tilsagn.filter((t) => formState.valgteTilsagn.includes(t.id));
   return (
     <>
       <Heading level="2" size="large">
@@ -70,6 +78,15 @@ export default function OppsummeringStep({
             { key: "Beløp", value: formState.belop },
           ]}
         />
+        {valgteTilsagn.length && (
+          <>
+            <Separator />
+            <Heading level="3" size="medium" spacing>
+              Valgt tilsagn
+            </Heading>
+            <TilgjengeligeTilsagnDataGrid tilsagn={valgteTilsagn} selectionMode="none" />
+          </>
+        )}
         <Separator />
         <form onSubmit={handleSubmit}>
           <Box marginBlock="space-0 space-32">

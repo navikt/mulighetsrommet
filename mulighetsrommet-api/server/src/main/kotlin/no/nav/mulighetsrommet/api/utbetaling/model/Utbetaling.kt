@@ -1,3 +1,5 @@
+@file:UseSerializers(InstantSerializer::class, UUIDSerializer::class, LocalDateTimeSerializer::class)
+
 package no.nav.mulighetsrommet.api.utbetaling.model
 
 import arrow.core.Either
@@ -5,6 +7,7 @@ import arrow.core.left
 import arrow.core.nel
 import arrow.core.right
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import no.nav.mulighetsrommet.admin.totrinnskontroll.toFieldErrors
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
@@ -28,7 +31,6 @@ import java.util.UUID
 
 @Serializable
 data class Utbetaling(
-    @Serializable(with = UUIDSerializer::class)
     val id: UUID,
     val tiltakstype: Tiltakstype,
     val gjennomforing: Gjennomforing,
@@ -40,18 +42,14 @@ data class Utbetaling(
     val betalingsinformasjon: Betalingsinformasjon?,
     val journalpostId: JournalpostId?,
     val periode: Periode,
-    @Serializable(with = InstantSerializer::class)
     val utbetalesTidligstTidspunkt: Instant?,
-    @Serializable(with = LocalDateTimeSerializer::class)
     val createdAt: LocalDateTime,
-    @Serializable(with = LocalDateTimeSerializer::class)
     val updatedAt: LocalDateTime,
     val kommentar: String?,
     val begrunnelseMindreBetalt: String?,
     val tilskuddstype: Tilskuddstype,
     val status: UtbetalingStatusType,
     val avbruttBegrunnelse: String?,
-    @Serializable(with = InstantSerializer::class)
     val avbruttTidspunkt: Instant?,
     val blokkeringer: Set<Blokkering>,
     val avbrytelse: Tilstandsendring?,
@@ -121,20 +119,6 @@ data class Utbetaling(
             .map { retunert ->
                 copy(avbrytelse = avbrytelse.copy(totrinnskontroll = retunert), status = avbrytelse.returnert)
             }
-    }
-
-    fun arrangorInnsendtAnnenAvtaltPris(): Boolean {
-        return when (beregning) {
-            is UtbetalingBeregningFastSatsPerBenyttetPlassPerManed,
-            is UtbetalingBeregningAvtaltPrisPerBenyttetPlassPerHeleUke,
-            is UtbetalingBeregningAvtaltPrisPerBenyttetPlassPerManed,
-            is UtbetalingBeregningAvtaltPrisPerTimeOppfolging,
-            is UtbetalingBeregningAvtaltPrisPerBenyttetPlassPerUke,
-            is UtbetalingBeregningFastSatsPerAvtaltTiltaksplassPerManed,
-            -> false
-
-            is UtbetalingBeregningFri -> innsending != null
-        }
     }
 
     fun erTilBehandling(): Boolean = when (status) {
@@ -235,6 +219,7 @@ data class Utbetaling(
     data class Innsending(
         @Serializable(with = LocalDateTimeSerializer::class)
         val tidspunkt: LocalDateTime,
+        val valgteTilsagn: Set<UUID>,
     )
 
     @Serializable

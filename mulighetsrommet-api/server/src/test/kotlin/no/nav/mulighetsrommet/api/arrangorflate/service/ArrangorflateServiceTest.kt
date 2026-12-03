@@ -121,7 +121,7 @@ class ArrangorflateServiceTest : FunSpec({
 
         val date = LocalDate.now()
         val godkjentAvArrangorUtbetaling = arrangorflateService.getUtbetaling(utbetaling.id)!!.copy(
-            innsending = ArrangorflateUtbetaling.Innsending(date.atStartOfDay().minusDays(1)),
+            innsending = ArrangorflateUtbetaling.Innsending(tidspunkt = date.atStartOfDay().minusDays(1), valgteTilsagn = emptySet()),
         )
         val result = arrangorflateService.toArrangorflateUtbetaling(
             godkjentAvArrangorUtbetaling,
@@ -140,7 +140,7 @@ class ArrangorflateServiceTest : FunSpec({
 
         val date = LocalDate.now()
         val godkjentAvArrangorUtbetaling = arrangorflateService.getUtbetaling(utbetaling.id)!!.copy(
-            innsending = ArrangorflateUtbetaling.Innsending(date.atStartOfDay().minusWeeks(12)),
+            innsending = ArrangorflateUtbetaling.Innsending(tidspunkt = date.atStartOfDay().minusWeeks(12), valgteTilsagn = emptySet()),
         )
         val result = arrangorflateService.toArrangorflateUtbetaling(
             godkjentAvArrangorUtbetaling,

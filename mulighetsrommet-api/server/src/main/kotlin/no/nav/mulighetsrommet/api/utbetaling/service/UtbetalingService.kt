@@ -460,6 +460,7 @@ class UtbetalingService(
         )
 
         queries.utbetaling.upsert(dbo)
+        queries.utbetaling.setValgteTilsagnFraInnsending(dbo.id, upsert.valgteTilsagn)
 
         return dbo.right()
     }
