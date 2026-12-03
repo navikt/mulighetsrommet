@@ -6,7 +6,7 @@ import { ToolbarContainer } from "@mr/frontend-common/components/toolbar/toolbar
 import { ToolbarMeny } from "@mr/frontend-common/components/toolbar/toolbarMeny/ToolbarMeny";
 import { BodyShort, InfoCard, Link, Pagination, Table, Tag, VStack } from "@navikt/ds-react";
 import { InformationSquareIcon } from "@navikt/aksel-icons";
-import React, { useState } from "react";
+import React from "react";
 import { PagineringsOversikt } from "@/components/paginering/PagineringOversikt";
 import { PagineringContainer } from "@/components/paginering/PagineringContainer";
 import { GjennomforingFilterType } from "@/pages/gjennomforing/filter";
@@ -15,8 +15,6 @@ import { GjennomforingStatusTag } from "@/components/statuselementer/Gjennomfori
 import { formaterDato } from "@mr/frontend-common/utils/date";
 import { Link as ReactRouterLink } from "react-router";
 import { isEnkeltplassKompakt } from "@/api/gjennomforing/utils";
-import { ArenaEnkeltplassSok } from "./ArenaEnkeltplassSok";
-import { erArenaEnkeltplassSok } from "@/api/gjennomforing/useMigrerEnkeltplass";
 
 const SkjulKolonne = ({ children, skjul }: { children: React.ReactNode; skjul: boolean }) => {
   return skjul ? null : <>{children}</>;
@@ -28,7 +26,7 @@ interface Props {
   updateFilter: (values: Partial<GjennomforingFilterType>) => void;
   tagsHeight: number;
   filterOpen: boolean;
-  tilbyMigrering?: boolean;
+  hideIfEmpty?: boolean;
 }
 
 export function GjennomforingTable({
@@ -37,20 +35,18 @@ export function GjennomforingTable({
   updateFilter,
   tagsHeight,
   filterOpen,
-  tilbyMigrering = false,
+  hideIfEmpty = false,
 }: Props) {
   const sort = filter.sortering.tableSort;
   const {
     data: { pagination, data: gjennomforinger },
-    debouncedSearch,
   } = useGjennomforinger(filter);
 
   const [lasterExcel, lastNedExcel] = useDownloadGjennomforingerAsExcel(filter);
-  const arenaEnkeltplassSok =
-    tilbyMigrering &&
-    debouncedSearch === filter.search.trim() &&
-    erArenaEnkeltplassSok(debouncedSearch);
-  const [harArenaEnkeltplasser, setHarArenaEnkeltplasser] = useState(false);
+
+  if (hideIfEmpty && gjennomforinger.length === 0) {
+    return null;
+  }
 
   const handleSort = (sortKey: string) => {
     // Hvis man bytter sortKey starter vi med ascending
@@ -90,22 +86,13 @@ export function GjennomforingTable({
           <EksporterTabellKnapp lastNedExcel={lastNedExcel} lasterExcel={lasterExcel} />
         </ToolbarMeny>
       </ToolbarContainer>
-      {arenaEnkeltplassSok && (
-        <ArenaEnkeltplassSok
-          key={debouncedSearch}
-          search={debouncedSearch}
-          onResultsChange={setHarArenaEnkeltplasser}
-        />
-      )}
       <TabellWrapper>
         {gjennomforinger.length === 0 ? (
-          arenaEnkeltplassSok && harArenaEnkeltplasser ? null : (
-            <InfoCard data-color="info">
-              <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
-                Fant ingen tiltaksgjennomføringer
-              </InfoCard.Message>
-            </InfoCard>
-          )
+          <InfoCard data-color="info">
+            <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+              Fant ingen tiltaksgjennomføringer
+            </InfoCard.Message>
+          </InfoCard>
         ) : (
           <Table
             sort={sort}

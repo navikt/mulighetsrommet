@@ -1,4 +1,4 @@
-import { useApiSuspenseQuery, useDebounce } from "@mr/frontend-common";
+import { useApiSuspenseQuery } from "@mr/frontend-common";
 import { QueryKeys } from "@/api/QueryKeys";
 import {
   type GetGjennomforingerData,
@@ -8,10 +8,9 @@ import { getPublisertStatus } from "@/utils/Utils";
 import { GjennomforingFilterType } from "@/pages/gjennomforing/filter";
 
 export function useGjennomforinger(filter: Partial<GjennomforingFilterType>) {
-  const debouncedSok = useDebounce(filter.search?.trim(), 300);
   const request: Pick<GetGjennomforingerData, "body" | "query"> = {
     body: {
-      search: debouncedSok || null,
+      search: filter.search || null,
       navEnheter: filter.navEnheter ?? [],
       tiltakstyper: filter.tiltakstyper ?? [],
       statuser: filter.statuser ?? [],
@@ -27,9 +26,8 @@ export function useGjennomforinger(filter: Partial<GjennomforingFilterType>) {
     },
   };
 
-  const { data } = useApiSuspenseQuery({
+  return useApiSuspenseQuery({
     queryKey: QueryKeys.gjennomforinger(request),
     queryFn: () => GjennomforingService.getGjennomforinger(request),
   });
-  return { data, debouncedSearch: debouncedSok };
 }
