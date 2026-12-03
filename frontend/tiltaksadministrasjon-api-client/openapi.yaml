@@ -4225,7 +4225,7 @@ components:
     OpenApiVersion:
       type: number
       enum:
-        - 33
+        - 34
     RedaksjoneltInnholdLenke:
       type: object
       properties:

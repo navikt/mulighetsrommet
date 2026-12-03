@@ -295,14 +295,6 @@ object TilsagnValidator {
             }
         }
 
-        is Prismodell.AnnenAvtaltPris,
-        is Prismodell.AnskaffetEnkeltplass,
-        -> {
-            validate(deltakere.isNullOrEmpty()) {
-                FieldError.of("Deltakere kan ikke velges", TilsagnRequest::deltakere)
-            }
-        }
-
         else -> Unit
     }
 

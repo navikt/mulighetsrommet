@@ -285,26 +285,6 @@ class TilsagnValidatorTest : FunSpec({
             ).shouldBeRight()
         }
 
-        test("deltakere kan ikke velges når prismodellen er annen avtalt pris") {
-            TilsagnValidator.validate(
-                TilsagnFixtures.TilsagnRequest1.copy(
-                    deltakere = listOf(TilsagnDeltakerRequest(deltakerId = UUID.randomUUID(), innholdAnnet = null)),
-                ),
-                previous = null,
-                gyldigTilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 1)),
-                gjennomforingSluttDato = null,
-                arrangorSlettet = false,
-                tiltakstypeNavn = "AFT",
-                prismodell = annenAvtaltPris,
-                stengt = emptyList(),
-            ) shouldBeLeft listOf(
-                FieldError(
-                    pointer = "/deltakere",
-                    detail = "Deltakere kan ikke velges",
-                ),
-            )
-        }
-
         test("periode på én dag er lov") {
             TilsagnValidator.validate(
                 TilsagnFixtures.TilsagnRequest1.copy(periodeStart = "2025-11-01", periodeSlutt = "2025-11-01"),
