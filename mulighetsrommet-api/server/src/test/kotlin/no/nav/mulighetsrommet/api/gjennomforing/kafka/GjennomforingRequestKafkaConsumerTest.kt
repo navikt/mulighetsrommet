@@ -27,6 +27,8 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
+import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
@@ -315,6 +317,25 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
 
             shouldThrowExactly<IllegalStateException> {
                 consumer.consume(ikkeEksisterendeId, Json.encodeToJsonElement<GjennomforingRequest>(request))
+            }
+        }
+
+        test("innhold endres ikke på Arena-enkeltplass") {
+            val arena = GjennomforingDboFixtures.ArenaEnkelAmo
+            database.run {
+                repository.tiltakstype.save(TiltakstypeFixtures.EnkelAmo)
+                queries.gjennomforing.upsert(arena)
+                queries.opplaering.upsert(
+                    arena.id,
+                    OpplaringKategorisering(sertifiseringer = setOf(Sertifisering(123, "Sertifikat"))),
+                )
+            }
+            val request = GjennomforingRequest.EnkeltplassEndreInnhold(arena.id, behandletAv, payload = null)
+
+            consumer.consume(arena.id, Json.encodeToJsonElement<GjennomforingRequest>(request))
+
+            database.run {
+                queries.opplaering.get(arena.id)?.sertifiseringer shouldBe setOf(Sertifisering(123, "Sertifikat"))
             }
         }
     }
