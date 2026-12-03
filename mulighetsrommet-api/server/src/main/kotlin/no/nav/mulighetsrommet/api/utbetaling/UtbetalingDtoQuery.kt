@@ -106,6 +106,7 @@ class UtbetalingDtoQuery(
                             nonEmptySetOf(tilsagn.kostnadssted.enhetsnummer),
                         ),
                     ),
+                    valgtAvArrangor = utbetaling.innsending?.valgteTilsagn?.any { it == tilsagn.id } ?: false,
                 )
             }
 
@@ -134,10 +135,14 @@ class UtbetalingDtoQuery(
                         gjorOppTilsagn = false,
                         opprettelse = null,
                         handlinger = emptySet(),
+                        valgtAvArrangor = utbetaling.innsending?.valgteTilsagn?.any { it == tilsagn.id } ?: false,
                     )
                 }
 
-            (linjer + nyeLinjer).sortedBy { it.tilsagn.bestillingsnummer }
+            (linjer + nyeLinjer).sortedWith(
+                compareByDescending<UtbetalingLinjeDto> { it.valgtAvArrangor }
+                    .thenBy { it.tilsagn.bestillingsnummer },
+            )
         }
     }
 

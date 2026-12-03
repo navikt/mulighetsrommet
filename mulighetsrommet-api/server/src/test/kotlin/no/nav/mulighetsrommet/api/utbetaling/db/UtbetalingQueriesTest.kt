@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.utbetaling.db
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -7,6 +8,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
@@ -87,6 +89,9 @@ class UtbetalingQueriesTest : FunSpec({
         utbetalesTidligstTidspunkt = utbetalesTidligstTidspunkt,
         avbrytelse = null,
     )
+    val innsendtUtbetaling = utbetaling.copy(
+        innsendtAvArrangorTidspunkt = LocalDateTime.of(2026, 1, 1, 0, 0),
+    )
 
     test("upsert and get utbetaling med fri beregning") {
         database.runAndRollback {
@@ -123,10 +128,101 @@ class UtbetalingQueriesTest : FunSpec({
         }
     }
 
+    test("eldre utbetaling uten innsending har null innsending") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(utbetaling)
+
+            queries.utbetaling.getOrError(utbetaling.id).innsending shouldBe null
+        }
+    }
+
+    test("innsendt utbetaling uten koblede tilsagn har et tomt sett") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+
+            queries.utbetaling.getOrError(innsendtUtbetaling.id).innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+        }
+    }
+
+    test("erstatter valgte tilsagn fra innsending") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn1.id, Tilsagn2.id))
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn2.id))
+
+            queries.utbetaling.getOrError(utbetaling.id).innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(Tilsagn2.id)
+        }
+    }
+
+    test("tomt sett fjerner alle valgte tilsagn fra innsending") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn1.id, Tilsagn2.id))
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, emptySet())
+
+            queries.utbetaling.getOrError(utbetaling.id).innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+        }
+    }
+
+    test("ugyldig tilsagn ruller tilbake erstatning og utbetalingsoppdatering i felles transaksjon") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn1.id))
+
+            session.execute(queryOf("savepoint erstatt_valgte_tilsagn"))
+            shouldThrow<Exception> {
+                queries.utbetaling.upsert(innsendtUtbetaling.copy(kommentar = "Oppdatert kommentar"))
+                queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn2.id, UUID.randomUUID()))
+            }
+            session.execute(queryOf("rollback to savepoint erstatt_valgte_tilsagn"))
+
+            queries.utbetaling.getOrError(utbetaling.id).should {
+                it.kommentar shouldBe "En kommentar"
+                it.innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(Tilsagn1.id)
+            }
+        }
+    }
+
+    test("sletting av utbetaling sletter valgte tilsagn") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn1.id))
+
+            queries.utbetaling.delete(utbetaling.id)
+
+            val koblinger = session.list(
+                queryOf("select count(*) as antall from utbetaling_tilsagn_innsending where utbetaling_id = ?::uuid", utbetaling.id),
+            ) { it.long("antall") }
+            koblinger shouldBe listOf(0L)
+        }
+    }
+
+    test("sletting av koblet tilsagn blokkeres") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(innsendtUtbetaling)
+            queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(Tilsagn1.id))
+
+            session.execute(queryOf("savepoint slett_koblet_tilsagn"))
+            shouldThrow<Exception> {
+                queries.tilsagn.delete(Tilsagn1.id)
+            }
+            session.execute(queryOf("rollback to savepoint slett_koblet_tilsagn"))
+            queries.utbetaling.getOrError(utbetaling.id).innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(Tilsagn1.id)
+        }
+    }
+
     test("opprett utbetaling som korreksjon") {
         database.runAndRollback {
             domain.initialize()
-
             queries.utbetaling.upsert(utbetaling)
 
             val korreksjon = utbetaling.copy(
@@ -156,6 +252,7 @@ class UtbetalingQueriesTest : FunSpec({
 
             queries.utbetaling.getOrError(utbetaling.id).innsending shouldBe Utbetaling.Innsending(
                 tidspunkt = tidspunkt,
+                valgteTilsagn = emptySet(),
             )
         }
     }
@@ -270,12 +367,12 @@ class UtbetalingQueriesTest : FunSpec({
                                 20_205.NOK,
                             ),
                         ),
-                        stengt = setOf(),
+                        stengt = emptySet(),
                         deltakelser = setOf(deltakelse),
                     ),
                     output = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed.Output(
                         pris = 0.NOK,
-                        deltakelser = setOf(),
+                        deltakelser = emptySet(),
                     ),
                 )
 
@@ -554,7 +651,7 @@ class UtbetalingQueriesTest : FunSpec({
         }
 
         test("Utleder kostnadssteder fra tilsagn og ansvarlig enhet") {
-            var periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1))
+            val periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1))
 
             database.runAndRollback {
                 domain.copy(

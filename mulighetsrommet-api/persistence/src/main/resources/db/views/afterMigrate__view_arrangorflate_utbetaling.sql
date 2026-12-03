@@ -30,7 +30,10 @@ select utbetaling.id,
        arrangor.navn                     as arrangor_navn,
        tiltakstype.navn                  as tiltakstype_navn,
        tiltakstype.id                    as tiltakstype_id,
-       tiltakstype.tiltakskode
+       tiltakstype.tiltakskode,
+       array(select tilsagn_id
+             from utbetaling_tilsagn_innsending
+             where utbetaling_id = utbetaling.id) as valgt_tilsagn_innsending
 from utbetaling
          inner join gjennomforing on gjennomforing.id = utbetaling.gjennomforing_id
          inner join arrangor on gjennomforing.arrangor_id = arrangor.id

@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.arrangorflate.service
 
+import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -17,6 +18,7 @@ import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.model.ValutaBelop
+import no.nav.mulighetsrommet.validation.FieldError
 import java.time.LocalDate
 import java.util.UUID
 
@@ -54,6 +56,7 @@ class ArrangorflateUtbetalingValidatorTest : FunSpec({
                 kidNummer = null,
                 pris = ValutaBelop(1234, Valuta.NOK),
                 vedlegg = vedlegg,
+                valgteTilsagn = emptySet(),
             )
         }
 
@@ -87,6 +90,50 @@ class ArrangorflateUtbetalingValidatorTest : FunSpec({
                 vedlegg = vedlegg,
             )
             ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(ctx, request).shouldBeRight()
+        }
+
+        context("valgte tilsagn") {
+            val tilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000001")
+            val annetTilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000002")
+            val ukjentTilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000003")
+            val ctx = createContext(Tiltakskode.AVKLARING, PrismodellType.ANNEN_AVTALT_PRIS)
+                .copy(tilsagnIds = setOf(tilsagnId, annetTilsagnId))
+            val request = OpprettKravUtbetalingRequest(
+                id = UUID.fromString("00000000-0000-0000-0000-000000000004"),
+                periodeStart = "2025-06-01",
+                periodeSlutt = "2025-06-30",
+                periodeType = PeriodeType.Inklusiv,
+                belop = 1234,
+                vedlegg = vedlegg,
+            )
+
+            test("kan opprette utbetaling uten valgte tilsagn når gjennomføringen ikke har tilsagn") {
+                ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                    ctx.copy(tilsagnIds = emptySet()),
+                    request,
+                ).shouldBeRight().valgteTilsagn shouldBe emptySet()
+            }
+
+            test("valgte tilsagn fra gjennomføringen videreføres til utbetalingen") {
+                ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                    ctx,
+                    request.copy(valgteTilsagn = listOf(tilsagnId, annetTilsagnId)),
+                ).shouldBeRight().valgteTilsagn shouldBe setOf(tilsagnId, annetTilsagnId)
+            }
+
+            test("avviser ukjente tilsagn og blanding av gyldige og ugyldige tilsagn") {
+                forAll(
+                    row(listOf(ukjentTilsagnId)),
+                    row(listOf(tilsagnId, ukjentTilsagnId)),
+                ) { valgteTilsagn ->
+                    ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                        ctx,
+                        request.copy(valgteTilsagn = valgteTilsagn),
+                    ).shouldBeLeft() shouldBe listOf(
+                        FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                    )
+                }
+            }
         }
 
         context("maks sluttdato for opprett krav utbetalings periode") {
@@ -176,4 +223,5 @@ private fun createContext(
     prismodell = prismodell,
     valuta = Valuta.NOK,
     gyldigTilsagnPeriode = GyldigTilsagnPeriode(mapOf(tiltakskode to Periode.forYear(2025))),
+    tilsagnIds = emptySet(),
 )

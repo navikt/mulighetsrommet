@@ -569,6 +569,7 @@ class AdminUtbetalingServiceTest : FunSpec({
                 beregning = UtbetalingBeregningFri.from(10.NOK),
                 tilskuddstype = Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
                 referanse = null,
+                valgteTilsagn = emptySet(),
             )
             val innerService = createInnerUtbetalingService()
             database.api.transaction {

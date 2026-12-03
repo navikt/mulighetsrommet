@@ -14,6 +14,7 @@ import { BehandlerInformasjon } from "./BehandlerInformasjon";
 import { formaterPeriode } from "@mr/frontend-common/utils/date";
 import { erBesluttet, erReturnert } from "@/utils/totrinnskontroll";
 import { tilsagnTekster } from "@/components/tilsagn/TilsagnTekster";
+import { AkselColor } from "@navikt/ds-react/types/theme";
 
 interface Props {
   gjennomforingId: string;
@@ -36,13 +37,14 @@ export function UtbetalingLinjeRow({
   const [opened, setOpened] = useState(erBesluttet(linje.opprettelse) || errors.length > 0);
 
   const openRow = opened || erBesluttet(linje.opprettelse) || errors.length > 0;
-
+  const dataColor: AkselColor | undefined = linje.valgtAvArrangor ? "meta-lime" : undefined;
   return (
     <Table.ExpandableRow
       shadeOnHover={false}
       open={openRow}
       onOpenChange={() => setOpened(!opened)}
       key={`${linje.id}-${linje.status?.type}`}
+      data-color={dataColor}
       className={`[&>td:nth-of-type(-n+5)]:bg-ax-neutral-200`}
       content={
         <VStack gap="space-16">
