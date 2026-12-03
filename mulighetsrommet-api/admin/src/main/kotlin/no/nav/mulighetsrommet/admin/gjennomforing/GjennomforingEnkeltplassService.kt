@@ -252,27 +252,39 @@ class GjennomforingEnkeltplassService(
         command: MigrerEnkeltplass,
         context: NavAnsattContext,
     ): Either<MigrerEnkeltplassError, Enkeltplass> {
+        if (command.begrunnelse.isBlank()) {
+            return MigrerEnkeltplassError.Valideringsfeil(
+                listOf(FieldError("/begrunnelse", "Oppgi begrunnelse")),
+            ).left()
+        }
+        val behandling = TotrinnskontrollBehandling(
+            id = UUID.randomUUID(),
+            behandletAv = context.navIdent,
+            begrunnelse = command.begrunnelse.trim(),
+        )
+
         val norskIdent = hentNorskIdentForMigrering(command.id, context.accessType).getOrElse { return it.left() }
 
         return db.transaction {
             commands.gjennomforing.acquireLock(command.id)
             migrerFraArena(command.id, command.prismodell, norskIdent)
                 .flatMap { gjennomforing ->
-                    opprettOgGodkjennOkonomi(gjennomforing, context.navIdent, endring = "Overført fra Arena")
+                    opprettOgGodkjennOkonomi(gjennomforing, behandling, endring = "Overført fra Arena")
                 }
                 .mapLeft { MigrerEnkeltplassError.Valideringsfeil(it) }
         }
     }
 
     suspend fun migrerEnkeltplassTilGodkjenning(
-        command: MigrerEnkeltplass,
+        gjennomforingId: UUID,
+        prismodell: UpsertEnkeltplass.Prismodell,
         behandling: TotrinnskontrollBehandling,
     ): Either<MigrerEnkeltplassError, Enkeltplass> {
-        val norskIdent = hentNorskIdentForMigrering(command.id, AccessType.M2M).getOrElse { return it.left() }
+        val norskIdent = hentNorskIdentForMigrering(gjennomforingId, AccessType.M2M).getOrElse { return it.left() }
 
         return db.transaction {
-            commands.gjennomforing.acquireLock(command.id)
-            migrerFraArena(command.id, command.prismodell, norskIdent)
+            commands.gjennomforing.acquireLock(gjennomforingId)
+            migrerFraArena(gjennomforingId, prismodell, norskIdent)
                 .map { gjennomforing ->
                     settOkonomiTilGodkjenning(gjennomforing, behandling, operation = "Overført fra Arena")
                 }
@@ -936,20 +948,20 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.opprettOgGodkjennOkonomi(
         gjennomforing: GjennomforingEnkeltplass,
-        behandletAv: NavIdent,
+        behandling: TotrinnskontrollBehandling,
         endring: String,
     ): Validated<Enkeltplass> {
         return Totrinnskontroll.opprett(
-            id = UUID.randomUUID(),
+            id = behandling.id,
             entityId = gjennomforing.id,
             type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandletAv,
-            behandletBegrunnelse = endring,
+            behandletAv = behandling.behandletAv,
+            behandletBegrunnelse = behandling.begrunnelse,
         ).godkjenn(Tiltaksadministrasjon).mapLeft { it.toFieldErrors() }.map { godkjent ->
             queries.totrinnskontroll.upsert(godkjent)
             outbox.publish(godkjent)
             publishPrisinformasjonGodkjent(godkjent, gjennomforing.prismodell)
-            logEndring(endring, gjennomforing.id, behandletAv)
+            logEndring(endring, gjennomforing.id, behandling.behandletAv)
         }
     }
 

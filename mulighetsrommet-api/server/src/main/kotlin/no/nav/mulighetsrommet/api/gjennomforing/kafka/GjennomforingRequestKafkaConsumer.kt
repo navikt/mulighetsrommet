@@ -8,7 +8,6 @@ import no.nav.mulighetsrommet.admin.AdminDatabase
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
-import no.nav.mulighetsrommet.admin.gjennomforing.MigrerEnkeltplass
 import no.nav.mulighetsrommet.admin.gjennomforing.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
@@ -109,7 +108,8 @@ class GjennomforingRequestKafkaConsumer(
         val prisinformasjon = toPrismodell(request.payload)
         val result = when (gjennomforing) {
             is GjennomforingArena -> enkeltplasser.migrerEnkeltplassTilGodkjenning(
-                MigrerEnkeltplass(request.gjennomforingId, prisinformasjon),
+                request.gjennomforingId,
+                prisinformasjon,
                 behandling,
             )
 

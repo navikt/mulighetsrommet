@@ -21,6 +21,7 @@ import java.util.UUID
 data class MigrerEnkeltplass(
     val id: UUID,
     val prismodell: UpsertEnkeltplass.Prismodell,
+    val begrunnelse: String,
 )
 
 sealed interface MigrerEnkeltplassError {
