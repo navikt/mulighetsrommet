@@ -590,18 +590,6 @@
         "bearerFormat": "JWT",
         "description": "JWT Bearer Authentication",
         "type": "http"
-      },
-      "TILTAKSHISTORIKK_WRITE": {
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "JWT Bearer Authentication",
-        "type": "http"
-      },
-      "TEAM_MULIGHETSROMMET": {
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "JWT Bearer Authentication",
-        "type": "http"
       }
     }
   }
