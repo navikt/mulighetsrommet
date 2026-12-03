@@ -37,7 +37,6 @@ const prismodellAnnenAvtaltPris: PrismodellDto = {
   beskrivelse: [],
   satser: null,
   prisbetingelser: "Maskert prisbetingelser",
-  tilsagnPerDeltaker: false,
 };
 
 export const mockGjennomforinger: GjennomforingDetaljerDto[] = [

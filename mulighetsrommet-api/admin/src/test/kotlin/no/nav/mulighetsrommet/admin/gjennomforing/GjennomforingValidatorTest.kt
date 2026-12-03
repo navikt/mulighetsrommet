@@ -73,7 +73,6 @@ class GjennomforingValidatorTest : FunSpec({
                     id = UUID.randomUUID(),
                     valuta = Valuta.NOK,
                     prisbetingelser = null,
-                    tilsagnPerDeltaker = false,
                 ),
             ),
         ),

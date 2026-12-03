@@ -135,7 +135,14 @@ fun Route.tilsagnRoutesBeregning() {
                     }
 
                     val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker)
-                    if (gjennomforing.prismodell is Prismodell.AnnenAvtaltPris) {
+                    val brukerForespurtPeriode = when (gjennomforing.prismodell) {
+                        is Prismodell.AnnenAvtaltPris,
+                        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+                        -> true
+
+                        else -> false
+                    }
+                    if (brukerForespurtPeriode) {
                         defaults.copy(
                             periodeStart = request.periodeStart,
                             periodeSlutt = request.periodeSlutt,
@@ -185,8 +192,7 @@ fun Route.tilsagnRoutesBeregning() {
                     "Ugyldig gjennomforingId=${request.gjennomforingId}",
                 )
 
-            val tilsagnPerDeltaker =
-                (gjennomforing.prismodell as? Prismodell.AnnenAvtaltPris)?.tilsagnPerDeltaker ?: false
+            val tilsagnPerDeltaker = gjennomforing.prismodell is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker
 
             val deltakere = if (tilsagnPerDeltaker) {
                 val deltakelser = db.session { repository.deltaker.getByGjennomforing(gjennomforing.id) }
@@ -311,7 +317,9 @@ fun resolveTilsagnDefaults(
     val prismodell = gjennomforing.prismodell
 
     val periode = when (prismodell) {
-        is Prismodell.AnnenAvtaltPris -> null
+        is Prismodell.AnnenAvtaltPris,
+        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        -> null
 
         is Prismodell.AnskaffetEnkeltplass,
         -> getAnskaffetEnkeltplassPeriode(gyldigTilsagnPeriode, gjennomforing)
@@ -459,14 +467,24 @@ private fun resolveBeregningTypeAndPrisbetingelser(
     prismodell: Prismodell,
 ): Pair<TilsagnBeregningType, String?> {
     val type = when (prismodell) {
-        is Prismodell.AnnenAvtaltPris -> TilsagnBeregningType.ANNEN_AVTALT_PRIS
+        is Prismodell.AnnenAvtaltPris,
+        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        -> TilsagnBeregningType.ANNEN_AVTALT_PRIS
+
         is Prismodell.AnskaffetEnkeltplass -> TilsagnBeregningType.FRI
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed -> TilsagnBeregningType.PRIS_PER_MANEDSVERK
+
         is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker -> TilsagnBeregningType.PRIS_PER_TIME_OPPFOLGING
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerUke -> TilsagnBeregningType.PRIS_PER_UKESVERK
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke -> TilsagnBeregningType.PRIS_PER_HELE_UKESVERK
+
         is Prismodell.FastSatsPerBenyttetPlassPerManed -> TilsagnBeregningType.FAST_SATS_PER_TILTAKSPLASS_PER_MANED
+
         is Prismodell.FastSatsPerAvtaltPlassPerManed -> TilsagnBeregningType.FAST_SATS_PER_TILTAKSPLASS_PER_MANED
+
         is Prismodell.TilskuddTilOpplaering, is Prismodell.IngenKostnader -> stotterIkkeTilsagnError(prismodell)
     }
     return type to prismodell.prisbetingelser()

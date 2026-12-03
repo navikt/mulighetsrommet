@@ -702,7 +702,6 @@ private fun Row.toPrismodeller(): List<Prismodell> = JsonIgnoreUnknownKeys.decod
         row.valuta,
         row.prisbetingelser,
         row.satser,
-        row.tilsagnPerDeltaker,
         row.totalbelop,
         row.tilskudd,
     )
@@ -716,7 +715,6 @@ private data class PrismodellRow(
     val valuta: Valuta,
     val prisbetingelser: String?,
     val satser: List<AvtaltSats>?,
-    val tilsagnPerDeltaker: Boolean?,
     val totalbelop: Int?,
     val tilskudd: Map<Opplaeringtilskudd.Kode, Int>?,
 )

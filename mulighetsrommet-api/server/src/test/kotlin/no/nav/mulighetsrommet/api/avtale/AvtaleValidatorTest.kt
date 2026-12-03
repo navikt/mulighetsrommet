@@ -88,7 +88,6 @@ class AvtaleValidatorTest : FunSpec({
         id = UUID.randomUUID(),
         valuta = Valuta.NOK,
         prisbetingelser = "",
-        tilsagnPerDeltaker = false,
     )
     val kategoriseringCtx = Ctx.Kategorisering(
         kurstyper = KurstypeFixtures.all(),
@@ -538,7 +537,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.Oppfolging),
@@ -557,7 +555,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.AFT, avtaletype = Avtaletype.FORHANDSGODKJENT),
@@ -573,7 +570,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.Oppfolging),
@@ -593,7 +589,6 @@ class AvtaleValidatorTest : FunSpec({
                             pris = 1,
                         ),
                     ),
-                    tilsagnPerDeltaker = false,
                 ),
             )
 
@@ -632,7 +627,6 @@ class AvtaleValidatorTest : FunSpec({
                                 pris = 1,
                             ),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(
@@ -650,7 +644,6 @@ class AvtaleValidatorTest : FunSpec({
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
                 satser = listOf(),
-                tilsagnPerDeltaker = false,
             )
 
             AvtaleValidator.validatePrismodeller(
@@ -737,7 +730,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                     PrismodellRequest(
                         id = UUID.randomUUID(),
@@ -748,7 +740,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -768,7 +759,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -791,7 +781,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -971,7 +960,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         satser = emptyList(),
                         prisbetingelser = null,
-                        tilsagnPerDeltaker = false,
                     ),
                 )
 

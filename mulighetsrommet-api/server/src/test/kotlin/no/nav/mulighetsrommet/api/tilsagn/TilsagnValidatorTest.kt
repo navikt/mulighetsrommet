@@ -9,6 +9,7 @@ import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnBeregningType
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnDeltakerRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnInputLinjeRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnRequest
 import no.nav.mulighetsrommet.api.utils.DatoUtils.formaterDatoTilEuropeiskDatoformat
@@ -25,7 +26,6 @@ class TilsagnValidatorTest : FunSpec({
             id = UUID.randomUUID(),
             valuta = Valuta.NOK,
             prisbetingelser = null,
-            tilsagnPerDeltaker = false,
         )
 
         val forhandsgodkjent = Prismodell.from(
@@ -34,7 +34,6 @@ class TilsagnValidatorTest : FunSpec({
             valuta = Valuta.NOK,
             prisbetingelser = null,
             satser = listOf(AvtaltSats(LocalDate.of(2025, 1, 1), 20_975.NOK)),
-            tilsagnPerDeltaker = false,
         )
 
         test("Arrangør slettet") {
@@ -247,7 +246,13 @@ class TilsagnValidatorTest : FunSpec({
             )
         }
 
-        test("krever deltakere når tilsagnPerDeltaker er satt") {
+        val annenAvtaltPrisTilsagnPerDeltaker = Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+            id = UUID.randomUUID(),
+            valuta = Valuta.NOK,
+            prisbetingelser = null,
+        )
+
+        test("krever deltakere når prismodellen er annen avtalt pris med tilsagn per deltaker") {
             TilsagnValidator.validate(
                 TilsagnFixtures.TilsagnRequest1.copy(deltakere = emptyList()),
                 previous = null,
@@ -255,12 +260,7 @@ class TilsagnValidatorTest : FunSpec({
                 gjennomforingSluttDato = LocalDate.of(2025, 10, 1),
                 arrangorSlettet = false,
                 tiltakstypeNavn = "AFT",
-                prismodell = Prismodell.AnnenAvtaltPris(
-                    id = UUID.randomUUID(),
-                    valuta = Valuta.NOK,
-                    prisbetingelser = null,
-                    tilsagnPerDeltaker = true,
-                ),
+                prismodell = annenAvtaltPrisTilsagnPerDeltaker,
                 stengt = emptyList(),
             ) shouldBeLeft listOf(
                 FieldError(
@@ -268,6 +268,21 @@ class TilsagnValidatorTest : FunSpec({
                     detail = "Du må velge en deltaker",
                 ),
             )
+        }
+
+        test("godtar deltaker når prismodellen er annen avtalt pris med tilsagn per deltaker") {
+            TilsagnValidator.validate(
+                TilsagnFixtures.TilsagnRequest1.copy(
+                    deltakere = listOf(TilsagnDeltakerRequest(deltakerId = UUID.randomUUID(), innholdAnnet = null)),
+                ),
+                previous = null,
+                gyldigTilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 1)),
+                gjennomforingSluttDato = null,
+                arrangorSlettet = false,
+                tiltakstypeNavn = "AFT",
+                prismodell = annenAvtaltPrisTilsagnPerDeltaker,
+                stengt = emptyList(),
+            ).shouldBeRight()
         }
 
         test("periode på én dag er lov") {
@@ -278,12 +293,7 @@ class TilsagnValidatorTest : FunSpec({
                 gjennomforingSluttDato = null,
                 arrangorSlettet = false,
                 tiltakstypeNavn = "AFT",
-                prismodell = Prismodell.AnnenAvtaltPris(
-                    id = UUID.randomUUID(),
-                    valuta = Valuta.NOK,
-                    prisbetingelser = null,
-                    tilsagnPerDeltaker = false,
-                ),
+                prismodell = annenAvtaltPris,
                 stengt = emptyList(),
             ).shouldBeRight()
         }

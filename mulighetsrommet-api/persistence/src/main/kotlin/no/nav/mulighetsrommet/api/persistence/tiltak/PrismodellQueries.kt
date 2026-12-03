@@ -25,25 +25,22 @@ class PrismodellQueries(private val session: Session) : PrismodellRepository {
                                    prismodell_type,
                                    satser,
                                    valuta,
-                                   tilsagn_per_deltaker,
                                    totalbelop,
                                    tilskudd)
             values (:id::uuid,
                     :system_id,
                     :prisbetingelser,
-                    :prismodell,
-                    :satser::jsonb,
-                    :valuta::currency,
-                    :tilsagn_per_deltaker,
-                    :totalbelop,
-                    :tilskudd::jsonb)
+                     :prismodell,
+                     :satser::jsonb,
+                     :valuta::currency,
+                     :totalbelop,
+                     :tilskudd::jsonb)
             on conflict (id) do update set system_id            = excluded.system_id,
                                            prisbetingelser      = excluded.prisbetingelser,
-                                           prismodell_type      = excluded.prismodell_type,
-                                           satser               = excluded.satser,
-                                           valuta               = excluded.valuta,
-                                           tilsagn_per_deltaker = excluded.tilsagn_per_deltaker,
-                                           totalbelop           = excluded.totalbelop,
+                                            prismodell_type      = excluded.prismodell_type,
+                                            satser               = excluded.satser,
+                                            valuta               = excluded.valuta,
+                                            totalbelop           = excluded.totalbelop,
                                            tilskudd             = excluded.tilskudd
         """.trimIndent()
 
@@ -58,7 +55,6 @@ class PrismodellQueries(private val session: Session) : PrismodellRepository {
             "prisbetingelser" to prismodell.prisbetingelser(),
             "satser" to Json.encodeToString(prismodell.satser()),
             "valuta" to prismodell.valuta.name,
-            "tilsagn_per_deltaker" to (prismodell as? Prismodell.AnnenAvtaltPris)?.tilsagnPerDeltaker,
             "totalbelop" to (prismodell as? Prismodell.AnskaffetEnkeltplass)?.totalbelop?.belop,
             "tilskudd" to (prismodell as? Prismodell.TilskuddTilOpplaering)?.tilskudd?.mapValues { it.value.belop }?.let { Json.encodeToString(it) },
         )
@@ -73,7 +69,6 @@ class PrismodellQueries(private val session: Session) : PrismodellRepository {
                    prismodell_type,
                    prisbetingelser as prismodell_prisbetingelser,
                    satser as prismodell_satser,
-                   tilsagn_per_deltaker as prismodell_tilsagn_per_deltaker,
                    totalbelop as prismodell_totalbelop,
                    tilskudd as prismodell_tilskudd
             from prismodell
@@ -90,7 +85,6 @@ class PrismodellQueries(private val session: Session) : PrismodellRepository {
                    prismodell_type,
                    prisbetingelser as prismodell_prisbetingelser,
                    satser as prismodell_satser,
-                   tilsagn_per_deltaker as prismodell_tilsagn_per_deltaker,
                    totalbelop as prismodell_totalbelop,
                    tilskudd as prismodell_tilskudd
             from prismodell
@@ -115,10 +109,9 @@ fun Row.toPrismodell(): Prismodell {
     val valuta = Valuta.valueOf(string("prismodell_valuta"))
     val prisbetingelser = stringOrNull("prismodell_prisbetingelser")
     val satser = stringOrNull("prismodell_satser")?.let { Json.decodeFromString<List<AvtaltSats>?>(it) }
-    val tilsagnPerDeltaker = anyOrNull("prismodell_tilsagn_per_deltaker") as Boolean?
     val totalbelop = intOrNull("prismodell_totalbelop")
     val tilskudd = stringOrNull("prismodell_tilskudd")?.let {
         Json.decodeFromString<Map<Opplaeringtilskudd.Kode, Int>>(it)
     }
-    return Prismodell.from(id, type, valuta, prisbetingelser, satser, tilsagnPerDeltaker, totalbelop, tilskudd)
+    return Prismodell.from(id, type, valuta, prisbetingelser, satser, totalbelop, tilskudd)
 }

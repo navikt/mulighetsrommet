@@ -35,6 +35,7 @@ object ArrangorflateUtbetalingValidator {
             -> minOf(today.withDayOfMonth(1), opprettKravPeriodeSluttDato)
 
             PrismodellType.ANNEN_AVTALT_PRIS,
+            PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
             -> opprettKravPeriodeSluttDato
 
             PrismodellType.FAST_SATS_PER_AVTALT_PLASS_PER_MANED,

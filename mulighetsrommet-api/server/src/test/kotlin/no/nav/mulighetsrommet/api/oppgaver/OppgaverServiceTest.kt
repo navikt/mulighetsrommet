@@ -21,6 +21,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
+import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures
@@ -47,6 +48,7 @@ import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
+import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.oppgaver.Oppgave
 import no.nav.mulighetsrommet.oppgaver.OppgaveType
 import no.nav.mulighetsrommet.oppgaver.OppgaverService
@@ -1221,7 +1223,11 @@ class OppgaverServiceTest : FunSpec({
 
     context("deltaker mangler tilsagn") {
         test("oppgave per deltaker uten ordinært tilsagn når prismodellen krever tilsagn per deltaker") {
-            val prismodell = PrismodellFixtures.AnnenAvtaltPris.copy(id = UUID.randomUUID(), tilsagnPerDeltaker = true)
+            val prismodell = Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
             val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(prismodellId = prismodell.id)
             val deltakerMedEkstratilsagn = DeltakerFixtures.createDeltaker(
                 gjennomforingId = gjennomforing.id,
@@ -1266,6 +1272,35 @@ class OppgaverServiceTest : FunSpec({
             )
             oppgaver.single().link.link shouldBe "/gjennomforinger/${gjennomforing.id}/tilsagn/opprett-tilsagn" +
                 "?type=TILSAGN&periodeStart=2025-01-01&periodeSlutt=2025-03-31&deltakerId=${deltakerMedEkstratilsagn.id}"
+        }
+
+        test("ordinær annen avtalt pris gir ikke oppgave per deltaker") {
+            val prismodell = PrismodellFixtures.AnnenAvtaltPris.copy(id = UUID.randomUUID())
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(prismodellId = prismodell.id)
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+
+            val oppgaver = OppgaverService(database.api).oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            )
+
+            oppgaver.shouldBeEmpty()
         }
 
         test("én oppgave per enkeltplass uten ordinært tilsagn") {
