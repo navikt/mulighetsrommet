@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function TilsagnFilter({ filter, updateFilter, gjennomforingId }: Props) {
-  const { data: tilsagn } = useTilsagnTableData(gjennomforingId, {});
+  const { data: tilsagn } = useTilsagnTableData(gjennomforingId, filter);
   const [accordionsOpen, setAccordionsOpen] = useAtom(tilsagnFilterAccordionAtom);
   const { logAccordionEndret } = useFilterTracking("tilsagn");
 

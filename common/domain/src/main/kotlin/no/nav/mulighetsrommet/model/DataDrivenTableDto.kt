@@ -100,6 +100,14 @@ enum class LabeledDataElementType {
 @JsonClassDiscriminator("type")
 sealed class DataElement {
     @Serializable
+    @SerialName("DATA_ELEMENT_PERSONALIA")
+    data class Personalia(val navn: String, val norskIdent: String?, val gradering: Gradering?) : DataElement() {
+        enum class Gradering { STRENGT_FORTROLIG_ADRESSE, STRENGT_FORTROLIG_UTLAND, FORTROLIG_ADRESSE, SKJERMING, GEOGRAFISK }
+
+        override fun toString() = "Personalia(<redacted>)"
+    }
+
+    @Serializable
     @SerialName("DATA_ELEMENT_TEXT")
     data class Text(
         val value: String?,

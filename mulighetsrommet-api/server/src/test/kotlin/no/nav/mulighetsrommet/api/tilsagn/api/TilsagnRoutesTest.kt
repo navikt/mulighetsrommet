@@ -116,15 +116,16 @@ class TilsagnRoutesTest : FunSpec({
             val navAnsattClaims = getAnsattClaims(ansatt, setOf(okonomiLesRolle, generellRolle))
             val token = oauth.issueToken(claims = navAnsattClaims).serialize()
 
+            val gjennomforingId = GjennomforingDboFixtures.AFT1.id
             val cases = listOf(
-                "" to listOf("A-2025/1-1", "A-2025/1-2"),
-                "kostnadssteder=0400" to listOf("A-2025/1-1"),
-                "kostnadssteder=0502" to listOf("A-2025/1-2"),
-                "kostnadssteder=0400&kostnadssteder=0502" to listOf("A-2025/1-1", "A-2025/1-2"),
-                "kostnadssteder=0400&kostnadssteder=0400" to listOf("A-2025/1-1"),
-                "kostnadssteder=9999" to emptyList(),
-                "kostnadssteder=0400&statuser=GODKJENT&gjennomforingId=${GjennomforingDboFixtures.AFT1.id}" to listOf("A-2025/1-1"),
-                "kostnadssteder=0502&statuser=GODKJENT" to emptyList(),
+                "gjennomforingId=$gjennomforingId" to listOf("A-2025/1-1", "A-2025/1-2"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0400" to listOf("A-2025/1-1"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0502" to listOf("A-2025/1-2"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0400&kostnadssteder=0502" to listOf("A-2025/1-1", "A-2025/1-2"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0400&kostnadssteder=0400" to listOf("A-2025/1-1"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=9999" to emptyList(),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0400&statuser=GODKJENT" to listOf("A-2025/1-1"),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0502&statuser=GODKJENT" to emptyList(),
                 "kostnadssteder=0400&gjennomforingId=${UUID.randomUUID()}" to emptyList(),
             )
 
@@ -138,10 +139,32 @@ class TilsagnRoutesTest : FunSpec({
                 body.table.rows.map { it.cells["bestillingsnummer"] }.toSet() shouldBe expected.map { DataElement.text(it) }.toSet()
             }
 
-            val invalidResponse = client.get("/api/tiltaksadministrasjon/tilsagn?kostnadssteder=invalid") {
+            val invalidResponse = client.get("/api/tiltaksadministrasjon/tilsagn?gjennomforingId=$gjennomforingId&kostnadssteder=invalid") {
                 bearerAuth(token)
             }
             invalidResponse.status shouldBe HttpStatusCode.BadRequest
+        }
+    }
+
+    test("gjennomforingId er påkrevd for å hente tilsagn") {
+        withTestApplication(appConfig("AVVIST_SKJERMING")) {
+            val claims = getAnsattClaims(ansatt, setOf(okonomiLesRolle, generellRolle))
+            val response = client.get("/api/tiltaksadministrasjon/tilsagn") {
+                bearerAuth(oauth.issueToken(claims = claims).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.BadRequest
+        }
+    }
+
+    test("ugyldig gjennomforingId avvises når man henter tilsagn") {
+        withTestApplication(appConfig("AVVIST_SKJERMING")) {
+            val claims = getAnsattClaims(ansatt, setOf(okonomiLesRolle, generellRolle))
+            val response = client.get("/api/tiltaksadministrasjon/tilsagn?gjennomforingId=invalid") {
+                bearerAuth(oauth.issueToken(claims = claims).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.BadRequest
         }
     }
 

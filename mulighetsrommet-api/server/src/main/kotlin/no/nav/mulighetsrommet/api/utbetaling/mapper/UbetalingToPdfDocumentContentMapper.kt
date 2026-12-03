@@ -283,4 +283,5 @@ private fun DataElement.toPdfDocumentValue(): String? = when (this) {
     is DataElement.Status -> this.value
     is DataElement.Text -> this.value
     is DataElement.MoneyAmount -> this.value
+    is DataElement.Personalia -> null
 }
