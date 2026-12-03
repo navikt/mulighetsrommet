@@ -32,8 +32,6 @@ import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonTilBehandlingPayload
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto.EnkeltplassPrisinformasjon
-import no.nav.mulighetsrommet.api.contracts.totrinnskontroll.TotrinnskontrollAgent
-import no.nav.mulighetsrommet.api.contracts.totrinnskontroll.TotrinnskontrollHendelse
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltakelsesmengde
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
@@ -191,6 +189,15 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         }
     }
 
+    fun publiserteGjennomforinger(): List<TiltaksgjennomforingV2Dto.Enkeltplass> = database.run {
+        kafkaProducerRecord.getRecords(100, listOf(outboxConfig.sisteTiltaksgjennomforingerV2)).map { record ->
+            val gjennomforing = Json.decodeFromString<TiltaksgjennomforingV2Dto>(record.value.decodeToString())
+                .shouldBeTypeOf<TiltaksgjennomforingV2Dto.Enkeltplass>()
+            record.key.decodeToString() shouldBe gjennomforing.id.toString()
+            gjennomforing
+        }
+    }
+
     context("opprettUtkast") {
         val service = createService()
 
@@ -293,15 +300,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-            database.run {
-                kafkaProducerRecord.getRecords(10).shouldHaveSize(1).should { (first) ->
-                    first.topic shouldBe outboxConfig.sisteTiltaksgjennomforingerV2
-                    first.key shouldBe utkast.id.toString().toByteArray()
-                    first.value.decodeToString()
-                        .let { Json.decodeFromString<TiltaksgjennomforingV2Dto>(it) }
-                        .shouldBeTypeOf<TiltaksgjennomforingV2Dto.Enkeltplass>()
-                }
-            }
+            publiserteGjennomforinger().single().id shouldBe utkast.id
         }
 
         test("publiserer ikke til kafka når gjennomføring allerede eksisterer") {
@@ -311,9 +310,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-            database.run {
-                kafkaProducerRecord.getRecords(10).shouldHaveSize(1)
-            }
+            publiserteGjennomforinger().shouldHaveSize(1)
         }
 
         test("skriver til endringshistorikk når gjennomføring opprettes") {
@@ -434,15 +431,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight()
 
-            database.run {
-                kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2)).shouldHaveSize(1)
-                    .should { (first) ->
-                        first.key shouldBe soktInn.id.toString().toByteArray()
-                        first.value.decodeToString()
-                            .let { Json.decodeFromString<TiltaksgjennomforingV2Dto>(it) }
-                            .shouldBeTypeOf<TiltaksgjennomforingV2Dto.Enkeltplass>()
-                    }
-            }
+            publiserteGjennomforinger().single().id shouldBe soktInn.id
         }
 
         test("bevarer datoer og status satt av updateFromDeltaker") {
@@ -833,10 +822,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 service.updateFromDeltaker(deltaker, norskIdent)
 
-                database.run {
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldBeEmpty()
-                }
+                publiserteGjennomforinger().shouldBeEmpty()
             }
         }
 
@@ -1024,11 +1010,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 gjennomforing.sluttDato shouldBe sluttDato
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Deltar
 
-                database.run {
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(1).first().key.decodeToString()
-                        .shouldBe(GjennomforingFixtures.EnkelAmo.id.toString())
-                }
+                publiserteGjennomforinger().single().id shouldBe GjennomforingFixtures.EnkelAmo.id
             }
 
             test("publiserer ikke gjennomføring til kafka hvis deltaker er uendret") {
@@ -1041,18 +1023,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 service.updateFromDeltaker(deltaker, norskIdent)
 
-                database.run {
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(1).first().key.decodeToString()
-                        .shouldBe(GjennomforingFixtures.EnkelAmo.id.toString())
-                }
+                publiserteGjennomforinger().single().id shouldBe GjennomforingFixtures.EnkelAmo.id
 
                 service.updateFromDeltaker(deltaker, norskIdent)
 
-                database.run {
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(1)
-                }
+                publiserteGjennomforinger().shouldHaveSize(1)
             }
         }
 
@@ -1653,10 +1628,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val tilBehandling = hendelser().shouldHaveSize(3).last().shouldBeTypeOf<PrisinformasjonTilBehandling>()
                 tilBehandling.payload.totrinnskontrollId shouldBe prisendring.id
                 tilBehandling.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
-                database.run {
-                    kafkaProducerRecord.getRecords(100, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(1)
-                }
+                publiserteGjennomforinger().shouldHaveSize(1)
 
                 service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
 
@@ -1667,10 +1639,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val godkjentHendelse = hendelser().shouldHaveSize(4).last().shouldBeTypeOf<PrisinformasjonGodkjent>()
                 godkjentHendelse.payload.totrinnskontrollId shouldBe prisendring.id
                 godkjentHendelse.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
-                database.run {
-                    kafkaProducerRecord.getRecords(100, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(2)
-                }
+                publiserteGjennomforinger().shouldHaveSize(2)
             }
 
             test("duplikatgodkjenning endrer ikke godkjent pris eller publiserer nye hendelser") {
@@ -2142,14 +2111,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.behandling.begrunnelse shouldBe "Oppdatert pris fra veileder"
                     it.beslutning.shouldBeNull()
                 }
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
-                        it.id shouldBe behandling.id
-                        it.status shouldBe TotrinnskontrollHendelse.Status.TIL_BEHANDLING
-                        it.besluttetAv.shouldBeNull()
-                    }
+                hendelser().single().shouldBeTypeOf<PrisinformasjonTilBehandling>().should {
+                    it.gjennomforingId shouldBe arena.id
+                    it.payload.totrinnskontrollId shouldBe behandling.id
+                    it.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(4200)
                 }
             }
 
@@ -2166,7 +2131,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 database.run {
                     gjennomforing.getGjennomforing(arena.id).shouldBeTypeOf<GjennomforingArena>()
                     totrinnskontroll.findById(prisBehandling.id).shouldBeNull()
-                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2)).shouldBeEmpty()
+                    kafkaProducerRecord.getRecords(10, listOf(outboxConfig.enkeltplassHendelserV1)).shouldBeEmpty()
                 }
             }
 
@@ -2281,29 +2246,13 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                             besluttetBegrunnelse = null,
                         )
                     }
-
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.totrinnskontrollHendelseV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TotrinnskontrollHendelse>(record.value.decodeToString()).should {
-                        it.status shouldBe TotrinnskontrollHendelse.Status.GODKJENT
-                        it.behandletAv shouldBe TotrinnskontrollAgent.NavAnsatt(NavAnsattFixture.DonaldDuck.navIdent)
-                        it.behandletBegrunnelse shouldBe "Overført fra Arena"
-                        it.besluttetAv shouldBe TotrinnskontrollAgent.System("Tiltaksadministrasjon")
-                    }
-                }
             }
 
             test("publiserer migrert gjennomføring som enkeltplass") {
                 val command = MigrerEnkeltplass(arena.id, UpsertEnkeltplass.Prismodell.Anskaffelse(4200))
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
-                database.run {
-                    val record = kafkaProducerRecord.getRecords(10, listOf(outboxConfig.sisteTiltaksgjennomforingerV2))
-                        .shouldHaveSize(1).single()
-                    Json.decodeFromString<TiltaksgjennomforingV2Dto>(record.value.decodeToString())
-                        .shouldBeTypeOf<TiltaksgjennomforingV2Dto.Enkeltplass>().id shouldBe arena.id
-                }
+                publiserteGjennomforinger().single().id shouldBe arena.id
             }
 
             test("fullført gjennomføring finnes på norsk ident rett etter migrering uten nye deltakerhendelser") {
