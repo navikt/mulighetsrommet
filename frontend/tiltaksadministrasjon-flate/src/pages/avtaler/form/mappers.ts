@@ -33,7 +33,6 @@ export function toPrismodellRequest(data: PrismodellValues): PrismodellRequest[]
     prisbetingelser: prismodell.prisbetingelser || null,
     id: prismodell.id ?? v4(),
     satser: prismodell.satser ?? [],
-    tilsagnPerDeltaker: prismodell.tilsagnPerDeltaker,
   }));
 }
 

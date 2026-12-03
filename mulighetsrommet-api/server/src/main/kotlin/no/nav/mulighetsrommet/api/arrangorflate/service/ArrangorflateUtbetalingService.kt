@@ -169,6 +169,7 @@ class ArrangorflateUtbetalingService(
             -> Pair(Tilskuddstype.TILTAK_INVESTERINGER, UtbetalingBeregningFri.from(opprett.pris)).right()
 
             is Prismodell.AnnenAvtaltPris,
+            is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
             -> Pair(Tilskuddstype.TILTAK_DRIFTSTILSKUDD, UtbetalingBeregningFri.from(opprett.pris)).right()
 
             is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,

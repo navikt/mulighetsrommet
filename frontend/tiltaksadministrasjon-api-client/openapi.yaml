@@ -4857,21 +4857,17 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AvtaltSatsRequest"
-        tilsagnPerDeltaker:
-          type:
-          - "null"
-          - boolean
       required:
       - id
       - prisbetingelser
       - satser
-      - tilsagnPerDeltaker
       - type
       - valuta
     PrismodellType:
       type: string
       enum:
       - ANNEN_AVTALT_PRIS
+      - ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER
       - FAST_SATS_PER_BENYTTET_PLASS_PER_MANED
       - FAST_SATS_PER_AVTALT_PLASS_PER_MANED
       - AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED
@@ -5441,10 +5437,6 @@ components:
           type:
           - "null"
           - string
-        tilsagnPerDeltaker:
-          type:
-          - "null"
-          - boolean
         tilskudd:
           type: array
           items:
@@ -5465,7 +5457,6 @@ components:
       - navn
       - prisbetingelser
       - satser
-      - tilsagnPerDeltaker
       - tilskudd
       - totalbelop
       - type

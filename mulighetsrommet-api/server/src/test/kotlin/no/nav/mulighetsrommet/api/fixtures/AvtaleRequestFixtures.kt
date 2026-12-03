@@ -70,5 +70,4 @@ private fun Prismodell.toPrismodellRequest(): PrismodellRequest = PrismodellRequ
     valuta = valuta,
     prisbetingelser = prisbetingelser(),
     satser = satser().map { AvtaltSatsRequest(it.gjelderFra, it.sats.belop) },
-    tilsagnPerDeltaker = (this as? Prismodell.AnnenAvtaltPris)?.tilsagnPerDeltaker ?: false,
 )

@@ -1,4 +1,4 @@
-import { BodyShort, Box, Button, HelpText, HStack, InlineMessage, VStack } from "@navikt/ds-react";
+import { BodyShort, Box, Button, HStack, InlineMessage, VStack } from "@navikt/ds-react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { avtaletekster } from "@/components/ledetekster/avtaleLedetekster";
 import { PrismodellValues } from "@/pages/avtaler/form/validation";
@@ -8,7 +8,6 @@ import { PrismodellType, Tiltakskode, Valuta } from "@tiltaksadministrasjon/api-
 import { PlusIcon, TrashIcon } from "@navikt/aksel-icons";
 import { FormTextarea } from "@/components/skjema/FormTextarea";
 import { FormSelect } from "@/components/skjema/FormSelect";
-import { FormCheckbox } from "@/components/skjema/FormCheckbox";
 
 interface Props {
   tiltakskode: Tiltakskode;
@@ -40,10 +39,12 @@ export default function AvtalePrismodellForm({ tiltakskode, avtaleStartDato }: P
 
   const onPrismodelltypeChange = (index: number, type: PrismodellType) => {
     setValue(`prismodeller.${index}.type`, type);
-    setValue(`prismodeller.${index}.tilsagnPerDeltaker`, false);
     setValue(
       `prismodeller.${index}.satser`,
-      PrismodellType.ANNEN_AVTALT_PRIS === type
+      [
+        PrismodellType.ANNEN_AVTALT_PRIS,
+        PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+      ].includes(type)
         ? []
         : [{ gjelderTil: null, gjelderFra: "", pris: 0 }],
     );
@@ -53,7 +54,6 @@ export default function AvtalePrismodellForm({ tiltakskode, avtaleStartDato }: P
     <VStack gap="space-16">
       {fields.map((field, index) => {
         const type = watch(`prismodeller.${index}.type`);
-        const selectedType = watch(`prismodeller.${index}.type`);
         const beskrivelse = prismodeller.find((p) => p.type === type)?.beskrivelse;
         return (
           <Box
@@ -97,19 +97,6 @@ export default function AvtalePrismodellForm({ tiltakskode, avtaleStartDato }: P
                     ))}
                   </FormSelect>
                 </HStack>
-                {selectedType === PrismodellType.ANNEN_AVTALT_PRIS && (
-                  <HStack align="center" gap="space-8">
-                    <FormCheckbox<PrismodellValues>
-                      name={`prismodeller.${index}.tilsagnPerDeltaker`}
-                    >
-                      Tilsagn skal knyttes til deltakere
-                    </FormCheckbox>
-                    <HelpText title="Hva betyr dette?">
-                      Når denne er huket av må alle tilsagn kobles til en eller flere deltakere i
-                      perioden.
-                    </HelpText>
-                  </HStack>
-                )}
                 {beskrivelse &&
                   beskrivelse.map((tekst, i) => <BodyShort key={i}>{tekst}</BodyShort>)}
                 {prismodellerMedSatser.includes(type) && (
@@ -152,7 +139,6 @@ export default function AvtalePrismodellForm({ tiltakskode, avtaleStartDato }: P
               valuta: Valuta.NOK,
               satser: [],
               prisbetingelser: null,
-              tilsagnPerDeltaker: false,
             })
           }
         >

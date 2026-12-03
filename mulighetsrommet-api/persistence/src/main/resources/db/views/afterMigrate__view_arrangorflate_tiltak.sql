@@ -16,11 +16,10 @@ select gjennomforing.id,
        arrangor.navn                   as arrangor_navn,
        prismodell.id                   as prismodell_id,
        prismodell.valuta               as prismodell_valuta,
-       prismodell.prismodell_type      as prismodell_type,
-       prismodell.prisbetingelser      as prismodell_prisbetingelser,
-       prismodell.satser               as prismodell_satser,
-       prismodell.tilsagn_per_deltaker as prismodell_tilsagn_per_deltaker,
-       prismodell.totalbelop           as prismodell_totalbelop,
+        prismodell.prismodell_type      as prismodell_type,
+        prismodell.prisbetingelser      as prismodell_prisbetingelser,
+        prismodell.satser               as prismodell_satser,
+        prismodell.totalbelop           as prismodell_totalbelop,
        prismodell.tilskudd             as prismodell_tilskudd
 from gjennomforing
          join tiltakstype on gjennomforing.tiltakstype_id = tiltakstype.id

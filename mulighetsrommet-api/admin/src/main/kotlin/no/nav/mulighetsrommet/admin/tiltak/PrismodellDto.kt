@@ -17,7 +17,6 @@ data class PrismodellDto(
     val satser: List<AvtaltSatsDto>?,
     val valuta: Valuta,
     val prisbetingelser: String?,
-    val tilsagnPerDeltaker: Boolean?,
     val tilskudd: List<TilskuddOgBelop>,
     val totalbelop: ValutaBelop?,
 ) {
@@ -32,27 +31,13 @@ data class PrismodellDto(
 }
 
 fun Prismodell.toPrismodellDto(): PrismodellDto {
-    val tilsagnPerDeltaker = when (this) {
-        is Prismodell.AnnenAvtaltPris -> tilsagnPerDeltaker
-
-        is Prismodell.AnskaffetEnkeltplass,
-        is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
-        is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
-        is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,
-        is Prismodell.AvtaltPrisPerBenyttetPlassPerUke,
-        is Prismodell.FastSatsPerAvtaltPlassPerManed,
-        is Prismodell.FastSatsPerBenyttetPlassPerManed,
-        is Prismodell.TilskuddTilOpplaering,
-        is Prismodell.IngenKostnader,
-        -> null
-    }
-
     val tilskudd = when (this) {
         is Prismodell.TilskuddTilOpplaering -> tilskudd.map {
             PrismodellDto.TilskuddOgBelop(it.key, it.value)
         }.toList()
 
         is Prismodell.AnnenAvtaltPris,
+        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
         is Prismodell.AnskaffetEnkeltplass,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
@@ -68,6 +53,7 @@ fun Prismodell.toPrismodellDto(): PrismodellDto {
         is Prismodell.AnskaffetEnkeltplass -> totalbelop
 
         is Prismodell.AnnenAvtaltPris,
+        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
         is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,
@@ -87,7 +73,6 @@ fun Prismodell.toPrismodellDto(): PrismodellDto {
             AvtaltSatsDto.fromAvtaltSats(sats[0], sats.getOrNull(1))
         },
         prisbetingelser = prisbetingelser(),
-        tilsagnPerDeltaker = tilsagnPerDeltaker,
         tilskudd = tilskudd,
         totalbelop = totalbelop,
     )

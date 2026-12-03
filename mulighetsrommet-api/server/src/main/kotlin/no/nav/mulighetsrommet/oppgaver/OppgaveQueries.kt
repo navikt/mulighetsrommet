@@ -546,7 +546,6 @@ class OppgaveQueries(private val session: Session) {
                     gjennomforing.navn as gjennomforing_navn,
                     gjennomforing.gjennomforing_type,
                     prismodell.prismodell_type,
-                    prismodell.tilsagn_per_deltaker,
                     nav_enhet.enhetsnummer as ansvarlig_enhet_enhetsnummer,
                     nav_enhet.navn as ansvarlig_enhet_navn,
                     tiltakstype.tiltakskode as tiltakstype_tiltakskode,
@@ -560,7 +559,7 @@ class OppgaveQueries(private val session: Session) {
                     inner join nav_enhet on nav_enhet.enhetsnummer = gjennomforing.ansvarlig_enhet
                     inner join prismodell on gjennomforing.prismodell_id = prismodell.id
                 where
-                    (prismodell.prismodell_type = 'ANSKAFFET_ENKELTPLASS' or prismodell.tilsagn_per_deltaker)
+                    prismodell.prismodell_type in ('ANSKAFFET_ENKELTPLASS', 'ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER')
                     and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
                     and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
                     and (:nav_enheter::text[] is null or gjennomforing.ansvarlig_enhet = any(:nav_enheter))
@@ -612,8 +611,7 @@ class OppgaveQueries(private val session: Session) {
                 aktuell_gjennomforing.*
             from aktuell_gjennomforing
                 inner join aktiv_deltaker on aktiv_deltaker.gjennomforing_id = aktuell_gjennomforing.gjennomforing_id
-            where aktuell_gjennomforing.prismodell_type != 'ANSKAFFET_ENKELTPLASS'
-                and aktuell_gjennomforing.tilsagn_per_deltaker
+            where aktuell_gjennomforing.prismodell_type = 'ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER'
                 and not exists (
                     select 1
                     from tilsagn

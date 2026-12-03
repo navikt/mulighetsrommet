@@ -289,19 +289,15 @@ object TilsagnValidator {
     }
 
     private fun FieldValidator.validateDeltakere(deltakere: List<TilsagnDeltakerRequest>?, prismodell: Prismodell) = when (prismodell) {
-        is Prismodell.AnnenAvtaltPris -> {
-            if (prismodell.tilsagnPerDeltaker) {
-                validate(!deltakere.isNullOrEmpty()) {
-                    FieldError.of("Du må velge en deltaker", TilsagnRequest::deltakere)
-                }
-            } else {
-                validate(deltakere.isNullOrEmpty()) {
-                    FieldError.of("Deltakere kan ikke velges", TilsagnRequest::deltakere)
-                }
+        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker -> {
+            validate(!deltakere.isNullOrEmpty()) {
+                FieldError.of("Du må velge en deltaker", TilsagnRequest::deltakere)
             }
         }
 
-        is Prismodell.AnskaffetEnkeltplass -> {
+        is Prismodell.AnnenAvtaltPris,
+        is Prismodell.AnskaffetEnkeltplass,
+        -> {
             validate(deltakere.isNullOrEmpty()) {
                 FieldError.of("Deltakere kan ikke velges", TilsagnRequest::deltakere)
             }

@@ -162,6 +162,7 @@ function enkeltplassTabs(
     case PrismodellType.ANSKAFFET_ENKELTPLASS:
       return ENKELTPLASS_ANSKAFFET_TABS;
     case PrismodellType.ANNEN_AVTALT_PRIS:
+    case PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER:
     case PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED:
     case PrismodellType.FAST_SATS_PER_AVTALT_PLASS_PER_MANED:
     case PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED:
