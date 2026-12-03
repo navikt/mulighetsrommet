@@ -49,6 +49,7 @@ dependencies {
     implementation(libs.ktor.server.metricsMicrometer)
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.routingOpenapi)
+    implementation(libs.ktor.server.swagger)
     testImplementation(libs.ktor.server.testHost)
     implementation(libs.bundles.netty)
 

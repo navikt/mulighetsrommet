@@ -3,6 +3,7 @@ package no.nav.tiltak.historikk
 import com.diffplug.selfie.coroutines.expectSelfie
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
@@ -13,7 +14,7 @@ import io.ktor.http.contentType
 class ApplicationTest : FunSpec({
     test("OpenAPI er tilgjengelig uten autentisering og beskriver kun historikk-endepunktet") {
         val openApiSpec = withTestApplication {
-            val response = client.get("/openapi.json")
+            val response = client.get("/swagger/openapi.json")
 
             response.status shouldBe HttpStatusCode.OK
             response.contentType()?.withoutParameters() shouldBe ContentType.Application.Json
@@ -21,6 +22,18 @@ class ApplicationTest : FunSpec({
             response.bodyAsText().prettyPrintJson()
         }
         expectSelfie(openApiSpec).toMatchDisk()
+    }
+
+    test("Swagger UI er tilgjengelig uten autentisering og laster OpenAPI-spesifikasjonen") {
+        withTestApplication {
+            val response = client.get("/swagger")
+
+            response.status shouldBe HttpStatusCode.OK
+            response.contentType()?.withoutParameters() shouldBe ContentType.Text.Html
+            val html = response.bodyAsText()
+            html.shouldContain("SwaggerUIBundle")
+            html.shouldContain("url: '/swagger/openapi.json'")
+        }
     }
 
     test("Historikk krever autentisering") {
