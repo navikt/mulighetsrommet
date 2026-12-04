@@ -4,6 +4,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
@@ -45,11 +46,13 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningFastSatsPe
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningOutputDeltakelse
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeReturnertAarsak
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusAarsak
+import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.ktor.createMockEngine
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NOK
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.validation.FieldError
@@ -112,6 +115,66 @@ class UtbetalingRoutesTest : FunSpec({
             mockKontoregisterOrganisasjon()
         },
     )
+
+    context("hent utbetalinger for gjennomføring") {
+        val korrigering = UtbetalingFixtures.utbetaling2.copy(
+            status = UtbetalingStatusType.TIL_BEHANDLING,
+            korreksjonGjelderUtbetalingId = UtbetalingFixtures.utbetaling1.id,
+            korreksjonBegrunnelse = "Fordi",
+        )
+
+        test("filtrerer og paginerer utbetalinger") {
+            MulighetsrommetTestDomain(utbetalinger = listOf(korrigering)).initialize(database.api)
+
+            withTestApplication(appConfig()) {
+                val navAnsattClaims = getAnsattClaims(ansatt, setOf(generellRolle))
+                val token = oauth.issueToken(claims = navAnsattClaims).serialize()
+                val url = "/api/tiltaksadministrasjon/utbetaling?gjennomforingId=${AFT1.id}"
+
+                val cases = listOf(
+                    "" to setOf(UtbetalingFixtures.utbetaling1.id, korrigering.id),
+                    "statuser=VENTER_PA_ARRANGOR" to setOf(UtbetalingFixtures.utbetaling1.id),
+                    "statuser=KLAR_TIL_BEHANDLING" to setOf(korrigering.id),
+                    "typer=KORRIGERING" to setOf(korrigering.id),
+                    "typer=INNSENDING&typer=INVESTERING" to setOf(UtbetalingFixtures.utbetaling1.id),
+                    "kostnadssteder=0400" to setOf(UtbetalingFixtures.utbetaling1.id),
+                    "kostnadssteder=0502" to emptySet(),
+                    "kostnadssteder=0400&typer=KORRIGERING" to emptySet(),
+                )
+
+                cases.forEach { (query, expected) ->
+                    val response = client.get("$url&$query") {
+                        bearerAuth(token)
+                    }
+                    response.status shouldBe HttpStatusCode.OK
+                    val body = response.body<UtbetalingerResponse>()
+                    body.pagination.totalCount shouldBe expected.size
+                    body.data.map { it.id }.toSet() shouldBe expected
+                }
+
+                client.get("/api/tiltaksadministrasjon/utbetaling/kostnadssteder?gjennomforingId=${AFT1.id}") {
+                    bearerAuth(token)
+                }.should {
+                    it.status shouldBe HttpStatusCode.OK
+                    it.body<List<NavEnhetNummer>>() shouldBe listOf(NavEnhetNummer("0400"))
+                }
+
+                val paginertResponse = client.get("$url&page=2&size=1") {
+                    bearerAuth(token)
+                }
+                paginertResponse.status shouldBe HttpStatusCode.OK
+                paginertResponse.body<UtbetalingerResponse>().should {
+                    it.pagination.totalCount shouldBe 2
+                    it.data.map { it.id } shouldBe listOf(UtbetalingFixtures.utbetaling1.id)
+                }
+
+                val invalidResponse = client.get("$url&statuser=UGYLDIG") {
+                    bearerAuth(token)
+                }
+                invalidResponse.status shouldBe HttpStatusCode.BadRequest
+            }
+        }
+    }
 
     context("opprett utbetaling") {
         test("403 Forbidden uten saksbehandler-tilgang") {

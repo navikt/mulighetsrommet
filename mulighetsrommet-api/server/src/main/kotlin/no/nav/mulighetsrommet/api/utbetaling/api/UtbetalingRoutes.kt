@@ -25,10 +25,12 @@ import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.navansatt.ktor.NavAnsattManglerTilgang
 import no.nav.mulighetsrommet.api.navansatt.ktor.authorize
+import no.nav.mulighetsrommet.api.parameters.getPaginationParams
 import no.nav.mulighetsrommet.api.plugins.getAccessType
 import no.nav.mulighetsrommet.api.plugins.getNavIdent
 import no.nav.mulighetsrommet.api.plugins.pathParameterUuid
 import no.nav.mulighetsrommet.api.plugins.queryParameterUuid
+import no.nav.mulighetsrommet.api.responses.PaginationSummary
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.responses.respondWithStatusResponse
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
@@ -48,6 +50,7 @@ import no.nav.mulighetsrommet.ktor.exception.toProblemDetail
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.ProblemDetail
 import no.nav.mulighetsrommet.model.Tiltakskode
+import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.model.ValutaBelop
 import no.nav.mulighetsrommet.model.withValuta
 import no.nav.mulighetsrommet.serializers.LocalDateSerializer
@@ -59,24 +62,49 @@ import org.koin.ktor.ext.inject
 import java.time.LocalDate
 import java.util.UUID
 
+@Serializable
+data class UtbetalingerResponse(
+    val pagination: PaginationSummary,
+    val data: List<UtbetalingKompaktDto>,
+    val sumUtbetalt: List<UtbetalingSum>,
+)
+
+@Serializable
+data class UtbetalingSum(
+    val belop: Long,
+    val valuta: Valuta,
+)
+
 fun Route.utbetalingRoutes() {
     val db: ApiDatabase by inject()
     val utbetalingService: AdminUtbetalingService by inject()
     val utbetalingDtoQuery: UtbetalingDtoQuery by inject()
 
     get("/utbetaling", {
-        description = "Hent alle utbetalinger for gitt gjennomføring"
+        description = "Hent utbetalinger for gitt gjennomføring"
         tags = setOf("Utbetaling")
         operationId = "getUtbetalinger"
         request {
+            queryParameter<Int>("page")
+            queryParameter<Int>("size")
             queryParameterUuid("gjennomforingId") {
                 required = true
             }
+            queryParameter<List<UtbetalingStatusDto.Type>>("statuser") {
+                explode = true
+            }
+            queryParameter<List<UtbetalingType>>("typer") {
+                explode = true
+            }
+            queryParameter<List<NavEnhetNummer>>("kostnadssteder") {
+                explode = true
+            }
+            queryParameter<String>("sort")
         }
         response {
             code(HttpStatusCode.OK) {
-                description = "Alle utbetalinger for gitt gjennomføring"
-                body<List<UtbetalingKompaktDto>>()
+                description = "Utbetalinger for gitt gjennomføring"
+                body<UtbetalingerResponse>()
             }
             default {
                 description = "Problem details"
@@ -85,9 +113,35 @@ fun Route.utbetalingRoutes() {
         }
     }) {
         val gjennomforingId: UUID by call.queryParameters
+        val statuser = call.queryParameters.getAll("statuser")
+            ?.map { UtbetalingStatusDto.Type.valueOf(it) }
+            ?.toSet()
+        val typer = call.queryParameters.getAll("typer")
+            ?.map { UtbetalingType.valueOf(it) }
+            ?.toSet()
+        val kostnadssteder = call.queryParameters.getAll("kostnadssteder")
+            ?.map { NavEnhetNummer(it) }
+            ?.toSet()
+        val sortering = call.queryParameters["sort"]
+        val pagination = getPaginationParams()
 
-        val utbetalinger = db.session {
-            queries.utbetaling.getByGjennomforing(gjennomforingId).map { utbetaling ->
+        val response = db.session {
+            val result = queries.utbetaling.getAllPaginated(
+                gjennomforingId = gjennomforingId,
+                statuser = statuser,
+                typer = typer,
+                kostnadssteder = kostnadssteder,
+                sortering = sortering,
+                pagination = pagination,
+            )
+            val sumUtbetalt = queries.utbetaling.getSumUtbetalt(
+                gjennomforingId = gjennomforingId,
+                statuser = statuser,
+                typer = typer,
+                kostnadssteder = kostnadssteder,
+            )
+
+            val utbetalinger = result.items.map { utbetaling ->
                 val utbetalingLinjer = queries.utbetalingLinje.getByUtbetalingId(utbetaling.id)
 
                 val belopUtbetalt = if (utbetaling.erFerdigBehandlet()) {
@@ -113,9 +167,44 @@ fun Route.utbetalingRoutes() {
                     type = UtbetalingType.from(utbetaling).toDto(),
                 )
             }
+
+            UtbetalingerResponse(
+                pagination = PaginationSummary.of(pagination, result.totalCount),
+                data = utbetalinger,
+                sumUtbetalt = sumUtbetalt,
+            )
         }
 
-        call.respond(utbetalinger)
+        call.respond(response)
+    }
+
+    get("/utbetaling/kostnadssteder", {
+        description = "Hent kostnadssteder brukt i utbetalinger for gitt gjennomføring"
+        tags = setOf("Utbetaling")
+        operationId = "getUtbetalingKostnadssteder"
+        request {
+            queryParameterUuid("gjennomforingId") {
+                required = true
+            }
+        }
+        response {
+            code(HttpStatusCode.OK) {
+                description = "Kostnadssteder for utbetalinger på gitt gjennomføring"
+                body<List<NavEnhetNummer>>()
+            }
+            default {
+                description = "Problem details"
+                body<ProblemDetail>()
+            }
+        }
+    }) {
+        val gjennomforingId: UUID by call.queryParameters
+
+        val kostnadssteder = db.session {
+            queries.utbetaling.getKostnadssteder(gjennomforingId)
+        }
+
+        call.respond(kostnadssteder)
     }
 
     route("/utbetaling") {
