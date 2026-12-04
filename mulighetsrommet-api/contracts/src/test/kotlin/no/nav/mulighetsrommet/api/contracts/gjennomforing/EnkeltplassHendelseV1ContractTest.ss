@@ -10,15 +10,9 @@
       "type": "IngenKostnader",
       "tilleggsopplysninger": "Ingen utgifter"
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
-    "besluttetAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "B654321"
-    },
+    "besluttetAv": "B654321",
     "besluttetBegrunnelse": null
   }
 }
@@ -37,15 +31,9 @@
       },
       "tilleggsopplysninger": "Dekker skoleåret"
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
-    "besluttetAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "B654321"
-    },
+    "besluttetAv": "B654321",
     "besluttetBegrunnelse": null
   }
 }
@@ -61,10 +49,7 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": null
   }
 }
@@ -80,21 +65,15 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
-    "besluttetAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "B654321"
-    },
+    "besluttetAv": "B654321",
     "besluttetBegrunnelse": null
   }
 }
-╔═ prisinformasjon godkjent av systemet ved migrering ═╗
+╔═ prisinformasjon opprettet ved migrering ═╗
 {
-  "type": "PrisinformasjonGodkjent",
+  "type": "PrisinformasjonOpprettet",
   "hendelseId": "00000000-0000-0000-0000-000000000001",
   "gjennomforingId": "00000000-0000-0000-0000-000000000002",
   "tidspunkt": "2026-11-18T12:00:00.123456Z",
@@ -104,16 +83,8 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
-    "behandletBegrunnelse": "Migrert fra Arena",
-    "besluttetAv": {
-      "type": "SYSTEM",
-      "system": "Tiltaksadministrasjon"
-    },
-    "besluttetBegrunnelse": null
+    "opprettetAv": "A123456",
+    "opprettetBegrunnelse": "Migrert fra Arena"
   }
 }
 ╔═ prisinformasjon returnert ═╗
@@ -128,10 +99,7 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
     "besluttetAv": {
       "type": "NAV_ANSATT",
@@ -152,10 +120,7 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
     "besluttetAv": {
       "type": "SYSTEM",
@@ -176,15 +141,9 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris",
-    "besluttetAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "B654321"
-    },
+    "besluttetAv": "B654321",
     "besluttetBegrunnelse": "Trenger dokumentasjon"
   }
 }
@@ -200,10 +159,7 @@
       "type": "Anskaffelse",
       "pris": 4200
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris"
   }
 }
@@ -219,10 +175,7 @@
       "type": "IngenKostnader",
       "tilleggsopplysninger": "Ingen utgifter"
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris"
   }
 }
@@ -241,10 +194,7 @@
       },
       "tilleggsopplysninger": "Dekker skoleåret"
     },
-    "behandletAv": {
-      "type": "NAV_ANSATT",
-      "navIdent": "A123456"
-    },
+    "behandletAv": "A123456",
     "behandletBegrunnelse": "Oppdatert pris"
   }
 }

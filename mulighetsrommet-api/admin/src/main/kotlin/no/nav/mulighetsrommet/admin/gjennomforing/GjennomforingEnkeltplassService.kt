@@ -959,8 +959,7 @@ class GjennomforingEnkeltplassService(
             behandletBegrunnelse = behandling.begrunnelse,
         ).godkjenn(Tiltaksadministrasjon).mapLeft { it.toFieldErrors() }.map { godkjent ->
             queries.totrinnskontroll.upsert(godkjent)
-            outbox.publish(godkjent)
-            publishPrisinformasjonGodkjent(godkjent, gjennomforing.prismodell)
+            publishPrisinformasjonOpprettet(godkjent, gjennomforing.prismodell)
             logEndring(endring, gjennomforing.id, behandling.behandletAv)
         }
     }
@@ -1027,13 +1026,24 @@ class GjennomforingEnkeltplassService(
         )
     }
 
+    private fun QueryContext.publishPrisinformasjonSattPaVent(paVent: Totrinnskontroll, prismodell: Prismodell) {
+        outbox.publish(
+            EnkeltplassHendelseV1.PrisinformasjonSattPaVent(
+                hendelseId = UUID.randomUUID(),
+                gjennomforingId = paVent.entityId,
+                tidspunkt = requireNotNull(paVent.beslutning).tidspunkt,
+                payload = paVent.toBesluttetHendelsePayload(prismodell),
+            ),
+        )
+    }
+
     private fun QueryContext.publishPrisinformasjonReturnert(returnert: Totrinnskontroll, prismodell: Prismodell) {
         outbox.publish(
             EnkeltplassHendelseV1.PrisinformasjonReturnert(
                 hendelseId = UUID.randomUUID(),
                 gjennomforingId = returnert.entityId,
                 tidspunkt = requireNotNull(returnert.beslutning).tidspunkt,
-                payload = returnert.toBesluttetHendelsePayload(prismodell),
+                payload = returnert.toReturnertHendelsePayload(prismodell),
             ),
         )
     }
@@ -1049,13 +1059,13 @@ class GjennomforingEnkeltplassService(
         )
     }
 
-    private fun QueryContext.publishPrisinformasjonSattPaVent(paVent: Totrinnskontroll, prismodell: Prismodell) {
+    private fun QueryContext.publishPrisinformasjonOpprettet(godkjent: Totrinnskontroll, prismodell: Prismodell) {
         outbox.publish(
-            EnkeltplassHendelseV1.PrisinformasjonSattPaVent(
+            EnkeltplassHendelseV1.PrisinformasjonOpprettet(
                 hendelseId = UUID.randomUUID(),
-                gjennomforingId = paVent.entityId,
-                tidspunkt = requireNotNull(paVent.beslutning).tidspunkt,
-                payload = paVent.toBesluttetHendelsePayload(prismodell),
+                gjennomforingId = godkjent.entityId,
+                tidspunkt = requireNotNull(godkjent.beslutning).tidspunkt,
+                payload = godkjent.toOpprettetHendelsePayload(prismodell),
             ),
         )
     }
