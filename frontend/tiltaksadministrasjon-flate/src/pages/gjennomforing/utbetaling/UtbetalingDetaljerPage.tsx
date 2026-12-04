@@ -257,6 +257,12 @@ export function UtbetalingDetaljerPage() {
                   value={utbetaling.begrunnelseMindreBetalt}
                 />
               )}
+              {utbetaling.kommentarAvvik && (
+                <MetadataFritekstfelt
+                  label={utbetalingTekster.metadata.kommentarAvvik}
+                  value={utbetaling.kommentarAvvik}
+                />
+              )}
               {utbetaling.kommentar && (
                 <MetadataFritekstfelt
                   label={utbetalingTekster.metadata.kommentar}

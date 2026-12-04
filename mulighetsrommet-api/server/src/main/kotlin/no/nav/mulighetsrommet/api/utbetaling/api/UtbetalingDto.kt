@@ -30,6 +30,7 @@ data class UtbetalingDto(
     val utbetalesTidligstDato: LocalDate?,
     val betalingsinformasjon: Betalingsinformasjon?,
     val kommentar: String?,
+    val kommentarAvvik: String? = null,
     val korreksjon: Korreksjon?,
     val begrunnelseMindreBetalt: String?,
     val avbruttBegrunnelse: String?,

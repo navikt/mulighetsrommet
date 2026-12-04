@@ -1,5 +1,38 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { sjekkUU } from "./utils";
+
+const kommentarUtbetalingId = "123e4567-e89b-12d3-a456-426614174000";
+const kommentarGjennomforingId = "a7d63fb0-4366-412c-84b7-7c15518ee361";
+
+async function openUtbetalingForKommentar(page: Page) {
+  await page.goto(
+    `/gjennomforinger/${kommentarGjennomforingId}/utbetalinger/${kommentarUtbetalingId}`,
+  );
+  await expect(page.getByTestId("linje-table")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Utbetales", exact: true })).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Send til godkjenning", exact: true }),
+  ).toBeVisible();
+}
+
+async function interceptInnsending(page: Page): Promise<unknown[]> {
+  const requests: unknown[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "PUT" &&
+      new URL(request.url()).pathname === "/api/tiltaksadministrasjon/utbetalingslinjer"
+    ) {
+      requests.push(request.postDataJSON());
+    }
+  });
+  return requests;
+}
+
+async function expectInnsendtKommentar(requests: unknown[], kommentarAvvik: string | null) {
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]).toMatchObject({ kommentarAvvik });
+  expect(requests[0]).not.toHaveProperty("begrunnelseMindreBetalt");
+}
 
 test.describe("Utbetalinger detaljer", () => {
   test.beforeEach(async ({ page }) => {
@@ -113,5 +146,98 @@ test.describe("Utbetalinger detaljer", () => {
     await expect(page.locator("table dd", { hasText: "Per Haraldsen" })).toBeVisible();
 
     await sjekkUU(page, "utbetaling-til-utbetaling");
+  });
+
+  test.describe("kommentar ved avvik i utbetalingslinjer", () => {
+    test("krever avvikskommentar ved redusert beløp og sender bare avvikskommentaren", async ({
+      page,
+    }) => {
+      const requests = await interceptInnsending(page);
+      await openUtbetalingForKommentar(page);
+
+      await page.getByRole("button", { name: "Send til godkjenning", exact: true }).click();
+
+      const modal = page.getByRole("dialog", { name: "Bekreft sending til godkjenning" });
+      await expect(modal).toBeVisible();
+      await expect(
+        modal.getByText("Beløpet til godkjenning er mindre enn innsendt beløp"),
+      ).toBeVisible();
+      await expect(modal.getByRole("textbox")).toHaveCount(1);
+
+      const kommentarFelt = modal.getByRole("textbox", {
+        name: "Kommentar",
+      });
+      await kommentarFelt.fill("   ");
+      await modal.getByRole("button", { name: "Ja, send til godkjenning" }).click();
+      await expect(modal.getByText("Skriv en kommentar som forklarer avviket")).toBeVisible();
+      await expect(kommentarFelt).toBeFocused();
+
+      await kommentarFelt.fill("Avklart med arrangøren");
+      await modal.getByRole("button", { name: "Ja, send til godkjenning" }).click();
+      await expectInnsendtKommentar(requests, "Avklart med arrangøren");
+    });
+
+    test("krever avvikskommentar når et arrangørvalgt tilsagn utelates uten redusert beløp", async ({
+      page,
+    }) => {
+      const requests = await interceptInnsending(page);
+      await openUtbetalingForKommentar(page);
+      const belop = page.getByRole("textbox", { name: "Utbetales", exact: true });
+      await belop.nth(1).fill("15000");
+      await page.getByRole("button", { name: "Fjern", exact: true }).first().click();
+      await page.getByRole("button", { name: "Send til godkjenning", exact: true }).click();
+
+      const modal = page.getByRole("dialog", { name: "Bekreft sending til godkjenning" });
+      await expect(modal).toBeVisible();
+      await expect(
+        modal.getByText("Beløpet til godkjenning er mindre enn innsendt beløp"),
+      ).toHaveCount(0);
+      await expect(
+        modal.getByText("Du bruker ikke alle tilsagnene som arrangøren har valgt"),
+      ).toBeVisible();
+      await expect(modal.getByRole("textbox")).toHaveCount(1);
+
+      await modal.getByRole("textbox", { name: "Kommentar" }).fill("Avtalt tilsagnsvalg");
+      await modal.getByRole("button", { name: "Ja, send til godkjenning" }).click();
+      await expectInnsendtKommentar(requests, "Avtalt tilsagnsvalg");
+    });
+
+    test("krever én avvikskommentar når både beløpet reduseres og et valgt tilsagn utelates", async ({
+      page,
+    }) => {
+      const requests = await interceptInnsending(page);
+      await openUtbetalingForKommentar(page);
+      await page.getByRole("button", { name: "Fjern", exact: true }).first().click();
+      await page.getByRole("button", { name: "Send til godkjenning", exact: true }).click();
+
+      const modal = page.getByRole("dialog", { name: "Bekreft sending til godkjenning" });
+      await expect(modal).toBeVisible();
+      await expect(
+        modal.getByText("Beløpet til godkjenning er mindre enn innsendt beløp"),
+      ).toBeVisible();
+      await expect(
+        modal.getByText("Du bruker ikke alle tilsagnene som arrangøren har valgt"),
+      ).toBeVisible();
+      await expect(modal.getByRole("textbox")).toHaveCount(1);
+
+      await modal.getByRole("textbox", { name: "Kommentar" }).fill("Avvik avklart");
+      await modal.getByRole("button", { name: "Ja, send til godkjenning" }).click();
+      await expectInnsendtKommentar(requests, "Avvik avklart");
+    });
+
+    test("sender uten modal eller avvikskommentar når beløpet og tilsagnene ikke avviker", async ({
+      page,
+    }) => {
+      const requests = await interceptInnsending(page);
+      await openUtbetalingForKommentar(page);
+      const belop = page.getByRole("textbox", { name: "Utbetales", exact: true });
+      await belop.nth(0).fill("7500");
+      await belop.nth(1).fill("7500");
+
+      await page.getByRole("button", { name: "Send til godkjenning", exact: true }).click();
+
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expectInnsendtKommentar(requests, null);
+    });
   });
 });
