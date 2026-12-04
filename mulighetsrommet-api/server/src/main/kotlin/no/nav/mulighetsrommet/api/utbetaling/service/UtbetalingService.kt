@@ -140,6 +140,7 @@ class UtbetalingService(
         utbetalingId: UUID,
         linjer: List<OpprettUtbetalingLinje>,
         agent: Agent,
+        kommentarTilArrangor: String?,
     ): Either<List<FieldError>, Utbetaling> = with(tx) {
         val utbetaling = queries.utbetaling.getAndAcquireLock(utbetalingId)
 
@@ -171,6 +172,7 @@ class UtbetalingService(
                 behandletAv = agent,
             )
         }
+        queries.utbetaling.setKommentarTilArrangor(utbetaling.id, kommentarTilArrangor)
         queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.TIL_GODKJENNING)
 
         logEndring("Utbetaling sendt til godkjenning", utbetaling.id, agent).right()
@@ -391,7 +393,12 @@ class UtbetalingService(
                 gjorOppTilsagn = false,
             )
         }
-        sendTilGodkjenning(utbetaling.id, linjer, Tiltaksadministrasjon).onLeft { throw UtbetalingException(it) }
+        sendTilGodkjenning(
+            utbetalingId = utbetaling.id,
+            linjer = linjer,
+            agent = Tiltaksadministrasjon,
+            kommentarTilArrangor = utbetaling.kommentarTilArrangor,
+        ).onLeft { throw UtbetalingException(it) }
 
         linjer.forEach { linje ->
             godkjennUtbetalingLinje(linje.id, Tiltaksadministrasjon).onLeft { throw UtbetalingException(it) }

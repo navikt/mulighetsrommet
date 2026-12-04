@@ -11,6 +11,7 @@ import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
 import no.nav.mulighetsrommet.api.utbetaling.api.toDto
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningType
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
+import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskDato
 import no.nav.mulighetsrommet.model.DataDetails
 import no.nav.mulighetsrommet.model.DataElement
@@ -22,6 +23,7 @@ import no.nav.mulighetsrommet.model.withValuta
 fun mapUtbetalingsdetaljer(
     utbetaling: ArrangorflateUtbetaling,
     linjer: List<ArrangforflateUtbetalingLinje>,
+    includeKommentarTilArrangor: Boolean = true,
 ): UtbetalingsdetaljerDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(utbetaling.status, utbetaling.blokkeringer, utbetaling.avbrytelse)
     val type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto()
@@ -91,6 +93,15 @@ fun mapUtbetalingsdetaljer(
                 } else {
                     null
                 },
+                utbetaling.kommentarTilArrangor
+                    ?.takeIf {
+                        includeKommentarTilArrangor && it.isNotBlank() && utbetaling.status in setOf(
+                            UtbetalingStatusType.FERDIG_BEHANDLET,
+                            UtbetalingStatusType.DELVIS_UTBETALT,
+                            UtbetalingStatusType.UTBETALT,
+                        )
+                    }
+                    ?.let { LabeledDataElement.text("Kommentar fra Nav", it, LabeledDataElementType.MULTILINE) },
             ),
         ),
         avbrytelse = avbrytelse?.let {

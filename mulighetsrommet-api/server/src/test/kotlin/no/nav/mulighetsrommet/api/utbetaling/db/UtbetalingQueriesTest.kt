@@ -128,6 +128,32 @@ class UtbetalingQueriesTest : FunSpec({
         }
     }
 
+    test("kommentar til arrangør kan lagres, erstattes og slettes") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(utbetaling)
+
+            queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Første kommentar")
+            queries.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe "Første kommentar"
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe "Første kommentar"
+            session.list(
+                queryOf("select kommentar_til_arrangor from view_utbetaling where id = ?::uuid", utbetaling.id),
+            ) { it.string("kommentar_til_arrangor") } shouldBe listOf("Første kommentar")
+            session.list(
+                queryOf("select kommentar_til_arrangor from view_arrangorflate_utbetaling where id = ?::uuid", utbetaling.id),
+            ) { it.string("kommentar_til_arrangor") } shouldBe listOf("Første kommentar")
+
+            queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Ny kommentar")
+            queries.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe "Ny kommentar"
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe "Ny kommentar"
+
+            queries.utbetaling.setKommentarTilArrangor(utbetaling.id, null)
+            queries.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe null
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor shouldBe null
+            queries.utbetaling.getAll().map { it.id } shouldBe listOf(utbetaling.id)
+        }
+    }
+
     test("eldre utbetaling uten innsending har null innsending") {
         database.runAndRollback {
             domain.initialize()

@@ -821,6 +821,88 @@ class AdminUtbetalingServiceTest : FunSpec({
                 .shouldBeLeft().shouldBeTypeOf<UtbetalingError.ManglerTilgang>()
         }
 
+        test("lagrer, erstatter og sletter arrangørkommentar ved innsending") {
+            val utbetaling = utbetaling1.copy(
+                status = UtbetalingStatusType.TIL_BEHANDLING,
+            )
+            MulighetsrommetTestDomain(
+                ansatte = listOf(saksbehandler),
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(Tilsagn1),
+                utbetalinger = listOf(utbetaling),
+            ) {
+                setTilsagnStatus(Tilsagn1, TilsagnStatus.GODKJENT)
+            }.initialize(database.api)
+            database.api.transaction {
+                queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Opprinnelig kommentar")
+                queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, "Historisk begrunnelse")
+            }
+            val service = createUtbetalingService()
+            val linje = createUtbetalingLinje(Tilsagn1.id)
+
+            service.sendTilGodkjenning(
+                createOpprettUtbetalingLinjer(utbetaling.id, listOf(linje), kommentarTilArrangor = "Ny kommentar"),
+                saksbehandler.navIdent,
+            ).shouldBeRight().kommentarTilArrangor shouldBe "Ny kommentar"
+            database.run {
+                queries.utbetaling.getOrError(utbetaling.id).should {
+                    it.kommentarTilArrangor shouldBe "Ny kommentar"
+                    it.begrunnelseMindreBetalt shouldBe "Historisk begrunnelse"
+                }
+            }
+
+            database.api.transaction {
+                queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.TIL_BEHANDLING)
+            }
+            service.sendTilGodkjenning(
+                createOpprettUtbetalingLinjer(utbetaling.id, listOf(linje), kommentarTilArrangor = null),
+                saksbehandler.navIdent,
+            ).shouldBeRight()
+            database.run { queries.utbetaling.getOrError(utbetaling.id).kommentarTilArrangor } shouldBe null
+        }
+
+        test("avvist innsending beholder arrangørkommentar og eksisterende linjer") {
+            val utbetaling = utbetaling1.copy(
+                status = UtbetalingStatusType.TIL_BEHANDLING,
+            )
+            MulighetsrommetTestDomain(
+                ansatte = listOf(saksbehandler),
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(Tilsagn1),
+                utbetalinger = listOf(utbetaling),
+                utbetalingLinjer = listOf(utbetalingLinje1),
+            ) {
+                setTilsagnStatus(Tilsagn1, TilsagnStatus.GODKJENT)
+            }.initialize(database.api)
+            database.api.transaction {
+                queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Behold denne kommentaren")
+                queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, "Historisk begrunnelse")
+            }
+            val service = createUtbetalingService()
+            val ugyldigLinje = createUtbetalingLinje(Tilsagn1.id, 0.NOK)
+
+            service.sendTilGodkjenning(
+                createOpprettUtbetalingLinjer(
+                    utbetaling.id,
+                    listOf(ugyldigLinje),
+                    kommentarTilArrangor = "Skal ikke lagres",
+                ),
+                saksbehandler.navIdent,
+            ) shouldHaveValidationErrors listOf(
+                FieldError.of("Totalt beløp må være større enn 0"),
+            )
+
+            database.run {
+                queries.utbetaling.getOrError(utbetaling.id).should {
+                    it.kommentarTilArrangor shouldBe "Behold denne kommentaren"
+                    it.begrunnelseMindreBetalt shouldBe "Historisk begrunnelse"
+                }
+                queries.utbetalingLinje.getByUtbetalingId(utbetaling.id).map { it.id } shouldBe listOf(utbetalingLinje1.id)
+            }
+        }
+
         test("enkeltplass-beslutter kan godkjenne enkeltplassutbetaling") {
             MulighetsrommetTestDomain(
                 ansatte = listOf(saksbehandler, enkeltplassBeslutter),
@@ -1100,11 +1182,59 @@ class AdminUtbetalingServiceTest : FunSpec({
             val opprett2 = createOpprettUtbetalingLinjer(utbetaling1.id, listOf(linje2))
             service.sendTilGodkjenning(opprett2, saksbehandler.navIdent) shouldHaveValidationErrors listOf(
                 FieldError.of("Totalt beløp må være større enn 0"),
-                FieldError.of("Begrunnelse er påkrevd ved utbetaling av mindre enn innsendt beløp"),
+                FieldError(
+                    "/kommentarTilArrangor",
+                    "Skriv en kommentar til arrangøren når beløpet reduseres eller ikke alle valgte tilsagn brukes",
+                ),
             )
 
             database.run {
                 queries.utbetalingLinje.getOrError(linje1.id).status shouldBe UtbetalingLinjeStatus.RETURNERT
+            }
+        }
+
+        test("avvisning i tjenesten beholder kommentar, historisk begrunnelse og eksisterende linjer") {
+            val utbetaling = utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+            MulighetsrommetTestDomain(
+                ansatte = listOf(saksbehandler),
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(Tilsagn1),
+                utbetalinger = listOf(utbetaling),
+                utbetalingLinjer = listOf(utbetalingLinje1),
+            ) {
+                setTilsagnStatus(Tilsagn1, TilsagnStatus.GODKJENT)
+                setUtbetalingLinjeStatus(utbetalingLinje1, UtbetalingLinjeStatus.TIL_GODKJENNING)
+            }.initialize(database.api)
+            database.api.transaction {
+                queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Opprinnelig kommentar")
+                queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, "Historisk begrunnelse")
+            }
+
+            val service = createUtbetalingService()
+            val nyLinje = createUtbetalingLinje(Tilsagn1.id, 1000.NOK)
+
+            service.sendTilGodkjenning(
+                createOpprettUtbetalingLinjer(
+                    utbetaling.id,
+                    listOf(nyLinje),
+                    kommentarTilArrangor = "Ny kommentar",
+                ),
+                saksbehandler.navIdent,
+            ) shouldHaveValidationErrors listOf(
+                FieldError.of("Utbetaling kan ikke sendes til godkjenning fordi den allerede har andre utbetalingslinjer"),
+            )
+
+            database.run {
+                queries.utbetaling.getOrError(utbetaling.id).should {
+                    it.kommentarTilArrangor shouldBe "Opprinnelig kommentar"
+                    it.begrunnelseMindreBetalt shouldBe "Historisk begrunnelse"
+                }
+                queries.utbetalingLinje.getByUtbetalingId(utbetaling.id).map { it.id } shouldBe listOf(utbetalingLinje1.id)
+                queries.utbetalingLinje.getOrError(utbetalingLinje1.id).should {
+                    it.status shouldBe UtbetalingLinjeStatus.TIL_GODKJENNING
+                    it.pris shouldBe 200.NOK
+                }
             }
         }
 
@@ -1221,7 +1351,11 @@ class AdminUtbetalingServiceTest : FunSpec({
                 navIdent = attestant.navIdent,
             ).shouldBeRight().status shouldBe UtbetalingStatusType.RETURNERT
 
-            val opprett2 = createOpprettUtbetalingLinjer(utbetaling1.id, listOf(utbetalingLinje1), "begrunnelse")
+            val opprett2 = createOpprettUtbetalingLinjer(
+                utbetaling1.id,
+                listOf(utbetalingLinje1),
+                kommentarTilArrangor = "Kommentar til arrangøren",
+            )
             service.sendTilGodkjenning(opprett2, saksbehandler.navIdent).shouldBeRight()
 
             val utbetalingLinjer = database.run { queries.utbetalingLinje.getByUtbetalingId(utbetaling.id) }
@@ -1568,7 +1702,7 @@ class AdminUtbetalingServiceTest : FunSpec({
             val opprett = createOpprettUtbetalingLinjer(
                 utbetalingId = utbetaling1.id,
                 linjer = listOf(utbetalingLinje1, utbetalingLinje2),
-                begrunnelse = "begrunnelse",
+                kommentarTilArrangor = "Kommentar til arrangøren",
             )
             service.sendTilGodkjenning(opprett, saksbehandler.navIdent).shouldBeRight()
 
@@ -2390,8 +2524,12 @@ class AdminUtbetalingServiceTest : FunSpec({
 private fun createOpprettUtbetalingLinjer(
     utbetalingId: UUID,
     linjer: List<OpprettUtbetalingLinje>,
-    begrunnelse: String? = null,
-): OpprettUtbetalingLinjer = OpprettUtbetalingLinjer(utbetalingId, linjer, begrunnelse)
+    kommentarTilArrangor: String? = null,
+): OpprettUtbetalingLinjer = OpprettUtbetalingLinjer(
+    utbetalingId = utbetalingId,
+    linjer = linjer,
+    kommentarTilArrangor = kommentarTilArrangor,
+)
 
 private fun createUtbetalingLinje(
     tilsagnId: UUID,

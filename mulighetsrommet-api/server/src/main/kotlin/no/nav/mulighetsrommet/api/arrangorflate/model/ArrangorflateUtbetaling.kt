@@ -3,6 +3,7 @@
 package no.nav.mulighetsrommet.api.arrangorflate.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.UseSerializers
 import no.nav.mulighetsrommet.admin.totrinnskontroll.TotrinnskontrollDto
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
@@ -51,6 +52,8 @@ data class ArrangorflateUtbetaling(
     val arrangorAvbrutt: ArrangorAvbrutt?,
     val blokkeringer: Set<Utbetaling.Blokkering>,
     val avbrytelse: TotrinnskontrollDto?,
+    @Transient
+    val kommentarTilArrangor: String? = null,
 ) {
     fun arrangorInnsendtAnnenAvtaltPris(): Boolean {
         return when (beregning) {

@@ -10,9 +10,12 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotliquery.Query
 import no.nav.mulighetsrommet.api.arrangorflate.ArrangorflateTestUtils
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
@@ -22,6 +25,7 @@ import no.nav.mulighetsrommet.api.mockPdlEmptyResult
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.utbetaling.db.UtbetalingQueries
 import no.nav.mulighetsrommet.api.utbetaling.model.Utbetaling
+import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.ktor.createMockEngine
@@ -113,12 +117,54 @@ class ArrangorflateRoutesTest : FunSpec({
     }
 
     test("403 hent utbetaling uten tilgang til bedrift") {
+        database.run {
+            queries.utbetaling.setKommentarTilArrangor(utbetaling.id, "Kommentar til arrangøren")
+        }
+
         withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
             val response = client.get("/api/arrangorflate/utbetaling/${utbetaling.id}") {
                 bearerAuth(oauth.issueToken(claims = mapOf("pid" to "01010199922")).serialize())
                 contentType(ContentType.Application.Json)
             }
             response.status shouldBe HttpStatusCode.Forbidden
+        }
+    }
+
+    test("viser arrangørkommentar etter ferdigbehandling og skjuler kommentarer under behandling") {
+        val kommentarTilArrangor = "Nav ber om dokumentasjon på beløpet"
+        val internBegrunnelse = "Intern vurdering av redusert beløp"
+        database.run {
+            queries.utbetaling.setKommentarTilArrangor(utbetaling.id, kommentarTilArrangor)
+            queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, internBegrunnelse)
+            queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.FERDIG_BEHANDLET)
+        }
+
+        withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+            val httpClient = client
+            suspend fun serializedDetailResponse(): String {
+                val response = httpClient.get("/api/arrangorflate/utbetaling/${utbetaling.id}") {
+                    bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+                    contentType(ContentType.Application.Json)
+                }
+                response.status shouldBe HttpStatusCode.OK
+                return response.bodyAsText()
+            }
+
+            val ferdigbehandletRespons = serializedDetailResponse()
+            ferdigbehandletRespons.contains("Kommentar fra Nav") shouldBe true
+            ferdigbehandletRespons.contains(kommentarTilArrangor) shouldBe true
+            ferdigbehandletRespons.contains(internBegrunnelse) shouldBe false
+            Json.parseToJsonElement(ferdigbehandletRespons).jsonObject.containsKey("kommentarTilArrangor") shouldBe false
+
+            listOf(
+                UtbetalingStatusType.TIL_GODKJENNING,
+                UtbetalingStatusType.RETURNERT,
+            ).forEach { status ->
+                database.run { queries.utbetaling.setStatus(utbetaling.id, status) }
+                val responsUnderBehandling = serializedDetailResponse()
+                responsUnderBehandling.contains(kommentarTilArrangor) shouldBe false
+                responsUnderBehandling.contains(internBegrunnelse) shouldBe false
+            }
         }
     }
 

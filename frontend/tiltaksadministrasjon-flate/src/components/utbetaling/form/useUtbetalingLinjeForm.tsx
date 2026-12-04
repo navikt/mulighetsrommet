@@ -41,6 +41,6 @@ function mapToDefaultValues(
       id: linje.id,
       tilsagnId: linje.tilsagn.id,
     })),
-    begrunnelseMindreBetalt: null,
+    kommentarTilArrangor: null,
   };
 }

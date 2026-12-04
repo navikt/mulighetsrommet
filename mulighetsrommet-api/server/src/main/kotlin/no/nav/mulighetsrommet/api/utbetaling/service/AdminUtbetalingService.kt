@@ -176,8 +176,12 @@ class AdminUtbetalingService(
             )
 
             UtbetalingValidator.validerSendTilGodkjenning(opprett, ctx).flatMap {
-                queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, opprett.begrunnelseMindreBetalt)
-                utbetalingService.sendTilGodkjenning(utbetaling.id, opprett.linjer, navIdent)
+                utbetalingService.sendTilGodkjenning(
+                    utbetalingId = utbetaling.id,
+                    linjer = opprett.linjer,
+                    agent = navIdent,
+                    kommentarTilArrangor = opprett.kommentarTilArrangor,
+                )
             }.mapLeft(UtbetalingError::Valideringsfeil)
                 .bind()
         }

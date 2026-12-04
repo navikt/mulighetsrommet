@@ -165,6 +165,7 @@ class ArrangorflateUtbetalingQueries(private val session: Session) {
             },
             blokkeringer = array<String>("blokkeringer").map { Utbetaling.Blokkering.valueOf(it) }.toSet(),
             avbrytelse = avbrytelse,
+            kommentarTilArrangor = stringOrNull("kommentar_til_arrangor"),
         )
     }
 

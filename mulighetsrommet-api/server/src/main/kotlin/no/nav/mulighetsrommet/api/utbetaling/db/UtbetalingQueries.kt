@@ -551,6 +551,17 @@ class UtbetalingQueries(private val session: Session) {
         session.execute(queryOf(query, mapOf("id" to id, "begrunnelse" to begrunnelse)))
     }
 
+    fun setKommentarTilArrangor(id: UUID, kommentar: String?) {
+        @Language("PostgreSQL")
+        val query = """
+            update utbetaling set
+                kommentar_til_arrangor = :kommentar
+            where id = :id::uuid
+        """.trimIndent()
+
+        session.execute(queryOf(query, mapOf("id" to id, "kommentar" to kommentar)))
+    }
+
     fun getOrError(id: UUID): Utbetaling {
         return checkNotNull(get(id)) { "Utbetaling med id $id finnes ikke" }
     }
@@ -810,6 +821,7 @@ class UtbetalingQueries(private val session: Session) {
             updatedAt = localDateTime("updated_at"),
             kommentar = stringOrNull("kommentar"),
             begrunnelseMindreBetalt = stringOrNull("begrunnelse_mindre_betalt"),
+            kommentarTilArrangor = stringOrNull("kommentar_til_arrangor"),
             tilskuddstype = Tilskuddstype.valueOf(string("tilskuddstype")),
             utbetalesTidligstTidspunkt = instantOrNull("utbetales_tidligst_tidspunkt"),
             avbruttBegrunnelse = stringOrNull("avbrutt_begrunnelse"),
