@@ -39,4 +39,6 @@ interface GjennomforingQueryHandler {
     fun getAdministratorer(id: UUID): List<GjennomforingAvtaleDetaljer.Administrator>?
 
     fun getPrismodell(id: UUID): Prismodell?
+
+    fun harTilsagn(id: UUID): Boolean
 }

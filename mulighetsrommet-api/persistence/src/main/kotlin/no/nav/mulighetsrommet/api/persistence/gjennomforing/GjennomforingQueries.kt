@@ -478,6 +478,21 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         return session.single(queryOf(query, id)) { it.toGjennomforing() }
     }
 
+    override fun harTilsagn(id: UUID): Boolean {
+        @Language("PostgreSQL")
+        val query = """
+            select exists (
+                select 1
+                from tilsagn
+                where gjennomforing_id = :gjennomforing_id::uuid
+            ) as har_tilsagn
+        """.trimIndent()
+
+        return session.single(queryOf(query, mapOf("gjennomforing_id" to id))) {
+            it.boolean("har_tilsagn")
+        } ?: false
+    }
+
     override fun getGjennomforingAvtaleOrError(id: UUID): GjennomforingAvtale {
         return getGjennomforing(id) as? GjennomforingAvtale ?: error(
             "Gjennomføring med id $id er ikke av type GjennomforingAvtale",
