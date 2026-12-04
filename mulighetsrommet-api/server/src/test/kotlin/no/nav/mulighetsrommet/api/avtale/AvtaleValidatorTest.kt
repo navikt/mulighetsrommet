@@ -485,6 +485,7 @@ class AvtaleValidatorTest : FunSpec({
             gyldigTilsagnPeriode: Map<Tiltakskode, Periode> = mapOf(),
             avtaleStartDato: LocalDate = LocalDate.of(2025, 1, 1),
             systembestemtPrismodell: Prismodell? = null,
+            previousPrismodellTypes: Map<UUID, PrismodellType> = emptyMap(),
         ) = AvtaleValidator.ValidatePrismodellerContext(
             avtaletype = avtaletype,
             tiltakskode = tiltakstype.tiltakskode,
@@ -493,6 +494,7 @@ class AvtaleValidatorTest : FunSpec({
             avtaleStartDato = avtaleStartDato,
             bruktePrismodeller = emptySet(),
             systembestemtPrismodell = systembestemtPrismodell,
+            previousPrismodellTypes = previousPrismodellTypes,
         )
 
         test("må ha minst én prismodell") {
@@ -573,6 +575,72 @@ class AvtaleValidatorTest : FunSpec({
                     ),
                 ),
                 getContext(TiltakstypeFixtures.Oppfolging),
+            ).shouldBeRight()
+        }
+
+        test("avviser endring fra ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER til en annen type for samme ID") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.ANNEN_AVTALT_PRIS,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(previousPrismodellTypes = mapOf(id to PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER)),
+            ).shouldBeLeft()
+        }
+
+        test("avviser endring til ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER fra en annen type for samme ID") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(previousPrismodellTypes = mapOf(id to PrismodellType.ANNEN_AVTALT_PRIS)),
+            ).shouldBeLeft()
+        }
+
+        test("tillater samme ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER-type for samme ID") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(
+                    previousPrismodellTypes = mapOf(id to PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER),
+                ),
+            ).shouldBeRight()
+        }
+
+        test("tillater endring mellom andre prismodelltyper for samme ID") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.ANNEN_AVTALT_PRIS,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(previousPrismodellTypes = mapOf(id to PrismodellType.TILSKUDD_TIL_OPPLAERING)),
             ).shouldBeRight()
         }
 
