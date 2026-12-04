@@ -4,6 +4,8 @@ import {
   Avtaletype,
   GjennomforingStatusType,
   TilsagnStatus,
+  UtbetalingStatusDtoType,
+  UtbetalingType,
 } from "@tiltaksadministrasjon/api-client";
 import { avtaletypeTilTekst } from "./Utils";
 
@@ -126,6 +128,68 @@ export const TILSAGN_STATUS_OPTIONS: { label: string; value: TilsagnStatus }[] =
   {
     label: "Oppgjort",
     value: TilsagnStatus.OPPGJORT,
+  },
+];
+
+export const UTBETALING_STATUS_OPTIONS: { label: string; value: UtbetalingStatusDtoType }[] = [
+  {
+    label: "Til godkjenning",
+    value: UtbetalingStatusDtoType.TIL_GODKJENNING,
+  },
+  {
+    label: "Returnert",
+    value: UtbetalingStatusDtoType.RETURNERT,
+  },
+  {
+    label: "Klar til behandling",
+    value: UtbetalingStatusDtoType.KLAR_TIL_BEHANDLING,
+  },
+  {
+    label: "Utbetalt",
+    value: UtbetalingStatusDtoType.UTBETALT,
+  },
+  {
+    label: "Venter på arrangør",
+    value: UtbetalingStatusDtoType.VENTER_PA_ARRANGOR,
+  },
+  {
+    label: "Avbrutt av arrangør",
+    value: UtbetalingStatusDtoType.AVBRUTT_AV_ARRANGOR,
+  },
+  {
+    label: "Avbrutt av Nav",
+    value: UtbetalingStatusDtoType.AVBRUTT_AV_NAV,
+  },
+  {
+    label: "Til avbrytelse",
+    value: UtbetalingStatusDtoType.TIL_AVBRYTELSE,
+  },
+  {
+    label: "Blokkert for innsending",
+    value: UtbetalingStatusDtoType.BLOKKERT_FOR_INNSENDING,
+  },
+  {
+    label: "Overført til utbetaling",
+    value: UtbetalingStatusDtoType.OVERFORT_TIL_UTBETALING,
+  },
+  {
+    label: "Delvis utbetalt",
+    value: UtbetalingStatusDtoType.DELVIS_UTBETALT,
+  },
+];
+
+export const UTBETALING_TYPE_OPTIONS: { label: string; value: UtbetalingType }[] = [
+  {
+    label: "Innsending",
+    value: UtbetalingType.INNSENDING,
+  },
+  {
+    label: "Korrigering",
+    value: UtbetalingType.KORRIGERING,
+  },
+  {
+    label: "Investering",
+    value: UtbetalingType.INVESTERING,
   },
 ];
 

@@ -9,9 +9,13 @@ import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.persistence.totrinnskontroll.TotrinnskontrollQueries
+import no.nav.mulighetsrommet.api.shared.PaginatedResult
+import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
 import no.nav.mulighetsrommet.api.utbetaling.api.InnsendingKompaktDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingStatusDto
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingSum
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsesprosentPeriode
@@ -35,6 +39,8 @@ import no.nav.mulighetsrommet.database.createTextArray
 import no.nav.mulighetsrommet.database.datatypes.periode
 import no.nav.mulighetsrommet.database.datatypes.toDaterange
 import no.nav.mulighetsrommet.database.requireSingle
+import no.nav.mulighetsrommet.database.utils.mapPaginated
+import no.nav.mulighetsrommet.database.utils.parameters
 import no.nav.mulighetsrommet.database.withTransaction
 import no.nav.mulighetsrommet.model.JournalpostId
 import no.nav.mulighetsrommet.model.Kid
@@ -600,6 +606,139 @@ class UtbetalingQueries(private val session: Session) {
 
         return list(queryOf(query, params)) { it.toUtbetaling() }
     }
+
+    fun getKostnadssteder(gjennomforingId: UUID): List<NavEnhetNummer> {
+        @Language("PostgreSQL")
+        val query = """
+            select distinct tilsagn.kostnadssted
+            from utbetaling
+            inner join utbetaling_linje on utbetaling_linje.utbetaling_id = utbetaling.id
+            inner join tilsagn on tilsagn.id = utbetaling_linje.tilsagn_id
+            where utbetaling.gjennomforing_id = :gjennomforing_id::uuid
+            order by tilsagn.kostnadssted
+        """.trimIndent()
+
+        return session.list(queryOf(query, mapOf("gjennomforing_id" to gjennomforingId))) {
+            NavEnhetNummer(it.string("kostnadssted"))
+        }
+    }
+
+    fun getAllPaginated(
+        gjennomforingId: UUID? = null,
+        statuser: Set<UtbetalingStatusDto.Type>? = null,
+        typer: Set<UtbetalingType>? = null,
+        kostnadssteder: Set<NavEnhetNummer>? = null,
+        sortering: String? = null,
+        pagination: Pagination,
+    ): PaginatedResult<Utbetaling> = with(session) {
+        val order = when (sortering) {
+            "periodeStart-ascending" -> "lower(periode) asc"
+            "periodeStart-descending" -> "lower(periode) desc"
+            "periodeSlutt-ascending" -> "upper(periode) asc"
+            "periodeSlutt-descending" -> "upper(periode) desc"
+            "kostnadssteder-ascending" -> "$KOSTNADSSTED_NAVN_SQL asc nulls last"
+            "kostnadssteder-descending" -> "$KOSTNADSSTED_NAVN_SQL desc nulls last"
+            "belopUtbetalt-ascending" -> "$BELOP_UTBETALT_SQL asc nulls last"
+            "belopUtbetalt-descending" -> "$BELOP_UTBETALT_SQL desc nulls last"
+            "statusType-ascending" -> "$STATUS_TYPE_SQL asc"
+            "statusType-descending" -> "$STATUS_TYPE_SQL desc"
+            else -> null
+        }
+        val orderBy = listOfNotNull(order, "created_at desc", "id desc").joinToString()
+
+        @Language("PostgreSQL")
+        val query = """
+            select *,
+            count(*) over () as total_count
+            from view_utbetaling
+            ${getAllWhere()}
+            order by $orderBy
+            limit :limit
+            offset :offset
+        """.trimIndent()
+
+        return queryOf(query, getAllParams(gjennomforingId, statuser, typer, kostnadssteder) + pagination.parameters)
+            .mapPaginated { it.toUtbetaling() }
+            .runWithSession(this)
+    }
+
+    fun getSumUtbetalt(
+        gjennomforingId: UUID,
+        statuser: Set<UtbetalingStatusDto.Type>? = null,
+        typer: Set<UtbetalingType>? = null,
+        kostnadssteder: Set<NavEnhetNummer>? = null,
+    ): List<UtbetalingSum> = with(session) {
+        @Language("PostgreSQL")
+        val query = """
+            with filtered_utbetaling as (
+                select id, valuta, status
+                from view_utbetaling
+                ${getAllWhere()}
+            )
+            select
+                coalesce(
+                    sum(
+                        case
+                            when filtered_utbetaling.status in ('FERDIG_BEHANDLET', 'DELVIS_UTBETALT', 'UTBETALT')
+                                then utbetaling_linje.belop
+                            else 0
+                        end
+                    ),
+                    0
+                )::bigint as belop,
+                filtered_utbetaling.valuta
+            from filtered_utbetaling
+            left join utbetaling_linje on utbetaling_linje.utbetaling_id = filtered_utbetaling.id
+            group by filtered_utbetaling.valuta
+            order by filtered_utbetaling.valuta
+        """.trimIndent()
+
+        val params = getAllParams(gjennomforingId, statuser, typer, kostnadssteder)
+        return list(queryOf(query, params)) {
+            UtbetalingSum(
+                belop = it.long("belop"),
+                valuta = Valuta.valueOf(it.string("valuta")),
+            )
+        }
+    }
+
+    private fun getAllParams(
+        gjennomforingId: UUID?,
+        statuser: Set<UtbetalingStatusDto.Type>?,
+        typer: Set<UtbetalingType>?,
+        kostnadssteder: Set<NavEnhetNummer>?,
+    ) = mapOf(
+        "gjennomforing_id" to gjennomforingId,
+        "statuser" to statuser?.ifEmpty { null }?.let { session.createTextArray(it) },
+        "typer" to typer?.ifEmpty { null }?.let { session.createTextArray(it) },
+        "kostnadssteder" to kostnadssteder?.ifEmpty { null }?.let { session.createArrayOfValue(it) { it.value } },
+    )
+
+    private fun getAllWhere() = """
+        where (:gjennomforing_id::uuid is null or gjennomforing_id = :gjennomforing_id::uuid)
+          and (
+            :statuser::text[] is null
+            or $STATUS_TYPE_SQL = any(:statuser)
+          )
+          and (
+            :typer::text[] is null
+            or case
+                when korreksjon_gjelder_utbetaling_id is not null then 'KORRIGERING'
+                when tilskuddstype = 'TILTAK_INVESTERINGER' then 'INVESTERING'
+                else 'INNSENDING'
+              end = any(:typer)
+          )
+          and (
+            :kostnadssteder::text[] is null
+            or exists (
+              select 1
+              from utbetaling_linje
+                inner join tilsagn on tilsagn.id = utbetaling_linje.tilsagn_id
+              where utbetaling_linje.utbetaling_id = view_utbetaling.id
+                and tilsagn.kostnadssted = any(:kostnadssteder)
+            )
+          )
+    """.trimIndent()
 
     fun getByTilskuddVedtak(tilskuddVedtakId: UUID): Utbetaling? = with(session) {
         @Language("PostgreSQL")
@@ -1219,3 +1358,43 @@ fun Utbetaling.toDbo(): UtbetalingDbo = UtbetalingDbo(
         )
     },
 )
+
+// Må holdes i synk med UtbetalingStatusDto.fromUtbetalingStatus
+private const val STATUS_TYPE_SQL = """
+    case
+        when view_utbetaling.status = 'GENERERT' and cardinality(view_utbetaling.blokkeringer) > 0 then 'BLOKKERT_FOR_INNSENDING'
+        when view_utbetaling.status = 'GENERERT' then 'VENTER_PA_ARRANGOR'
+        when view_utbetaling.status = 'TIL_BEHANDLING' then 'KLAR_TIL_BEHANDLING'
+        when view_utbetaling.status = 'FERDIG_BEHANDLET' then 'OVERFORT_TIL_UTBETALING'
+        when view_utbetaling.status = 'AVBRUTT' then case
+            when exists (
+                select 1
+                from totrinnskontroll
+                where totrinnskontroll.id = view_utbetaling.utbetaling_avbrytelse_totrinnskontroll_id
+                  and totrinnskontroll.status = 'GODKJENT'
+            ) then 'AVBRUTT_AV_NAV'
+            else 'AVBRUTT_AV_ARRANGOR'
+        end
+        else view_utbetaling.status::text
+    end
+"""
+
+private const val BELOP_UTBETALT_SQL = """
+    case
+        when view_utbetaling.status in ('FERDIG_BEHANDLET', 'DELVIS_UTBETALT', 'UTBETALT') then (
+            select sum(utbetaling_linje.belop)
+            from utbetaling_linje
+            where utbetaling_linje.utbetaling_id = view_utbetaling.id
+        )
+    end
+"""
+
+private const val KOSTNADSSTED_NAVN_SQL = """
+    (
+        select min(nav_enhet.navn)
+        from utbetaling_linje
+            inner join tilsagn on tilsagn.id = utbetaling_linje.tilsagn_id
+            inner join nav_enhet on nav_enhet.enhetsnummer = tilsagn.kostnadssted
+        where utbetaling_linje.utbetaling_id = view_utbetaling.id
+    )
+"""

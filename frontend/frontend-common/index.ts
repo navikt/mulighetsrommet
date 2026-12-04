@@ -10,7 +10,6 @@ import {
 import { MultiLabelFilterTag } from "./components/filter/filterTag/MultiLabelFilterTag";
 import { FilterTagsContainer } from "./components/filter/filterTag/FilterTagsContainer";
 import { FilterAccordion } from "./components/filter/filterAccordion/FilterAccordion";
-import { FilterSkeleton } from "./components/skeleton/FilterSkeleton";
 import {
   InlineErrorBoundary,
   ReloadAppErrorBoundary,
@@ -44,7 +43,6 @@ export {
   MultiLabelFilterTag,
   FilterTagsContainer,
   FilterAccordion,
-  FilterSkeleton,
   ReloadAppErrorBoundary,
   InlineErrorBoundary,
   OversiktSkeleton,

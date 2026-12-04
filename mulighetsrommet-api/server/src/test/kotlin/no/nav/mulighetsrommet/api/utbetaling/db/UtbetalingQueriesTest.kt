@@ -22,8 +22,11 @@ import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures.utbetaling1
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.AFT1
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.VTA1
+import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingStatusDto.Type
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingSum
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsesprosentPeriode
@@ -45,6 +48,7 @@ import no.nav.mulighetsrommet.model.JournalpostId
 import no.nav.mulighetsrommet.model.Kid
 import no.nav.mulighetsrommet.model.Kontonummer
 import no.nav.mulighetsrommet.model.NOK
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Valuta
 import java.time.Instant
@@ -809,6 +813,175 @@ class UtbetalingQueriesTest : FunSpec({
                         ),
                     )
                 }
+            }
+        }
+    }
+
+    context("hent utbetalinger for gjennomføring med filter") {
+        val venterPaArrangor = utbetaling1.copy(
+            status = UtbetalingStatusType.GENERERT,
+        )
+        val utbetalt = UtbetalingFixtures.utbetaling2.copy(
+            status = UtbetalingStatusType.UTBETALT,
+        )
+        val korrigering = UtbetalingFixtures.utbetaling3.copy(
+            gjennomforingId = AFT1.id,
+            status = UtbetalingStatusType.TIL_BEHANDLING,
+            korreksjonGjelderUtbetalingId = utbetaling1.id,
+            korreksjonBegrunnelse = "Fordi",
+        )
+        val annenGjennomforing = utbetaling.copy(
+            gjennomforingId = VTA1.id,
+        )
+
+        val utbetalingLinjeTilsagn1 = UtbetalingFixtures.utbetalingLinje1
+        val utbetalingLinjeTilsagn2 = UtbetalingFixtures.utbetalingLinje2.copy(
+            utbetalingId = utbetalt.id,
+            periode = utbetalt.periode,
+        )
+
+        val testDomain = domain.copy(
+            utbetalinger = listOf(venterPaArrangor, utbetalt, korrigering, annenGjennomforing),
+            utbetalingLinjer = listOf(utbetalingLinjeTilsagn1, utbetalingLinjeTilsagn2),
+        )
+
+        val forsteSide = Pagination.of(page = 1, size = 10)
+
+        test("filtrerer på gjennomføring og paginerer") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    pagination = forsteSide,
+                ).should {
+                    it.totalCount shouldBe 3
+                    it.items.map { it.id } shouldContainExactlyInAnyOrder listOf(
+                        venterPaArrangor.id,
+                        utbetalt.id,
+                        korrigering.id,
+                    )
+                }
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    pagination = Pagination.of(page = 2, size = 2),
+                ).should {
+                    it.totalCount shouldBe 3
+                    it.items.shouldHaveSize(1)
+                }
+            }
+        }
+
+        test("filtrerer på status") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    statuser = setOf(Type.VENTER_PA_ARRANGOR),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(venterPaArrangor.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    statuser = setOf(Type.UTBETALT, Type.KLAR_TIL_BEHANDLING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(utbetalt.id, korrigering.id)
+            }
+        }
+
+        test("filtrerer på type") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.KORRIGERING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(korrigering.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.INNSENDING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(venterPaArrangor.id, utbetalt.id)
+            }
+        }
+
+        test("filtrerer på kostnadssted") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    kostnadssteder = setOf(NavEnhetNummer("0502")),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(utbetalt.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    kostnadssteder = setOf(NavEnhetNummer("0400"), NavEnhetNummer("0502")),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(venterPaArrangor.id, utbetalt.id)
+            }
+        }
+
+        test("sorterer utbetalinger") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "statusType-ascending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(korrigering.id, utbetalt.id, venterPaArrangor.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "statusType-descending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(venterPaArrangor.id, utbetalt.id, korrigering.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "periodeStart-descending",
+                    pagination = forsteSide,
+                ).items.first().id shouldBe venterPaArrangor.id
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "belopUtbetalt-descending",
+                    pagination = forsteSide,
+                ).items.first().id shouldBe utbetalt.id
+            }
+        }
+
+        test("henter kostnadssteder fra utbetalingslinjer") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getKostnadssteder(AFT1.id) shouldBe listOf(
+                    NavEnhetNummer("0400"),
+                    NavEnhetNummer("0502"),
+                )
+                queries.utbetaling.getKostnadssteder(VTA1.id) shouldBe listOf()
+            }
+        }
+
+        test("summerer utbetalt beløp for filtrerte utbetalinger") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getSumUtbetalt(gjennomforingId = AFT1.id) shouldBe listOf(
+                    UtbetalingSum(belop = 150, valuta = Valuta.NOK),
+                )
+                queries.utbetaling.getSumUtbetalt(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.KORRIGERING),
+                ) shouldBe listOf(
+                    UtbetalingSum(belop = 0, valuta = Valuta.NOK),
+                )
             }
         }
     }
