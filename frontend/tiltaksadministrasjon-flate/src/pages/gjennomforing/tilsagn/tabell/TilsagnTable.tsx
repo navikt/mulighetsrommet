@@ -50,7 +50,7 @@ export function TilsagnTable({ emptyStateMessage, gjennomforingId }: TilsagnTabl
       </PagineringContainer>
     </>
   ) : (
-    <InfoCard data-color="info" className="mt-4">
+    <InfoCard data-color="info">
       <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
         {emptyStateMessage}
       </InfoCard.Message>

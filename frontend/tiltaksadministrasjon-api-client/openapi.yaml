@@ -2488,8 +2488,89 @@ paths:
     get:
       tags:
       - Utbetaling
-      description: Hent alle utbetalinger for gitt gjennomføring
+      description: Hent utbetalinger for gitt gjennomføring
       operationId: getUtbetalinger
+      parameters:
+      - name: page
+        in: query
+        required: false
+        deprecated: false
+        explode: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        deprecated: false
+        explode: false
+        schema:
+          type: integer
+          format: int32
+      - name: gjennomforingId
+        in: query
+        required: true
+        deprecated: false
+        explode: false
+        schema:
+          type: string
+          format: uuid
+      - name: statuser
+        in: query
+        required: false
+        deprecated: false
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/UtbetalingStatusDto.Type"
+      - name: typer
+        in: query
+        required: false
+        deprecated: false
+        explode: true
+        schema:
+          type: array
+          items:
+            $ref: "#/components/schemas/UtbetalingType"
+      - name: kostnadssteder
+        in: query
+        required: false
+        deprecated: false
+        explode: true
+        schema:
+          type: array
+          items:
+            type: string
+      - name: sort
+        in: query
+        required: false
+        deprecated: false
+        explode: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Utbetalinger for gitt gjennomføring
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UtbetalingerResponse"
+        default:
+          description: Problem details
+          headers: {}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      deprecated: false
+  /api/tiltaksadministrasjon/utbetaling/kostnadssteder:
+    get:
+      tags:
+      - Utbetaling
+      description: Hent kostnadssteder brukt i utbetalinger for gitt gjennomføring
+      operationId: getUtbetalingKostnadssteder
       parameters:
       - name: gjennomforingId
         in: query
@@ -2501,14 +2582,14 @@ paths:
           format: uuid
       responses:
         "200":
-          description: Alle utbetalinger for gitt gjennomføring
+          description: Kostnadssteder for utbetalinger på gitt gjennomføring
           headers: {}
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/UtbetalingKompaktDto"
+                  type: string
         default:
           description: Problem details
           headers: {}
@@ -8466,6 +8547,26 @@ components:
           - $ref: "#/components/schemas/TilsagnBeregningDto"
       required:
       - beregning
+    UtbetalingStatusDto.Type:
+      type: string
+      enum:
+      - VENTER_PA_ARRANGOR
+      - BLOKKERT_FOR_INNSENDING
+      - KLAR_TIL_BEHANDLING
+      - TIL_GODKJENNING
+      - RETURNERT
+      - OVERFORT_TIL_UTBETALING
+      - DELVIS_UTBETALT
+      - UTBETALT
+      - AVBRUTT_AV_ARRANGOR
+      - AVBRUTT_AV_NAV
+      - TIL_AVBRYTELSE
+    UtbetalingType:
+      type: string
+      enum:
+      - KORRIGERING
+      - INVESTERING
+      - INNSENDING
     UtbetalingKompaktDto:
       type: object
       properties:
@@ -8503,20 +8604,6 @@ components:
       required:
       - status
       - type
-    UtbetalingStatusDto.Type:
-      type: string
-      enum:
-      - VENTER_PA_ARRANGOR
-      - BLOKKERT_FOR_INNSENDING
-      - KLAR_TIL_BEHANDLING
-      - TIL_GODKJENNING
-      - RETURNERT
-      - OVERFORT_TIL_UTBETALING
-      - DELVIS_UTBETALT
-      - UTBETALT
-      - AVBRUTT_AV_ARRANGOR
-      - AVBRUTT_AV_NAV
-      - TIL_AVBRYTELSE
     UtbetalingTypeDto:
       type: object
       properties:
@@ -8534,6 +8621,34 @@ components:
       - displayName
       - displayNameLong
       - tagName
+    UtbetalingSum:
+      type: object
+      properties:
+        belop:
+          type: integer
+          format: int64
+        valuta:
+          $ref: "#/components/schemas/Valuta"
+      required:
+      - belop
+      - valuta
+    UtbetalingerResponse:
+      type: object
+      properties:
+        pagination:
+          $ref: "#/components/schemas/PaginationSummary"
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UtbetalingKompaktDto"
+        sumUtbetalt:
+          type: array
+          items:
+            $ref: "#/components/schemas/UtbetalingSum"
+      required:
+      - data
+      - pagination
+      - sumUtbetalt
     ArrangorReferanseType:
       type: string
       enum:
