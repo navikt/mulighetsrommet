@@ -6,10 +6,12 @@ import {
   ValidationError,
 } from "@tiltaksadministrasjon/api-client";
 import {
+  Accordion,
   BodyLong,
   BodyShort,
   Button,
   Heading,
+  HGrid,
   HStack,
   InfoCard,
   Spacer,
@@ -44,7 +46,7 @@ export function RedigerUtbetalingLinjeView({
   utbetalingLinjer,
   form,
 }: Props) {
-  const [mindreBelopModalOpen, setMindreBelopModalOpen] = useState<boolean>(false);
+  const [kommentarModalOpen, setKommentarModalOpen] = useState<boolean>(false);
 
   const opprettMutation = useOpprettUtbetalingLinjer(utbetaling.id);
 
@@ -55,6 +57,8 @@ export function RedigerUtbetalingLinjeView({
     getValues,
     control,
     setValue,
+    setError,
+    setFocus,
     formState: { errors },
   } = form;
 
@@ -75,20 +79,44 @@ export function RedigerUtbetalingLinjeView({
     belop: utbetalingLinjeBelop.reduce((acc: number, belop) => acc + (belop ?? 0), 0),
   };
 
+  const arrangorvalgteTilsagn = finnArrangorvalgteTilsagn(utbetalingLinjer, utbetalingLinjerWatch);
+  const utelattArrangorvalgtTilsagn = arrangorvalgteTilsagn.brukte < arrangorvalgteTilsagn.valgte;
+  const mindreBelop = utbetalesTotalt.belop < beregning.belop;
+  const kreverKommentar = mindreBelop || utelattArrangorvalgtTilsagn;
+
   function sendTilGodkjenning(payload: OpprettUtbetalingLinjerRequest) {
     clearErrors();
 
     opprettMutation.mutate(payload, {
+      onSuccess: () => setKommentarModalOpen(false),
       onValidationError: (error: ValidationError) => applyValidationErrors(form, error),
     });
   }
 
   function submitHandler(data: OpprettUtbetalingLinjerRequest) {
-    if (utbetalesTotalt.belop < beregning.belop) {
-      setMindreBelopModalOpen(true);
+    if (opprettMutation.isPending) return;
+
+    if (kreverKommentar) {
+      setKommentarModalOpen(true);
     } else {
       sendTilGodkjenning(data);
     }
+  }
+
+  function bekreftModal() {
+    if (opprettMutation.isPending) return;
+
+    const formData = getValues();
+    if (!formData.kommentarAvvik?.trim()) {
+      setError("kommentarAvvik", {
+        type: "required",
+        message: "Skriv en kommentar som forklarer avviket",
+      });
+      setFocus("kommentarAvvik");
+      return;
+    }
+
+    sendTilGodkjenning(formData);
   }
 
   const aktiveLinjer = utbetalingLinjer.filter((linje) =>
@@ -175,7 +203,7 @@ export function RedigerUtbetalingLinjeView({
             <HStack gap="space-8" justify="end">
               <ValideringsfeilOppsummering />
               {kanSaksbehandle && (
-                <Button size="small" type="submit">
+                <Button size="small" type="submit" loading={opprettMutation.isPending}>
                   {utbetalingTekster.linje.handlinger.sendTilGodkjenning}
                 </Button>
               )}
@@ -184,45 +212,72 @@ export function RedigerUtbetalingLinjeView({
         </VStack>
 
         <VarselModal
-          open={mindreBelopModalOpen}
-          handleClose={() => setMindreBelopModalOpen(false)}
+          open={kommentarModalOpen}
+          handleClose={() => {
+            if (opprettMutation.isPending) return;
+            setKommentarModalOpen(false);
+          }}
           primaryButton={
             <Button
               variant="primary"
-              onClick={() => {
-                setMindreBelopModalOpen(false);
-                const formData = getValues();
-                sendTilGodkjenning(formData);
-              }}
+              type="button"
+              loading={opprettMutation.isPending}
+              onClick={bekreftModal}
             >
               Ja, send til godkjenning
             </Button>
           }
-          headingText="Beløp til utbetaling er mindre enn innsendt beløp"
+          headingText="Bekreft sending til godkjenning"
           headingIconType="warning"
           body={
             <VStack gap="space-16">
-              <BodyShort>
-                Beløpet du er i ferd med å sende til godkjenning er mindre enn beløpet på
-                utbetalingen. Er du sikker på at du vil fortsette?
-              </BodyShort>
-              <VStack>
-                <BodyShort weight="semibold">
-                  Beløp til godkjenning: {formaterValutaBelop(utbetalesTotalt)}
-                </BodyShort>
-                <BodyShort weight="semibold">
-                  Innsendt beløp: {formaterValutaBelop(beregning)}
-                </BodyShort>
-              </VStack>
-              <BodyLong color="contrast">
-                Husk at for tiltakene Oppfølging, Avklaring, ARR og Digitalt jobbsøkerkurs skal
-                arrangør alltid få utbetalt for gjennomført aktivitet. Det gjelder også for
-                eventuelle andre tiltak hvor avtalt pris er basert på gjennomført aktivitet.
-              </BodyLong>
+              <BodyShort>Du må ta stilling til følgende:</BodyShort>
+              <Accordion>
+                {mindreBelop && (
+                  <Accordion.Item>
+                    <Accordion.Header>
+                      Beløpet til godkjenning er mindre enn innsendt beløp
+                    </Accordion.Header>
+                    <Accordion.Content>
+                      <VStack gap="space-8">
+                        <HGrid columns="max-content max-content" gap="space-8 space-16">
+                          <BodyShort weight="semibold">Beløp til godkjenning:</BodyShort>
+                          <BodyShort weight="semibold" align="end">
+                            {formaterValutaBelop(utbetalesTotalt)}
+                          </BodyShort>
+
+                          <BodyShort weight="semibold">Innsendt beløp:</BodyShort>
+                          <BodyShort weight="semibold" align="end">
+                            {formaterValutaBelop(beregning)}
+                          </BodyShort>
+                        </HGrid>
+                        <BodyLong color="contrast">
+                          Husk at for tiltakene Oppfølging, Avklaring, ARR og Digitalt jobbsøkerkurs
+                          skal arrangør alltid få utbetalt for gjennomført aktivitet. Det gjelder
+                          også for eventuelle andre tiltak hvor avtalt pris er basert på gjennomført
+                          aktivitet.
+                        </BodyLong>
+                      </VStack>
+                    </Accordion.Content>
+                  </Accordion.Item>
+                )}
+                {utelattArrangorvalgtTilsagn && (
+                  <Accordion.Item>
+                    <Accordion.Header>
+                      Du bruker ikke alle tilsagnene som arrangøren har valgt
+                    </Accordion.Header>
+                    <Accordion.Content>
+                      Du bruker {arrangorvalgteTilsagn.brukte} av {arrangorvalgteTilsagn.valgte}{" "}
+                      tilsagn som arrangøren har valgt.
+                    </Accordion.Content>
+                  </Accordion.Item>
+                )}
+              </Accordion>
               <Textarea
-                label="Begrunnelse"
-                onChange={(e) => setValue("begrunnelseMindreBetalt", e.target.value)}
-                description="Oppgi begrunnelse for beløpet som utbetales. Begrunnelsen vil kun være synlig for Nav."
+                label="Kommentar"
+                error={errors.kommentarAvvik?.message}
+                description="Ikke skriv personopplysninger som navn, fødselsnummer eller helseopplysninger. Dette blir synlig for arrangør."
+                {...register("kommentarAvvik")}
               />
             </VStack>
           }
@@ -231,6 +286,18 @@ export function RedigerUtbetalingLinjeView({
       </form>
     </FormProvider>
   );
+}
+
+function finnArrangorvalgteTilsagn(
+  opprinneligeLinjer: UtbetalingLinjeDto[],
+  formLinjer: OpprettUtbetalingLinjerRequest["utbetalingLinjer"],
+): { valgte: number; brukte: number } {
+  const valgteTilsagnIder = new Set(
+    opprinneligeLinjer.filter((linje) => linje.valgtAvArrangor).map((linje) => linje.tilsagn.id),
+  );
+  const brukteTilsagnIder = new Set(formLinjer.map((linje) => linje.tilsagnId));
+  const brukte = [...valgteTilsagnIder].filter((id) => brukteTilsagnIder.has(id)).length;
+  return { valgte: valgteTilsagnIder.size, brukte };
 }
 
 function FjernUtbetalingLinje({ onRemove }: { onRemove: () => void }) {

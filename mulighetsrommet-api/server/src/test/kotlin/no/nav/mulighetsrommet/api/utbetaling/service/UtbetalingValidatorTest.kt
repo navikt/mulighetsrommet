@@ -31,6 +31,7 @@ import no.nav.mulighetsrommet.model.ValutaBelop
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.Validated
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.UUID
 
 class UtbetalingValidatorTest : FunSpec({
@@ -436,10 +437,14 @@ class UtbetalingValidatorTest : FunSpec({
         fun validerSendTilGodkjenning(
             linjer: List<Pair<OpprettUtbetalingLinje, Tilsagn>>,
             utbetaling: Utbetaling = UtbetalingFixtures.utbetalingDto1.copy(status = UtbetalingStatusType.TIL_BEHANDLING),
-            begrunnelseMindreBetalt: String? = null,
             eksisterendeUtbetalingIdByLinjeId: Map<UUID, UUID> = emptyMap(),
+            kommentarAvvik: String? = null,
         ): Validated<Unit> = UtbetalingValidator.validerSendTilGodkjenning(
-            OpprettUtbetalingLinjer(utbetaling.id, linjer.map { it.first }, begrunnelseMindreBetalt),
+            OpprettUtbetalingLinjer(
+                utbetalingId = utbetaling.id,
+                linjer = linjer.map { it.first },
+                kommentarAvvik = kommentarAvvik,
+            ),
             UtbetalingValidator.SendTilGodkjenningCtx(
                 utbetaling = utbetaling,
                 tilsagnByLinjeId = linjer.associate { (linje, tilsagn) -> linje.id to tilsagn },
@@ -476,7 +481,7 @@ class UtbetalingValidatorTest : FunSpec({
 
             validerSendTilGodkjenning(listOf(linje(tilsagn, 0.NOK) to tilsagn)) shouldBeLeft listOf(
                 FieldError.of("Totalt beløp må være større enn 0"),
-                FieldError.of("Begrunnelse er påkrevd ved utbetaling av mindre enn innsendt beløp"),
+                FieldError("/kommentarAvvik", "Skriv en kommentar som forklarer avviket"),
             )
         }
 
@@ -518,16 +523,16 @@ class UtbetalingValidatorTest : FunSpec({
             )
         }
 
-        test("begrunnelse er påkrevd når totalt beløp er mindre enn innsendt beløp") {
+        test("avvikskommentar er påkrevd når totalt beløp er mindre enn innsendt beløp") {
             val tilsagn = createTilsagn()
 
             validerSendTilGodkjenning(listOf(linje(tilsagn, 50.NOK) to tilsagn)) shouldBeLeft listOf(
-                FieldError.of("Begrunnelse er påkrevd ved utbetaling av mindre enn innsendt beløp"),
+                FieldError("/kommentarAvvik", "Skriv en kommentar som forklarer avviket"),
             )
 
             validerSendTilGodkjenning(
                 listOf(linje(tilsagn, 50.NOK) to tilsagn),
-                begrunnelseMindreBetalt = "Arrangør har fakturert for mye",
+                kommentarAvvik = "Arrangør har fakturert for mye",
             ).shouldBeRight()
         }
 
@@ -550,6 +555,124 @@ class UtbetalingValidatorTest : FunSpec({
                     "Tilsagnet har status Oppgjort og kan ikke benyttes, linjen må fjernes",
                 ),
             )
+        }
+
+        test("avvikskommentar er påkrevd når et valgt tilsagn mangler fra innsending") {
+            val valgtTilsagn = createTilsagn()
+            val innsendtTilsagn = createTilsagn()
+            val linje = linje(innsendtTilsagn)
+            val utbetalingMedValgtTilsagn = utbetaling.copy(
+                innsending = Utbetaling.Innsending(
+                    tidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0),
+                    valgteTilsagn = setOf(valgtTilsagn.id),
+                ),
+            )
+
+            validerSendTilGodkjenning(
+                listOf(linje to innsendtTilsagn),
+                utbetaling = utbetalingMedValgtTilsagn,
+            ) shouldBeLeft listOf(
+                FieldError(
+                    "/kommentarAvvik",
+                    "Skriv en kommentar som forklarer avviket",
+                ),
+            )
+
+            validerSendTilGodkjenning(
+                listOf(linje to innsendtTilsagn),
+                utbetaling = utbetalingMedValgtTilsagn,
+                kommentarAvvik = "Valgt tilsagn ble ikke tatt med",
+            ).shouldBeRight()
+            validerSendTilGodkjenning(
+                listOf(linje to innsendtTilsagn),
+                utbetaling = utbetalingMedValgtTilsagn,
+                kommentarAvvik = "   ",
+            ) shouldBeLeft listOf(
+                FieldError(
+                    "/kommentarAvvik",
+                    "Skriv en kommentar som forklarer avviket",
+                ),
+            )
+        }
+
+        test("utelatt ikke-valgt tilsagn og ingen valgte tilsagn krever ikke avvikskommentar") {
+            val innsendtTilsagn = createTilsagn()
+            val ikkeValgtTilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000123")
+            val linje = linje(innsendtTilsagn)
+
+            validerSendTilGodkjenning(
+                listOf(linje to innsendtTilsagn),
+                utbetaling = utbetaling.copy(
+                    innsending = Utbetaling.Innsending(
+                        tidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0),
+                        valgteTilsagn = setOf(innsendtTilsagn.id),
+                    ),
+                ),
+            ).shouldBeRight()
+
+            validerSendTilGodkjenning(
+                listOf(linje to innsendtTilsagn),
+                utbetaling = utbetaling.copy(
+                    innsending = Utbetaling.Innsending(
+                        tidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0),
+                        valgteTilsagn = emptySet(),
+                    ),
+                ),
+            ).shouldBeRight()
+        }
+
+        test("nullbeløpslinjens tilsagn inngår i innsendte tilsagn") {
+            val valgtTilsagn = createTilsagn()
+            val linjeMedBelop = linje(valgtTilsagn)
+            val nullbelopsTilsagn = createTilsagn()
+            val nullbelopsLinje = linje(nullbelopsTilsagn, 0.NOK)
+
+            validerSendTilGodkjenning(
+                listOf(linjeMedBelop to valgtTilsagn, nullbelopsLinje to nullbelopsTilsagn),
+                utbetaling = utbetaling.copy(
+                    innsending = Utbetaling.Innsending(
+                        tidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0),
+                        valgteTilsagn = setOf(nullbelopsTilsagn.id),
+                    ),
+                ),
+            ).shouldBeRight()
+        }
+
+        test("blank avvikskommentar avvises ved redusert beløp selv om historisk begrunnelse finnes") {
+            val tilsagn = createTilsagn()
+
+            validerSendTilGodkjenning(
+                listOf(linje(tilsagn, 50.NOK) to tilsagn),
+                utbetaling = utbetaling.copy(begrunnelseMindreBetalt = "Historisk intern begrunnelse"),
+                kommentarAvvik = "   ",
+            ) shouldBeLeft listOf(
+                FieldError("/kommentarAvvik", "Skriv en kommentar som forklarer avviket"),
+            )
+        }
+
+        test("mindre beløp og utelatt valgt tilsagn krever én felles avvikskommentar") {
+            val valgtTilsagn = createTilsagn()
+            val innsendtTilsagn = createTilsagn()
+
+            val utbetalingMedValgtTilsagn = utbetaling.copy(
+                innsending = Utbetaling.Innsending(
+                    tidspunkt = LocalDateTime.of(2025, 1, 1, 12, 0),
+                    valgteTilsagn = setOf(valgtTilsagn.id),
+                ),
+            )
+
+            validerSendTilGodkjenning(
+                listOf(linje(innsendtTilsagn, 50.NOK) to innsendtTilsagn),
+                utbetaling = utbetalingMedValgtTilsagn,
+            ) shouldBeLeft listOf(
+                FieldError("/kommentarAvvik", "Skriv en kommentar som forklarer avviket"),
+            )
+
+            validerSendTilGodkjenning(
+                listOf(linje(innsendtTilsagn, 50.NOK) to innsendtTilsagn),
+                utbetaling = utbetalingMedValgtTilsagn,
+                kommentarAvvik = "Beløpet er redusert og et annet tilsagn er brukt",
+            ).shouldBeRight()
         }
     }
 })

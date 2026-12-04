@@ -6,7 +6,7 @@ import java.util.UUID
 data class OpprettUtbetalingLinjer(
     val utbetalingId: UUID,
     val linjer: List<OpprettUtbetalingLinje>,
-    val begrunnelseMindreBetalt: String?,
+    val kommentarAvvik: String? = null,
 )
 
 data class OpprettUtbetalingLinje(

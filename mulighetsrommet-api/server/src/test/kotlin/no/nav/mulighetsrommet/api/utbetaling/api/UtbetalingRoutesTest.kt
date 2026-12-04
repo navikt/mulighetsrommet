@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.utbetaling.api
 
+import arrow.core.getOrElse
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -14,8 +15,11 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseRequest
 import no.nav.mulighetsrommet.admin.navansatt.EntraGroupNavAnsattRolleMapping
@@ -350,6 +354,39 @@ class UtbetalingRoutesTest : FunSpec({
     }
 
     context("opprett utbetalingslinjer") {
+        test("normaliserer blank avvikskommentar og beholder tilsagn-ID fra nullbeløpslinje") {
+            val inkludertTilsagnId = TilsagnFixtures.Tilsagn1.id
+            val nullbelopsTilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000123")
+            val request = OpprettUtbetalingLinjerRequest(
+                utbetalingId = UtbetalingFixtures.utbetaling1.id,
+                utbetalingLinjer = listOf(
+                    UtbetalingLinjeRequest(
+                        id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                        tilsagnId = inkludertTilsagnId,
+                        pris = ValutaBelopRequest(100, Valuta.NOK),
+                        gjorOppTilsagn = false,
+                    ),
+                    UtbetalingLinjeRequest(
+                        id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
+                        tilsagnId = nullbelopsTilsagnId,
+                        pris = ValutaBelopRequest(0, Valuta.NOK),
+                        gjorOppTilsagn = false,
+                    ),
+                ),
+                kommentarAvvik = "   ",
+            )
+
+            val validated = request.validate().getOrElse { error("Uventet valideringsfeil: $it") }
+
+            Json.parseToJsonElement(Json.encodeToString(request)).jsonObject.keys shouldBe setOf(
+                "utbetalingId",
+                "utbetalingLinjer",
+                "kommentarAvvik",
+            )
+            validated.kommentarAvvik shouldBe null
+            validated.linjer.map { it.tilsagnId } shouldBe listOf(inkludertTilsagnId)
+        }
+
         test("tom liste gir feil om manglende utbetalingslinjer") {
             withTestApplication(appConfig()) {
                 val navAnsattClaims = getAnsattClaims(ansatt, setOf(generellRolle, saksbehandlerGruppetiltakRolle))
@@ -361,7 +398,7 @@ class UtbetalingRoutesTest : FunSpec({
                         OpprettUtbetalingLinjerRequest(
                             utbetalingId = UtbetalingFixtures.utbetaling1.id,
                             utbetalingLinjer = emptyList(),
-                            begrunnelseMindreBetalt = null,
+                            kommentarAvvik = null,
                         ),
                     )
                 }
@@ -391,7 +428,7 @@ class UtbetalingRoutesTest : FunSpec({
                                     gjorOppTilsagn = false,
                                 ),
                             ),
-                            begrunnelseMindreBetalt = null,
+                            kommentarAvvik = null,
                         ),
                     )
                 }
@@ -421,7 +458,7 @@ class UtbetalingRoutesTest : FunSpec({
                                     gjorOppTilsagn = false,
                                 ),
                             ),
-                            begrunnelseMindreBetalt = null,
+                            kommentarAvvik = null,
                         ),
                     )
                 }

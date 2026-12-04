@@ -2,6 +2,9 @@ package no.nav.mulighetsrommet.api.utbetaling.mapper
 
 import com.diffplug.selfie.coroutines.expectSelfie
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
@@ -32,12 +35,15 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.model.Kid
 import no.nav.mulighetsrommet.model.Kontonummer
+import no.nav.mulighetsrommet.model.LabeledDataElement
+import no.nav.mulighetsrommet.model.LabeledDataElementType
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Valuta
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -388,7 +394,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         ),
     )
 
-    fun utbetalingsdetaljer(utbetaling: Utbetaling): UtbetalingsdetaljerDto {
+    fun utbetalingsdetaljer(utbetaling: Utbetaling, kommentarAvvik: String? = null): UtbetalingsdetaljerDto {
         val arrangorflateUtbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
             status = utbetaling.status,
             createdAt = utbetaling.createdAt,
@@ -411,8 +417,77 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             tilskuddstype = utbetaling.tilskuddstype,
             periode = utbetaling.periode,
             utbetalesTidligstTidspunkt = utbetaling.utbetalesTidligstTidspunkt,
+            kommentarAvvik = kommentarAvvik,
         )
         return mapUtbetalingsdetaljer(arrangorflateUtbetaling, linjer)
+    }
+
+    context("avvikskommentar i utbetalingsdetaljer") {
+        test("viser avvikskommentar for fullførte og utbetalte statuser") {
+            val kommentarAvvik = "Utbetalingen er behandlet av Nav."
+            val forventet = LabeledDataElement.text("Kommentar fra Nav", kommentarAvvik, LabeledDataElementType.MULTILINE)
+
+            listOf(
+                UtbetalingStatusType.FERDIG_BEHANDLET,
+                UtbetalingStatusType.DELVIS_UTBETALT,
+                UtbetalingStatusType.UTBETALT,
+            ).forEach { status ->
+                utbetalingsdetaljer(utbetalingFastSats.copy(status = status), kommentarAvvik).status.entries shouldContain forventet
+            }
+        }
+
+        test("utelater avvikskommentar for statuser som ikke kan vise avvikskommentar") {
+            val kommentarAvvik = "Utbetalingen er behandlet av Nav."
+            val forventet = LabeledDataElement.text("Kommentar fra Nav", kommentarAvvik, LabeledDataElementType.MULTILINE)
+
+            listOf(
+                UtbetalingStatusType.GENERERT,
+                UtbetalingStatusType.TIL_BEHANDLING,
+                UtbetalingStatusType.TIL_GODKJENNING,
+                UtbetalingStatusType.RETURNERT,
+                UtbetalingStatusType.TIL_AVBRYTELSE,
+                UtbetalingStatusType.AVBRUTT,
+            ).forEach { status ->
+                val utbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
+                    status = status,
+                    kommentarAvvik = kommentarAvvik,
+                    arrangorAvbrutt = ArrangorflateUtbetaling.ArrangorAvbrutt(
+                        tidspunkt = Instant.parse("2025-01-01T12:00:00Z"),
+                        begrunnelse = "Utbetalingen er avbrutt",
+                    ).takeIf { status == UtbetalingStatusType.AVBRUTT },
+                )
+                mapUtbetalingsdetaljer(utbetaling, emptyList()).status.entries shouldNotContain forventet
+            }
+        }
+
+        test("utelater null, tom og blank avvikskommentar for statuser som kan vise avvikskommentar") {
+            listOf(
+                UtbetalingStatusType.FERDIG_BEHANDLET,
+                UtbetalingStatusType.DELVIS_UTBETALT,
+                UtbetalingStatusType.UTBETALT,
+            ).forEach { status ->
+                listOf(null, "", "  ").forEach { kommentarAvvik ->
+                    val utbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
+                        status = status,
+                        kommentarAvvik = kommentarAvvik,
+                    )
+
+                    val detaljer = mapUtbetalingsdetaljer(utbetaling, emptyList())
+
+                    detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
+                }
+            }
+        }
+
+        test("Avvikskommentar serialiseres ikke som eget felt") {
+            val kommentarAvvik = "SERIALISERINGSTEST-KOMMENTAR"
+            val utbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(kommentarAvvik = kommentarAvvik)
+
+            val json = jsonPrettyPrint.encodeToString<ArrangorflateUtbetaling>(utbetaling)
+
+            json.contains("kommentarAvvik") shouldBe false
+            json.contains(kommentarAvvik) shouldBe false
+        }
     }
 
     context("pdf-content for utbetalingsdetaljer til arrangør, uten referanse") {
