@@ -10,8 +10,8 @@ enum class PrismodellType(val navn: String, val beskrivelse: List<String>) {
             "Arrangør benytter digital innsending og kan laste opp vedlegg som en del av innsendingen. Nav gjør ingen forhåndsberegning av beløp.",
         ),
     ),
-    ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER(
-        "Annen avtalt pris - Tilsagn skal knyttes til deltaker",
+    TILSAGN_PER_DELTAKER(
+        "Tilsagn skal knyttes til deltaker",
         listOf(
             "Det må knyttes en deltaker til alle tilsagn som opprettes.",
             "Dette valget betyr også at disposisjoner vil synes som \"Enkeltplass\" i Planning, på samme linje som enkeltplasser uten rammeavtale.",
@@ -101,7 +101,7 @@ object Prismodeller {
             PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_HELE_UKE,
             PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
             PrismodellType.ANNEN_AVTALT_PRIS,
-            PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+            PrismodellType.TILSAGN_PER_DELTAKER,
         )
 
         else -> listOf()

@@ -26,7 +26,7 @@ export function PrismodellDetaljer({ prismodell }: PrismodellDetaljerProps) {
     case PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER:
       return <AvtaltPris prismodell={prismodell} />;
     case PrismodellType.ANNEN_AVTALT_PRIS:
-    case PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER:
+    case PrismodellType.TILSAGN_PER_DELTAKER:
       return <AnnenAvtaltPris prismodell={prismodell} />;
     case PrismodellType.ANSKAFFET_ENKELTPLASS:
       return <PrisOgBetalingsbetingelserAnskaffelse prismodell={prismodell} />;

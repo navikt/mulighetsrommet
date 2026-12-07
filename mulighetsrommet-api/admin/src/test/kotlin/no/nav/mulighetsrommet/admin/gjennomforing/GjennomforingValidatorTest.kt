@@ -414,7 +414,7 @@ class GjennomforingValidatorTest : FunSpec({
                 request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
                 ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakereEllerTilsagn = true)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Annen avtalt pris - Tilsagn skal knyttes til deltaker'"),
+                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
             )
         }
 
@@ -423,7 +423,7 @@ class GjennomforingValidatorTest : FunSpec({
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
                 ctx.copy(previous = gjennomforing.copy(harDeltakereEllerTilsagn = true)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Annen avtalt pris - Tilsagn skal knyttes til deltaker'"),
+                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
             )
         }
 

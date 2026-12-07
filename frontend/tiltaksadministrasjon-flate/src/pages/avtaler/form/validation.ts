@@ -137,10 +137,9 @@ export const PrismodellSchema = z.object({
       })
       .superRefine((data, ctx) => {
         if (
-          ![
-            PrismodellType.ANNEN_AVTALT_PRIS,
-            PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
-          ].includes(data.type) &&
+          ![PrismodellType.ANNEN_AVTALT_PRIS, PrismodellType.TILSAGN_PER_DELTAKER].includes(
+            data.type,
+          ) &&
           (!data.satser || data.satser.length === 0)
         ) {
           ctx.addIssue({

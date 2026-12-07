@@ -41,10 +41,7 @@ export default function AvtalePrismodellForm({ tiltakskode, avtaleStartDato }: P
     setValue(`prismodeller.${index}.type`, type);
     setValue(
       `prismodeller.${index}.satser`,
-      [
-        PrismodellType.ANNEN_AVTALT_PRIS,
-        PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
-      ].includes(type)
+      [PrismodellType.ANNEN_AVTALT_PRIS, PrismodellType.TILSAGN_PER_DELTAKER].includes(type)
         ? []
         : [{ gjelderTil: null, gjelderFra: "", pris: 0 }],
     );

@@ -276,7 +276,7 @@ object AvtaleValidator {
 
             val satser = when (prismodell.type) {
                 PrismodellType.ANNEN_AVTALT_PRIS,
-                PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.TILSKUDD_TIL_OPPLAERING,
                 PrismodellType.INGEN_KOSTNADER,
                 PrismodellType.ANSKAFFET_ENKELTPLASS,

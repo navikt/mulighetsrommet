@@ -35,7 +35,7 @@ sealed interface Prismodell {
         val prisbetingelser: String?,
     ) : Prismodell {
         @Transient
-        override val type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER
+        override val type = PrismodellType.TILSAGN_PER_DELTAKER
     }
 
     @Serializable
@@ -203,7 +203,7 @@ sealed interface Prismodell {
                     prisbetingelser = prisbetingelser,
                 )
 
-                PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER -> AnnenAvtaltPrisTilsagnPerDeltaker(
+                PrismodellType.TILSAGN_PER_DELTAKER -> AnnenAvtaltPrisTilsagnPerDeltaker(
                     id = id,
                     valuta = valuta,
                     prisbetingelser = prisbetingelser,

@@ -596,7 +596,7 @@ class AvtaleValidatorTest : FunSpec({
             )
         }
 
-        test("avviser endring til og fra ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER for eksisterende prismodell") {
+        test("avviser endring til og fra TILSAGN_PER_DELTAKER for eksisterende prismodell") {
             val fraId = UUID.randomUUID()
             val tilId = UUID.randomUUID()
             val request = listOf(
@@ -609,7 +609,7 @@ class AvtaleValidatorTest : FunSpec({
                 ),
                 PrismodellRequest(
                     id = tilId,
-                    type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                    type = PrismodellType.TILSAGN_PER_DELTAKER,
                     valuta = Valuta.NOK,
                     prisbetingelser = null,
                     satser = emptyList(),
@@ -620,7 +620,7 @@ class AvtaleValidatorTest : FunSpec({
                 request,
                 getContext(
                     previousPrismodellTypes = mapOf(
-                        fraId to PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                        fraId to PrismodellType.TILSAGN_PER_DELTAKER,
                         tilId to PrismodellType.ANNEN_AVTALT_PRIS,
                     ),
                 ),
@@ -634,7 +634,7 @@ class AvtaleValidatorTest : FunSpec({
             val id = UUID.randomUUID()
             val request = PrismodellRequest(
                 id = id,
-                type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                type = PrismodellType.TILSAGN_PER_DELTAKER,
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
                 satser = emptyList(),
@@ -643,7 +643,7 @@ class AvtaleValidatorTest : FunSpec({
             AvtaleValidator.validatePrismodeller(
                 listOf(request),
                 getContext(
-                    previousPrismodellTypes = mapOf(id to PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER),
+                    previousPrismodellTypes = mapOf(id to PrismodellType.TILSAGN_PER_DELTAKER),
                 ),
             ).shouldBeRight()
         }
