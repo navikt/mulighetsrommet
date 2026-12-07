@@ -188,7 +188,6 @@ class GjennomforingEnkeltplassService(
                 -> {
                     val returnert = okonomi.returner(behandling.behandletAv).mapLeft { it.toFieldErrors() }.bind()
                     queries.totrinnskontroll.upsert(returnert)
-                    outbox.publish(returnert)
                     publishPrisinformasjonReturnert(returnert, enkeltplass.gjennomforing.prismodell)
                     return@either endrePrismodell(gjennomforingId, prismodell, behandling)
                 }
@@ -234,7 +233,6 @@ class GjennomforingEnkeltplassService(
             }
 
             queries.totrinnskontroll.upsert(returnert)
-            outbox.publish(returnert)
 
             if (returnert.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING) {
                 commands.enkeltplassPrisendring.getByGjennomforingId(gjennomforingId)?.let { pending ->
@@ -688,7 +686,6 @@ class GjennomforingEnkeltplassService(
             behandletBegrunnelse = behandling.begrunnelse,
         )
         queries.totrinnskontroll.upsert(okonomi)
-        outbox.publish(okonomi)
         publishSendtTilBehandling(okonomi, oppdatert.prismodell)
 
         return logEndring("Pris og betalingsbetingelser endret", gjennomforingId, behandling.behandletAv)
@@ -723,7 +720,6 @@ class GjennomforingEnkeltplassService(
                             { error("Systemet klarte ikke returnere enkeltplass okonomi") },
                             { returnert ->
                                 queries.totrinnskontroll.upsert(returnert)
-                                outbox.publish(returnert)
                                 publishPrisinformasjonReturnert(returnert, enkeltplass.gjennomforing.prismodell)
                             },
                         )
@@ -754,7 +750,6 @@ class GjennomforingEnkeltplassService(
             error("Klarte ikke returnere prisendring med endret prismodelltype")
         }
         queries.totrinnskontroll.upsert(returnert)
-        outbox.publish(returnert)
         publishPrisinformasjonReturnert(returnert, prismodell)
     }
 
@@ -763,7 +758,6 @@ class GjennomforingEnkeltplassService(
             error("Klarte ikke returnere prisendring")
         }
         queries.totrinnskontroll.upsert(returnert)
-        outbox.publish(returnert)
         publishPrisinformasjonReturnert(returnert, prisendring.prismodell)
 
         commands.enkeltplassPrisendring.getByGjennomforingId(prisendring.totrinnskontroll.entityId)?.let { pending ->
@@ -789,7 +783,6 @@ class GjennomforingEnkeltplassService(
             behandletBegrunnelse = behandling.begrunnelse,
         )
         queries.totrinnskontroll.upsert(prisendring)
-        outbox.publish(prisendring)
 
         commands.enkeltplassPrisendring.insert(
             EnkeltplassPrisendringRef(
@@ -928,7 +921,6 @@ class GjennomforingEnkeltplassService(
             behandletBegrunnelse = behandling.begrunnelse,
         )
         queries.totrinnskontroll.upsert(totrinnskontroll)
-        outbox.publish(totrinnskontroll)
         publishSendtTilBehandling(totrinnskontroll, gjennomforing.prismodell)
         return logEndring(operation, gjennomforing.id, behandling.behandletAv)
     }
@@ -940,7 +932,6 @@ class GjennomforingEnkeltplassService(
     ): Validated<Enkeltplass> {
         return okonomi.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
             queries.totrinnskontroll.upsert(godkjent)
-            outbox.publish(godkjent)
             publishPrisinformasjonGodkjent(godkjent, gjennomforing.prismodell)
             logEndring("Enkeltplass ble godkjent", gjennomforing.id, agent)
         }
@@ -972,7 +963,6 @@ class GjennomforingEnkeltplassService(
     ): Validated<Enkeltplass> {
         return okonomi.settPaVent(agent, begrunnelse).mapLeft { it.toFieldErrors() }.map { paVent ->
             queries.totrinnskontroll.upsert(paVent)
-            outbox.publish(paVent)
             publishPrisinformasjonSattPaVent(paVent, gjennomforing.prismodell)
             logEndring("Godkjenning ble satt på vent", gjennomforing.id, agent)
         }
@@ -985,7 +975,6 @@ class GjennomforingEnkeltplassService(
         return prisendring.totrinnskontroll.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
             val gjennomforingId = godkjent.entityId
             queries.totrinnskontroll.upsert(godkjent)
-            outbox.publish(godkjent)
 
             val gammelPrismodellId = queries.gjennomforing.getPrismodell(gjennomforingId)?.id
             commands.gjennomforing.setPrismodellId(gjennomforingId, prisendring.prismodell.id)
@@ -1009,7 +998,6 @@ class GjennomforingEnkeltplassService(
             .mapLeft { it.toFieldErrors() }
             .map { paVent ->
                 queries.totrinnskontroll.upsert(paVent)
-                outbox.publish(paVent)
                 publishPrisinformasjonSattPaVent(paVent, prisendring.prismodell)
                 logEndring("Prisendring ble satt på vent", paVent.entityId, agent)
             }
