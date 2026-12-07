@@ -138,6 +138,7 @@ export const aftUtbetalt: UtbetalingMock = {
       tilsagn: {
         id: "ad77762c-eebb-4623-be6d-0c64da79f2dd",
         bestillingsnummer: "A-2025/11073-1",
+        kostnadssted: { navn: "Nav Sagene", enhetsnummer: "0314" },
       },
       status: UtbetalingLinjeStatus.UTBETALT,
       statusSistOppdatert: "2025-05-15T11:03:22.772767",
@@ -416,6 +417,7 @@ export const avklaringOverfortTilUtbetaling: UtbetalingMock = {
       tilsagn: {
         id: "ad77762c-eebb-4623-be6d-0c64da79f2dd",
         bestillingsnummer: "A-2025/11073-1",
+        kostnadssted: { navn: "Nav Ullern", enhetsnummer: "0335" },
       },
       status: UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING,
       statusSistOppdatert: null,

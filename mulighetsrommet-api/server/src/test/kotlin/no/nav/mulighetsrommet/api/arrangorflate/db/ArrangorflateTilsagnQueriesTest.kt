@@ -9,6 +9,7 @@ import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateFilterDirection
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnFilter
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures
 import no.nav.mulighetsrommet.api.fixtures.setTilsagnStatus
@@ -43,13 +44,13 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
         lopenummer = 2,
         type = TilsagnType.EKSTRATILSAGN,
         bestillingStatus = BestillingStatusType.AKTIV,
-    )
+    ).copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer)
     val investeringtilsagnAft = TilsagnFixtures.createTilsagn(
         aft1.id,
         lopenummer = 3,
         type = TilsagnType.INVESTERING,
         bestillingStatus = BestillingStatusType.AKTIV,
-    )
+    ).copy(kostnadssted = NavEnhetFixtures.Oslo.enhetsnummer)
     val tilsagnIkkeGodkjent = TilsagnFixtures.createTilsagn(
         aft1.id,
         lopenummer = 6,
@@ -61,7 +62,7 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
         lopenummer = 4,
         type = TilsagnType.TILSAGN,
         bestillingStatus = BestillingStatusType.AKTIV,
-    )
+    ).copy(kostnadssted = NavEnhetFixtures.TiltakOslo.enhetsnummer)
     val tilsagnAnnenArrangor = TilsagnFixtures.createTilsagn(
         aftHosAnnenArrangor.id,
         lopenummer = 5,
@@ -70,6 +71,12 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
     )
 
     val domain = MulighetsrommetTestDomain(
+        navEnheter = listOf(
+            NavEnhetFixtures.Innlandet,
+            NavEnhetFixtures.Gjovik,
+            NavEnhetFixtures.Oslo,
+            NavEnhetFixtures.TiltakOslo,
+        ),
         avtaler = listOf(AvtaleFixtures.AFT, AvtaleFixtures.VTA),
         gjennomforinger = listOf(aft1, vta1, aftHosAnnenArrangor),
         tilsagn = listOf(
@@ -125,6 +132,39 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
         }
     }
 
+    test("sortering på kostnadssted er stigende som standard") {
+        database.run {
+            val result = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                orderBy = ArrangorflateTilsagnFilter.OrderBy.KOSTNADSSTED,
+            )
+
+            result.items.map { it.id } shouldContainExactly listOf(
+                ekstratilsagnAft.id,
+                tilsagnAft.id,
+                investeringtilsagnAft.id,
+                tilsagnVta.id,
+            )
+        }
+    }
+
+    test("sortering på kostnadssted er synkende når direction er DESC") {
+        database.run {
+            val result = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                orderBy = ArrangorflateTilsagnFilter.OrderBy.KOSTNADSSTED,
+                direction = ArrangorflateFilterDirection.DESC,
+            )
+
+            result.items.map { it.id } shouldContainExactly listOf(
+                tilsagnVta.id,
+                investeringtilsagnAft.id,
+                tilsagnAft.id,
+                ekstratilsagnAft.id,
+            )
+        }
+    }
+
     test("henter kun tilsagn for arrangører man har tilgang til") {
         database.run {
             val result = queries.arrangorflate.tilsagn.getFiltered(
@@ -167,6 +207,87 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
                 ekstratilsagnAft.id,
                 investeringtilsagnAft.id,
             )
+        }
+    }
+
+    test("søk finner kostnadssted på navn og enhetsnummer") {
+        database.run {
+            val searchCases = listOf(
+                "gJØv" to listOf(ekstratilsagnAft.id),
+                "Nav Oslo" to listOf(investeringtilsagnAft.id),
+                "0387" to listOf(tilsagnVta.id),
+                "038" to listOf(tilsagnVta.id),
+                "03" to listOf(investeringtilsagnAft.id, tilsagnVta.id),
+            )
+
+            searchCases.forEach { (search, expectedIds) ->
+                val result = queries.arrangorflate.tilsagn.getFiltered(
+                    arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                    search = search,
+                )
+
+                result.items.map { it.id } shouldContainExactlyInAnyOrder expectedIds
+            }
+        }
+    }
+
+    test("søk etter kostnadssted begrenses av arrangør og relevant status") {
+        database.run {
+            val result = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                search = "Innlandet",
+            )
+
+            result.items.map { it.id } shouldContainExactlyInAnyOrder listOf(tilsagnAft.id)
+        }
+    }
+
+    test("blankt og manglende søk gir samme tilsagn") {
+        database.run {
+            val expectedIds = listOf(
+                tilsagnAft.id,
+                ekstratilsagnAft.id,
+                investeringtilsagnAft.id,
+                tilsagnVta.id,
+            )
+            val blankResult = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                search = "  \t ",
+            )
+            val nullResult = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                search = null,
+            )
+
+            blankResult.items.map { it.id } shouldContainExactlyInAnyOrder expectedIds
+            nullResult.items.map { it.id } shouldContainExactlyInAnyOrder expectedIds
+        }
+    }
+
+    test("søk med SQL-wildcardtegn behandler tegnene bokstavelig") {
+        database.run {
+            listOf("%", "_", "\\").forEach { search ->
+                val result = queries.arrangorflate.tilsagn.getFiltered(
+                    arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                    search = search,
+                )
+
+                result.items.map { it.id }.shouldBeEmpty()
+            }
+        }
+    }
+
+    test("søk beholder kostnadsstedsortering og totalCount ved paginering") {
+        database.run {
+            val result = queries.arrangorflate.tilsagn.getFiltered(
+                arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
+                search = "Oslo",
+                pagination = Pagination.of(page = 1, size = 1),
+                orderBy = ArrangorflateTilsagnFilter.OrderBy.KOSTNADSSTED,
+            )
+
+            result.items.map { it.id } shouldContainExactly listOf(investeringtilsagnAft.id)
+            result.totalCount shouldBe 2
         }
     }
 

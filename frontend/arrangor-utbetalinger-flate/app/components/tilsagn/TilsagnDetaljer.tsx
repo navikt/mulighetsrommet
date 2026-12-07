@@ -37,6 +37,10 @@ export function TilsagnDetaljer({ tilsagn, headingLevel, minimal = false }: Prop
             />
           </>
         )}
+        <MetadataHGrid
+          label="Kostnadssted"
+          value={`${tilsagn.kostnadssted.navn} (${tilsagn.kostnadssted.enhetsnummer})`}
+        />
 
         {tilsagn.beregning.entries.map((entry) => (
           <MetadataHGrid

@@ -121,7 +121,7 @@ function UtbetalingDetaljerContent({ id }: { id: string }) {
           borderColor="neutral-subtle"
           borderWidth="1"
         >
-          <UtbetalingStatusList detaljer={utbetaling.detaljer} />
+          <UtbetalingStatusList detaljer={utbetaling.detaljer} linjer={utbetaling.linjer} />
         </Box>
         {(utbetaling.avbrytelse.type === "KAN_AVBRYTES" ||
           utbetaling.avbrytelse.type === "KAN_IKKE_AVBRYTES") && (

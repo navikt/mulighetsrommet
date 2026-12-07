@@ -4,6 +4,7 @@ import arrow.core.Either
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.QueryContext
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinje
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateNavEnhetDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnSummary
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
@@ -118,6 +119,10 @@ class ArrangorflateService(
                     ArrangorflateTilsagnSummary(
                         id = it.id,
                         bestillingsnummer = it.bestilling.bestillingsnummer,
+                        kostnadssted = ArrangorflateNavEnhetDto(
+                            navn = it.kostnadssted.navn,
+                            enhetsnummer = it.kostnadssted.enhetsnummer,
+                        ),
                     )
                 }
 

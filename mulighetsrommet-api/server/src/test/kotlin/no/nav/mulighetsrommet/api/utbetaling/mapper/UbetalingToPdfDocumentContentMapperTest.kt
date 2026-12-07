@@ -6,6 +6,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinje
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateNavEnhetDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnSummary
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
@@ -15,6 +16,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
+import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
 import no.nav.mulighetsrommet.api.pdfgen.PdfDocumentContent
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
@@ -371,6 +373,10 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             tilsagn = ArrangorflateTilsagnSummary(
                 id = UUID.randomUUID(),
                 bestillingsnummer = "A-1-1",
+                kostnadssted = ArrangorflateNavEnhetDto(
+                    navn = NavEnhetFixtures.Sagene.navn,
+                    enhetsnummer = NavEnhetFixtures.Sagene.enhetsnummer,
+                ),
             ),
             status = UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING,
             pris = 99.NOK,
@@ -381,6 +387,10 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             tilsagn = ArrangorflateTilsagnSummary(
                 id = UUID.randomUUID(),
                 bestillingsnummer = "A-1-2",
+                kostnadssted = ArrangorflateNavEnhetDto(
+                    navn = NavEnhetFixtures.Sagene.navn,
+                    enhetsnummer = NavEnhetFixtures.Sagene.enhetsnummer,
+                ),
             ),
             status = UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING,
             pris = 1.NOK,

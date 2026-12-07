@@ -1495,6 +1495,7 @@ components:
       - START_DATO
       - SLUTT_DATO
       - TILSAGN
+      - KOSTNADSSTED
       - STATUS
     ArrangorflateTilsagnRadDto:
       type: object
@@ -1504,6 +1505,8 @@ components:
           format: uuid
         organisasjonsnummer:
           type: string
+        kostnadssted:
+          $ref: "#/components/schemas/ArrangorflateNavEnhetDto"
         tiltakTypeNavn:
           type: string
         tiltakNavn:
@@ -1522,6 +1525,7 @@ components:
       - arrangorNavn
       - bestillingsnummer
       - id
+      - kostnadssted
       - organisasjonsnummer
       - periode
       - status
@@ -1773,9 +1777,12 @@ components:
           format: uuid
         bestillingsnummer:
           type: string
+        kostnadssted:
+          $ref: "#/components/schemas/ArrangorflateNavEnhetDto"
       required:
       - bestillingsnummer
       - id
+      - kostnadssted
     UtbetalingLinjeStatus:
       type: string
       enum:

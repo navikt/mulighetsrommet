@@ -18,6 +18,7 @@ data class ArrangorflateTilsagnFilter(
         START_DATO,
         SLUTT_DATO,
         TILSAGN,
+        KOSTNADSSTED,
         STATUS,
     }
 }

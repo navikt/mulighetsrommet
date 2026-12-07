@@ -2,6 +2,7 @@ package no.nav.mulighetsrommet.api.arrangorflate.model
 
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
@@ -13,6 +14,7 @@ data class ArrangorflateTilsagnKompakt(
     val periode: Periode,
     val gjennomforing: Gjennomforing,
     val arrangor: Arrangor,
+    val kostnadssted: NavEnhet,
     val tiltakstype: Tiltakstype,
     val type: TilsagnType,
     val status: TilsagnStatus,
@@ -21,6 +23,11 @@ data class ArrangorflateTilsagnKompakt(
     data class Arrangor(
         val organisasjonsnummer: Organisasjonsnummer,
         val navn: String,
+    )
+
+    data class NavEnhet(
+        val navn: String,
+        val enhetsnummer: NavEnhetNummer,
     )
 
     data class Gjennomforing(

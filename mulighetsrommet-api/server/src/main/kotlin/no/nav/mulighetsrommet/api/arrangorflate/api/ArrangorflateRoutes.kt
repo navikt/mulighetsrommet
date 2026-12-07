@@ -24,6 +24,7 @@ import no.nav.mulighetsrommet.altinn.model.AltinnRessurs
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateFilterDirection
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateFilterType
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateNavEnhetDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnFilter
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
@@ -574,6 +575,7 @@ data class ArrangorflateTilsagnRadDto(
     @Serializable(with = UUIDSerializer::class)
     val id: UUID,
     val organisasjonsnummer: Organisasjonsnummer,
+    val kostnadssted: ArrangorflateNavEnhetDto,
     val tiltakTypeNavn: String,
     val tiltakNavn: String,
     val arrangorNavn: String,
@@ -586,6 +588,10 @@ data class ArrangorflateTilsagnRadDto(
 private fun ArrangorflateTilsagnKompakt.toRadDto(): ArrangorflateTilsagnRadDto = ArrangorflateTilsagnRadDto(
     id = id,
     organisasjonsnummer = arrangor.organisasjonsnummer,
+    kostnadssted = ArrangorflateNavEnhetDto(
+        navn = kostnadssted.navn,
+        enhetsnummer = kostnadssted.enhetsnummer,
+    ),
     tiltakTypeNavn = tiltakstype.navn,
     tiltakNavn = "${gjennomforing.navn} (${gjennomforing.lopenummer})",
     arrangorNavn = "${arrangor.navn} (${arrangor.organisasjonsnummer.value})",

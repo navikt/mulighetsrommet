@@ -159,6 +159,7 @@ function TilsagnTabellContent() {
     startDato: ArrangorflateTilsagnFilterOrderBy.START_DATO,
     sluttDato: ArrangorflateTilsagnFilterOrderBy.SLUTT_DATO,
     tilsagnNavn: ArrangorflateTilsagnFilterOrderBy.TILSAGN,
+    kostnadssted: ArrangorflateTilsagnFilterOrderBy.KOSTNADSSTED,
     status: ArrangorflateTilsagnFilterOrderBy.STATUS,
   };
 
@@ -167,7 +168,7 @@ function TilsagnTabellContent() {
       <Box paddingBlock="space-16" width="30rem">
         <Search
           label="Søk i tilsagn"
-          description="Tiltaksnavn, arrangør, periode, tilsagn"
+          description="Tiltaksnavn, arrangør, periode, tilsagn, kostnadssted"
           hideLabel={false}
           variant="simple"
           width="30rem"

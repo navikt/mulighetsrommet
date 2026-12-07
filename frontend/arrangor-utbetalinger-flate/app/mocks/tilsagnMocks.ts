@@ -368,6 +368,7 @@ function tilsagnRadDto(tilsagn: ArrangorflateTilsagnDto): ArrangorflateTilsagnRa
     tiltakTypeNavn: tilsagn.tiltakstype.navn,
     tiltakNavn: tilsagn.gjennomforing.navn,
     arrangorNavn: arrangorNavn,
+    kostnadssted: tilsagn.kostnadssted,
     periode: tilsagn.periode,
     tilsagnType: tekster.bokmal.tilsagn.tilsagntype(tilsagn.type),
     bestillingsnummer: tilsagn.bestillingsnummer,

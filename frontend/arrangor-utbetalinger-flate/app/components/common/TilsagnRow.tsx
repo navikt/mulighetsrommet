@@ -12,6 +12,7 @@ export const tilsagnKolonner: Array<Kolonne> = [
   { key: "startDato", label: "Periode start", sortable: true },
   { key: "sluttDato", label: "Periode slutt", sortable: true },
   { key: "tilsagnNavn", label: "Tilsagn", sortable: true },
+  { key: "kostnadssted", label: "Kostnadssted", sortable: true },
   { key: "status", label: "Status", sortable: true },
 ];
 
@@ -31,6 +32,7 @@ export function TilsagnRow({ row }: { row: ArrangorflateTilsagnRadDto }) {
         <BodyShort>{row.tilsagnType}</BodyShort>
         <BodyShort>{row.bestillingsnummer}</BodyShort>
       </Table.DataCell>
+      <Table.DataCell>{row.kostnadssted.navn}</Table.DataCell>
       <Table.DataCell>
         <TilsagnStatusTag status={row.status} />
       </Table.DataCell>
