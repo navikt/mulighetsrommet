@@ -12,7 +12,7 @@ import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinj
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnSummary
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
-import no.nav.mulighetsrommet.api.arrangorflate.service.mapUtbetalingsdetaljer
+import no.nav.mulighetsrommet.api.arrangorflate.service.UtbetalingsdetaljerMapper
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
@@ -397,7 +397,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
     fun utbetalingsdetaljer(
         utbetaling: Utbetaling,
         kommentarAvvik: String? = null,
-        includeKommentarAvvik: Boolean = false,
+        mapper: (ArrangorflateUtbetaling, List<ArrangforflateUtbetalingLinje>) -> UtbetalingsdetaljerDto = UtbetalingsdetaljerMapper::utenPersonopplysninger,
     ): UtbetalingsdetaljerDto {
         val arrangorflateUtbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
             status = utbetaling.status,
@@ -423,7 +423,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             utbetalesTidligstTidspunkt = utbetaling.utbetalesTidligstTidspunkt,
             kommentarAvvik = kommentarAvvik,
         )
-        return mapUtbetalingsdetaljer(arrangorflateUtbetaling, linjer, includeKommentarAvvik)
+        return mapper(arrangorflateUtbetaling, linjer)
     }
 
     context("avvikskommentar i utbetalingsdetaljer") {
@@ -439,7 +439,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                 utbetalingsdetaljer(
                     utbetalingFastSats.copy(status = status),
                     kommentarAvvik,
-                    includeKommentarAvvik = true,
+                    mapper = UtbetalingsdetaljerMapper::medPersonopplysninger,
                 ).status.entries shouldContain forventet
             }
         }
@@ -464,7 +464,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         begrunnelse = "Utbetalingen er avbrutt",
                     ).takeIf { status == UtbetalingStatusType.AVBRUTT },
                 )
-                mapUtbetalingsdetaljer(utbetaling, emptyList(), includeKommentarAvvik = true).status.entries shouldNotContain forventet
+                UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList()).status.entries shouldNotContain forventet
             }
         }
 
@@ -480,7 +480,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         kommentarAvvik = kommentarAvvik,
                     )
 
-                    val detaljer = mapUtbetalingsdetaljer(utbetaling, emptyList(), includeKommentarAvvik = true)
+                    val detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList())
 
                     detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
                 }
@@ -496,7 +496,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                 val detaljer = utbetalingsdetaljer(
                     utbetalingFastSats.copy(status = status),
                     kommentarAvvik = "Kommentar som ikke skal med i pdf",
-                    includeKommentarAvvik = false,
+                    mapper = UtbetalingsdetaljerMapper::utenPersonopplysninger,
                 )
 
                 detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
@@ -509,7 +509,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                 utbetalingsdetaljer(
                     utbetalingFastSats.copy(status = UtbetalingStatusType.FERDIG_BEHANDLET),
                     kommentarAvvik,
-                    includeKommentarAvvik = false,
+                    mapper = UtbetalingsdetaljerMapper::utenPersonopplysninger,
                 ),
             )
 

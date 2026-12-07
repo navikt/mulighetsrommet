@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 import kotliquery.TransactionalSession
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
-import no.nav.mulighetsrommet.api.arrangorflate.service.mapUtbetalingsdetaljer
+import no.nav.mulighetsrommet.api.arrangorflate.service.UtbetalingsdetaljerMapper
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkClient
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkResponse
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.Journalpost
@@ -65,7 +65,7 @@ class JournalforUtbetaling(
         val gjennomforing = queries.gjennomforing.getGjennomforingAvtaleOrError(utbetaling.gjennomforing.id)
         val fagsakId = gjennomforing.lopenummer.value
         val arrangorflateUtbetaling = queries.arrangorflate.utbetaling.getOrError(id)
-        val detaljer = mapUtbetalingsdetaljer(arrangorflateUtbetaling, emptyList(), includeKommentarAvvik = false)
+        val detaljer = UtbetalingsdetaljerMapper.utenPersonopplysninger(arrangorflateUtbetaling, emptyList())
 
         generatePdf(utbetaling, detaljer)
             .flatMap { pdf ->
