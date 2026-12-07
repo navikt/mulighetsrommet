@@ -401,6 +401,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Sagene"
             }
           ]
         },
@@ -429,6 +434,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Gjøvik"
             }
           ]
         }
@@ -1026,6 +1036,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Sagene"
             }
           ]
         },
@@ -1054,6 +1069,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Gjøvik"
             }
           ]
         }
@@ -1231,6 +1251,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Sagene"
             }
           ]
         },
@@ -1259,6 +1284,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Gjøvik"
             }
           ]
         }
@@ -1436,6 +1466,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Sagene"
             }
           ]
         },
@@ -1464,6 +1499,11 @@
               "label": "Status endret",
               "value": "2025-01-03",
               "format": "DATE"
+            },
+            {
+              "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
+              "label": "Kostnadssted",
+              "value": "Nav Gjøvik"
             }
           ]
         }

@@ -133,4 +133,5 @@ data class ArrangorflateTilsagnSummary(
     @Serializable(with = UUIDSerializer::class)
     val id: UUID,
     val bestillingsnummer: String,
+    val kostnadssted: ArrangorflateNavEnhetDto,
 )
