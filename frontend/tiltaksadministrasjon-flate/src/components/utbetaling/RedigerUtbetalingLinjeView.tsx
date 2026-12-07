@@ -14,6 +14,7 @@ import {
   HGrid,
   HStack,
   InfoCard,
+  InlineMessage,
   Spacer,
   Textarea,
   TextField,
@@ -124,6 +125,11 @@ export function RedigerUtbetalingLinjeView({
   );
 
   const kanSaksbehandle = handlinger.includes(UtbetalingHandling.SEND_TIL_GODKJENNING);
+  const visHentAlleTilsagnHint =
+    handlinger.includes(UtbetalingHandling.HENT_GODKJENTE_TILSAGN) &&
+    aktiveLinjer.length > 0 &&
+    aktiveLinjer.every((linje) => linje.valgtAvArrangor) &&
+    utbetalingLinjer.some((linje) => !linje.valgtAvArrangor);
 
   return (
     <FormProvider {...form}>
@@ -147,16 +153,22 @@ export function RedigerUtbetalingLinjeView({
             </Heading>
             <Spacer />
           </HStack>
+          {visHentAlleTilsagnHint && (
+            <InlineMessage status="info" size="small">
+              {utbetalingTekster.linje.alert.kunArrangorvalgteTilsagn}
+            </InlineMessage>
+          )}
 
           <UtbetalingLinjeTable
             utbetaling={utbetaling}
             linjer={aktiveLinjer}
             utbetalesTotal={utbetalesTotalt.belop}
-            renderRow={(linje: UtbetalingLinjeDto, index: number) => (
+            renderRow={(linje: UtbetalingLinjeDto, index: number, visValgtAv: boolean) => (
               <UtbetalingLinjeRow
                 key={`${linje.id}-${linje.status?.type}`}
                 gjennomforingId={utbetaling.gjennomforingId}
                 linje={linje}
+                visValgtAv={visValgtAv}
                 belopInput={
                   <TextField
                     size="small"
