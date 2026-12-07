@@ -27,15 +27,14 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Innlan
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Oslo
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Sel
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.TiltakOslo
+import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
-import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.model.Avtaletype
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.SakarkivNummer
-import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.Validated
 import java.time.LocalDate
@@ -69,11 +68,9 @@ class GjennomforingValidatorTest : FunSpec({
         opplaring = null,
         prisinfo = Avtale.Prisinfo.Egendefinert(
             listOf(
-                Prismodell.AnnenAvtaltPris(
-                    id = UUID.randomUUID(),
-                    valuta = Valuta.NOK,
-                    prisbetingelser = null,
-                ),
+                PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker,
+                PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
+                PrismodellFixtures.AvtaltPrisPerManedsverk,
             ),
         ),
         opsjoner = Avtale.Opsjoner(
@@ -404,7 +401,75 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.LOPENDE,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 0,
+            harDeltakereEllerTilsagn = false,
+            prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
+
+        val annenPrismodell = PrismodellFixtures.AvtaltPrisPerManedsverk
+        val prismodellTilsagnPerDeltaker = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker
+        val annenPrismodellTilsagnPerDeltaker = prismodellTilsagnPerDeltaker.copy(id = UUID.randomUUID())
+
+        test("skal ikke kunne bytte fra prismodell tilsagn per deltaker til en annen prismodell") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakereEllerTilsagn = true)),
+            ).shouldBeLeft().shouldContain(
+                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+            )
+        }
+
+        test("skal ikke kunne bytte fra en annen prismodell til prismodell tilsagn per deltaker") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
+                ctx.copy(previous = gjennomforing.copy(harDeltakereEllerTilsagn = true)),
+            ).shouldBeLeft().shouldContain(
+                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+            )
+        }
+
+        test("skal godta å beholde prismodell tilsagn per deltaker") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakereEllerTilsagn = true)),
+            ).shouldBeRight()
+        }
+
+        test("skal godta å bytte til en annen prismodell tilsagn per deltaker") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodellTilsagnPerDeltaker.id)),
+                ctx.copy(
+                    previous = gjennomforing.copy(
+                        prismodell = prismodellTilsagnPerDeltaker,
+                        harDeltakereEllerTilsagn = true,
+                    ),
+                    avtale = ctx.avtale.copy(
+                        prisinfo = Avtale.Prisinfo.Egendefinert(
+                            ctx.avtale.prisinfo.toList() + annenPrismodellTilsagnPerDeltaker,
+                        ),
+                    ),
+                ),
+            ).shouldBeRight()
+        }
+
+        test("skal godta bytte mellom to prismodeller som ikke er tilsagn per deltaker") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
+                ctx.copy(previous = gjennomforing),
+            ).shouldBeRight()
+        }
+
+        test("skal godta endring til eller fra prismodell A når gjennomføringen ikke har deltakere eller tilsagn") {
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
+                ctx.copy(previous = gjennomforing),
+            ).shouldBeRight()
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
+                ctx.copy(
+                    previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker),
+                ),
+            ).shouldBeRight()
+        }
 
         test("Skal godta endringer for startdato selv om gjennomføringen er aktiv, men startdato skal ikke kunne settes til før avtaledatoen") {
             validateUpdate(
@@ -499,6 +564,8 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.FELLES,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 4,
+            harDeltakereEllerTilsagn = true,
+            prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
         test("skal ikke kunne endre oppstartstype") {

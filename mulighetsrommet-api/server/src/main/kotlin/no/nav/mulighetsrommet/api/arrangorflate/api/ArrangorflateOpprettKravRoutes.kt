@@ -156,7 +156,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
                 prismodeller = listOf(
                     PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                     PrismodellType.ANNEN_AVTALT_PRIS,
-                    PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                    PrismodellType.TILSAGN_PER_DELTAKER,
                     PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
                 ),
                 filter = filter,
@@ -423,7 +423,7 @@ data class OpprettKravInnsendingSteg(
             PrismodellType.ANNEN_AVTALT_PRIS ->
                 GuidePanelType.AVTALT_PRIS
 
-            PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER ->
+            PrismodellType.TILSAGN_PER_DELTAKER ->
                 GuidePanelType.AVTALT_PRIS
 
             else -> null
@@ -442,7 +442,7 @@ fun getInnsendingsInformasjon(tiltak: ArrangorflateTiltak): List<LabeledDataElem
     )
     if (tiltak.prismodell.type in setOf(
             PrismodellType.ANNEN_AVTALT_PRIS,
-            PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+            PrismodellType.TILSAGN_PER_DELTAKER,
         )
     ) {
         return standardList +
@@ -505,7 +505,7 @@ sealed class DatoVelger {
                 }
 
                 PrismodellType.ANNEN_AVTALT_PRIS,
-                PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                 -> {
                     return DatoRange(
@@ -551,7 +551,7 @@ data class OpprettKravVedleggSteg(
             fun from(prismodellType: PrismodellType?): GuidePanelType? = when (prismodellType) {
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED -> INVESTERING_VTA_AFT
                 PrismodellType.ANNEN_AVTALT_PRIS -> AVTALT_PRIS
-                PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER -> AVTALT_PRIS
+                PrismodellType.TILSAGN_PER_DELTAKER -> AVTALT_PRIS
                 PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER -> TIMESPRIS
                 else -> null
             }
@@ -586,7 +586,7 @@ data class OpprettKravDeltakere(
                 -> GuidePanelType.TIMESPRIS
 
                 PrismodellType.ANNEN_AVTALT_PRIS,
-                PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                 PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED,
                 PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,

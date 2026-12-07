@@ -26,7 +26,7 @@ class PrismodellTest : FunSpec({
 
         Prismodell.from(
             id = id,
-            type = PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+            type = PrismodellType.TILSAGN_PER_DELTAKER,
             valuta = Valuta.NOK,
             prisbetingelser = "Betingelser",
             satser = null,

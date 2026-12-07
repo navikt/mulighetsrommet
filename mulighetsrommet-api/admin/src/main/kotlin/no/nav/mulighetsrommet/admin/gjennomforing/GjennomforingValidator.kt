@@ -16,6 +16,8 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.opplaring.UtdanningslopDetaljer
+import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.model.Avtaletype
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
@@ -48,6 +50,8 @@ object GjennomforingValidator {
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
             val antallDeltakere: Int,
+            val harDeltakereEllerTilsagn: Boolean,
+            val prismodell: Prismodell,
         )
 
         data class Kategorisering(
@@ -151,6 +155,20 @@ object GjennomforingValidator {
             FieldError.of(
                 "Du kan ikke endre arrangør når gjennomføringen er aktiv",
                 GjennomforingDetaljerRequest::arrangorId,
+            )
+        }
+        val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
+        val brukerEllerVelgerPrismodellTilsagnPerDeltaker =
+            ctx.previous.prismodell.type == PrismodellType.TILSAGN_PER_DELTAKER ||
+                valgtPrismodell?.type == PrismodellType.TILSAGN_PER_DELTAKER
+        validate(
+            !ctx.previous.harDeltakereEllerTilsagn ||
+                !brukerEllerVelgerPrismodellTilsagnPerDeltaker ||
+                ctx.previous.prismodell.type == valgtPrismodell?.type,
+        ) {
+            FieldError.of(
+                "Prismodell kan ikke endres til eller fra prismodell '${PrismodellType.TILSAGN_PER_DELTAKER.navn}'",
+                GjennomforingDetaljerRequest::prismodellId,
             )
         }
         validate(request.startDato != null && !request.startDato.isBefore(ctx.avtale.startDato)) {

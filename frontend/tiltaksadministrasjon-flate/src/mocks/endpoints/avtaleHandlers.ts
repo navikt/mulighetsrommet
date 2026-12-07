@@ -61,7 +61,7 @@ export const avtaleHandlers = [
         },
         { type: PrismodellType.ANNEN_AVTALT_PRIS, navn: "Annen avtalt pris", beskrivelse: [] },
         {
-          type: PrismodellType.ANNEN_AVTALT_PRIS_TILSAGN_PER_DELTAKER,
+          type: PrismodellType.TILSAGN_PER_DELTAKER,
           navn: "Annen avtalt pris, tilsagn per deltaker",
           beskrivelse: [],
         },
