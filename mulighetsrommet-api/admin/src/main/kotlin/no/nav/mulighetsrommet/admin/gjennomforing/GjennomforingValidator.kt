@@ -158,12 +158,12 @@ object GjennomforingValidator {
             )
         }
         val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
-        val brukerEllerVelgerPrismodellA =
+        val brukerEllerVelgerPrismodellTilsagnPerDeltaker =
             ctx.previous.prismodell.type == PrismodellType.TILSAGN_PER_DELTAKER ||
                 valgtPrismodell?.type == PrismodellType.TILSAGN_PER_DELTAKER
         validate(
             !ctx.previous.harDeltakereEllerTilsagn ||
-                !brukerEllerVelgerPrismodellA ||
+                !brukerEllerVelgerPrismodellTilsagnPerDeltaker ||
                 ctx.previous.prismodell.type == valgtPrismodell?.type,
         ) {
             FieldError.of(
