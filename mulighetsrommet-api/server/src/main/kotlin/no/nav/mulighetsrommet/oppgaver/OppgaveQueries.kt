@@ -565,7 +565,7 @@ class OppgaveQueries(private val session: Session) {
                     and (:nav_enheter::text[] is null or gjennomforing.ansvarlig_enhet = any(:nav_enheter))
             ),
             aktiv_deltaker as not materialized (
-                select deltaker.id, deltaker.gjennomforing_id, deltaker.created_at, deltaker.start_dato, deltaker.slutt_dato
+                select deltaker.id, deltaker.gjennomforing_id, deltaker.endret_tidspunkt, deltaker.start_dato, deltaker.slutt_dato
                 from deltaker
                 where deltaker.status_type in ('DELTAR', 'VENTER_PA_OPPSTART', 'FULLFORT')
                     and deltaker.start_dato is not null
@@ -573,7 +573,16 @@ class OppgaveQueries(private val session: Session) {
             )
             select
                 aktuell_gjennomforing.gjennomforing_id as id,
-                aktuell_gjennomforing.gjennomforing_created_at as created_at,
+                coalesce(
+                    (
+                        select max(totrinnskontroll.besluttet_tidspunkt)
+                        from totrinnskontroll
+                        where totrinnskontroll.entity_id = aktuell_gjennomforing.gjennomforing_id
+                            and totrinnskontroll.type in ('ENKELTPLASS_OKONOMI', 'ENKELTPLASS_PRISENDRING')
+                            and totrinnskontroll.status = 'GODKJENT'
+                    ),
+                    aktuell_gjennomforing.gjennomforing_created_at
+                ) as created_at,
                 aktuell_gjennomforing.gjennomforing_start_dato as start_dato,
                 aktuell_gjennomforing.gjennomforing_slutt_dato as slutt_dato,
                 null::uuid as deltaker_id,
@@ -604,7 +613,7 @@ class OppgaveQueries(private val session: Session) {
 
             select
                 aktiv_deltaker.id,
-                aktiv_deltaker.created_at,
+                aktiv_deltaker.endret_tidspunkt at time zone 'Europe/Oslo' as created_at,
                 aktiv_deltaker.start_dato,
                 aktiv_deltaker.slutt_dato,
                 aktiv_deltaker.id as deltaker_id,

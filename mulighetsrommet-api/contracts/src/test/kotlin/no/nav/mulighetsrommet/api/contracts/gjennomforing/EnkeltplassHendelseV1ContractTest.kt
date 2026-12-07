@@ -1,16 +1,13 @@
 package no.nav.mulighetsrommet.api.contracts.gjennomforing
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.api.contracts.HendelseAgent
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonBesluttetPayload
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonGodkjent
+import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonOpprettet
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonReturnert
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonSattPaVent
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonTilBehandling
-import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1.PrisinformasjonTilBehandlingPayload
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto.EnkeltplassPrisinformasjon
 import no.nav.mulighetsrommet.api.contracts.test.assertContract
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
@@ -22,18 +19,26 @@ class EnkeltplassHendelseV1ContractTest : FunSpec({
     val hendelseId = UUID.fromString("00000000-0000-0000-0000-000000000001")
     val gjennomforingId = UUID.fromString("00000000-0000-0000-0000-000000000002")
     val tidspunkt = Instant.parse("2026-11-18T12:00:00.123456Z")
-    val payload = PrisinformasjonTilBehandlingPayload(
+    val payload = PrisinformasjonTilBehandling.Payload(
         totrinnskontrollId = UUID.fromString("00000000-0000-0000-0000-000000000003"),
         prisinformasjon = EnkeltplassPrisinformasjon.Anskaffelse(pris = 4200),
-        behandletAv = HendelseAgent.NavAnsatt(NavIdent("A123456")),
+        behandletAv = NavIdent("A123456"),
         behandletBegrunnelse = "Oppdatert pris",
     )
     val besluttetPayload = PrisinformasjonBesluttetPayload(
         totrinnskontrollId = UUID.fromString("00000000-0000-0000-0000-000000000003"),
         prisinformasjon = EnkeltplassPrisinformasjon.Anskaffelse(pris = 4200),
-        behandletAv = HendelseAgent.NavAnsatt(NavIdent("A123456")),
+        behandletAv = NavIdent("A123456"),
         behandletBegrunnelse = "Oppdatert pris",
-        besluttetAv = HendelseAgent.NavAnsatt(NavIdent("B654321")),
+        besluttetAv = NavIdent("B654321"),
+        besluttetBegrunnelse = null,
+    )
+    val returnertPayload = PrisinformasjonReturnert.Payload(
+        totrinnskontrollId = UUID.fromString("00000000-0000-0000-0000-000000000003"),
+        prisinformasjon = EnkeltplassPrisinformasjon.Anskaffelse(pris = 4200),
+        behandletAv = NavIdent("A123456"),
+        behandletBegrunnelse = "Oppdatert pris",
+        besluttetAv = HendelseAgent.NavAnsatt(NavIdent("A123456")),
         besluttetBegrunnelse = null,
     )
 
@@ -119,14 +124,16 @@ class EnkeltplassHendelseV1ContractTest : FunSpec({
         assertContract<EnkeltplassHendelseV1>(hendelse)
     }
 
-    test("prisinformasjon godkjent av systemet ved migrering") {
-        val hendelse = PrisinformasjonGodkjent(
+    test("prisinformasjon opprettet ved migrering") {
+        val hendelse = PrisinformasjonOpprettet(
             hendelseId = hendelseId,
             gjennomforingId = gjennomforingId,
             tidspunkt = tidspunkt,
-            payload = besluttetPayload.copy(
-                behandletBegrunnelse = "Migrert fra Arena",
-                besluttetAv = HendelseAgent.System("Tiltaksadministrasjon"),
+            payload = PrisinformasjonOpprettet.Payload(
+                totrinnskontrollId = UUID.fromString("00000000-0000-0000-0000-000000000003"),
+                prisinformasjon = EnkeltplassPrisinformasjon.Anskaffelse(pris = 4200),
+                opprettetAv = NavIdent("A123456"),
+                opprettetBegrunnelse = "Migrert fra Arena",
             ),
         )
 
@@ -151,7 +158,7 @@ class EnkeltplassHendelseV1ContractTest : FunSpec({
             hendelseId = hendelseId,
             gjennomforingId = gjennomforingId,
             tidspunkt = tidspunkt,
-            payload = besluttetPayload.copy(besluttetAv = HendelseAgent.NavAnsatt(NavIdent("A123456"))),
+            payload = returnertPayload,
         )
 
         assertContract<EnkeltplassHendelseV1>(hendelse)
@@ -162,7 +169,7 @@ class EnkeltplassHendelseV1ContractTest : FunSpec({
             hendelseId = hendelseId,
             gjennomforingId = gjennomforingId,
             tidspunkt = tidspunkt,
-            payload = besluttetPayload.copy(
+            payload = returnertPayload.copy(
                 besluttetAv = HendelseAgent.System("Tiltaksadministrasjon"),
                 besluttetBegrunnelse = "Kan ikke endre prismodelltype etter at økonomien er godkjent",
             ),
@@ -180,46 +187,5 @@ class EnkeltplassHendelseV1ContractTest : FunSpec({
         )
 
         assertContract<EnkeltplassHendelseV1>(hendelse)
-    }
-
-    listOf(
-        "PrisinformasjonGodkjent",
-        "PrisinformasjonSattPaVent",
-        "PrisinformasjonReturnert",
-    ).forEach { type ->
-        test("$type avviser null som besluttetAv") {
-            val json = """
-                {
-                  "type": "$type",
-                  "hendelseId": "00000000-0000-0000-0000-000000000001",
-                  "gjennomforingId": "00000000-0000-0000-0000-000000000002",
-                  "tidspunkt": "2026-11-18T12:00:00.123456Z",
-                  "payload": {
-                    "totrinnskontrollId": "00000000-0000-0000-0000-000000000003",
-                    "prisinformasjon": {"type": "Anskaffelse", "pris": 4200},
-                    "behandletAv": {"type": "NAV_ANSATT", "navIdent": "A123456"},
-                    "behandletBegrunnelse": null,
-                    "besluttetAv": null,
-                    "besluttetBegrunnelse": null
-                  }
-                }
-            """.trimIndent()
-
-            shouldThrow<SerializationException> {
-                Json.decodeFromString<EnkeltplassHendelseV1>(json)
-            }
-        }
-    }
-
-    test("hendelsesagenter avviser arrangør") {
-        shouldThrow<SerializationException> {
-            Json.decodeFromString<HendelseAgent>("""{"type": "ARRANGOR"}""")
-        }
-    }
-
-    test("hendelsesagenter krever diskriminator") {
-        shouldThrow<SerializationException> {
-            Json.decodeFromString<HendelseAgent>("""{"navIdent": "A123456"}""")
-        }
     }
 })

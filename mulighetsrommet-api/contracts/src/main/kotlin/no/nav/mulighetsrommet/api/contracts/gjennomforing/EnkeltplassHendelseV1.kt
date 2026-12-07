@@ -7,16 +7,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import no.nav.mulighetsrommet.api.contracts.HendelseAgent
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto.EnkeltplassPrisinformasjon
+import no.nav.mulighetsrommet.model.NavIdent
 import no.nav.mulighetsrommet.serializers.InstantSerializer
 import no.nav.mulighetsrommet.serializers.UUIDSerializer
 import java.time.Instant
 import java.util.UUID
 
 @Serializable
-sealed class EnkeltplassHendelseV1 {
-    abstract val hendelseId: UUID
-    abstract val gjennomforingId: UUID
-    abstract val tidspunkt: Instant
+sealed interface EnkeltplassHendelseV1 {
+    val hendelseId: UUID
+    val gjennomforingId: UUID
+    val tidspunkt: Instant
 
     @Serializable
     @SerialName("PrisinformasjonTilBehandling")
@@ -24,8 +25,16 @@ sealed class EnkeltplassHendelseV1 {
         override val hendelseId: UUID,
         override val gjennomforingId: UUID,
         override val tidspunkt: Instant,
-        val payload: PrisinformasjonTilBehandlingPayload,
-    ) : EnkeltplassHendelseV1()
+        val payload: Payload,
+    ) : EnkeltplassHendelseV1 {
+        @Serializable
+        data class Payload(
+            val totrinnskontrollId: UUID,
+            val prisinformasjon: EnkeltplassPrisinformasjon,
+            val behandletAv: NavIdent,
+            val behandletBegrunnelse: String?,
+        )
+    }
 
     @Serializable
     @SerialName("PrisinformasjonGodkjent")
@@ -34,7 +43,7 @@ sealed class EnkeltplassHendelseV1 {
         override val gjennomforingId: UUID,
         override val tidspunkt: Instant,
         val payload: PrisinformasjonBesluttetPayload,
-    ) : EnkeltplassHendelseV1()
+    ) : EnkeltplassHendelseV1
 
     @Serializable
     @SerialName("PrisinformasjonSattPaVent")
@@ -43,7 +52,7 @@ sealed class EnkeltplassHendelseV1 {
         override val gjennomforingId: UUID,
         override val tidspunkt: Instant,
         val payload: PrisinformasjonBesluttetPayload,
-    ) : EnkeltplassHendelseV1()
+    ) : EnkeltplassHendelseV1
 
     @Serializable
     @SerialName("PrisinformasjonReturnert")
@@ -51,24 +60,43 @@ sealed class EnkeltplassHendelseV1 {
         override val hendelseId: UUID,
         override val gjennomforingId: UUID,
         override val tidspunkt: Instant,
-        val payload: PrisinformasjonBesluttetPayload,
-    ) : EnkeltplassHendelseV1()
+        val payload: Payload,
+    ) : EnkeltplassHendelseV1 {
+        @Serializable
+        data class Payload(
+            val totrinnskontrollId: UUID,
+            val prisinformasjon: EnkeltplassPrisinformasjon,
+            val behandletAv: NavIdent,
+            val behandletBegrunnelse: String?,
+            val besluttetAv: HendelseAgent,
+            val besluttetBegrunnelse: String?,
+        )
+    }
 
     @Serializable
-    data class PrisinformasjonTilBehandlingPayload(
-        val totrinnskontrollId: UUID,
-        val prisinformasjon: EnkeltplassPrisinformasjon,
-        val behandletAv: HendelseAgent,
-        val behandletBegrunnelse: String?,
-    )
+    @SerialName("PrisinformasjonOpprettet")
+    data class PrisinformasjonOpprettet(
+        override val hendelseId: UUID,
+        override val gjennomforingId: UUID,
+        override val tidspunkt: Instant,
+        val payload: Payload,
+    ) : EnkeltplassHendelseV1 {
+        @Serializable
+        data class Payload(
+            val totrinnskontrollId: UUID,
+            val prisinformasjon: EnkeltplassPrisinformasjon,
+            val opprettetAv: NavIdent,
+            val opprettetBegrunnelse: String?,
+        )
+    }
 
     @Serializable
     data class PrisinformasjonBesluttetPayload(
         val totrinnskontrollId: UUID,
         val prisinformasjon: EnkeltplassPrisinformasjon,
-        val behandletAv: HendelseAgent,
+        val behandletAv: NavIdent,
         val behandletBegrunnelse: String?,
-        val besluttetAv: HendelseAgent,
+        val besluttetAv: NavIdent,
         val besluttetBegrunnelse: String?,
     )
 }
