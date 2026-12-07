@@ -14,7 +14,7 @@
     "sanity"
   ],
   "dependencies": {
-    "@navikt/aksel-icons": "8.23.0",
+    "@navikt/aksel-icons": "8.23.2",
     "@portabletext/react": "8.0.1",
     "@sanity/client": "8.17.0",
     "@sanity/ui": "4.4.12",
