@@ -13,10 +13,9 @@ enum class PrismodellType(val navn: String, val beskrivelse: List<String>) {
     TILSAGN_PER_DELTAKER(
         "Tilsagn skal knyttes til deltaker",
         listOf(
-            "Det må knyttes en deltaker til alle tilsagn som opprettes.",
-            "Dette valget betyr også at disposisjoner vil synes som \"Enkeltplass\" i Planning, på samme linje som enkeltplasser uten rammeavtale.",
-            "Prismodellen skal brukes når ingen av de andre valgene passer, eksempelvis ved avtalt pris per deltaker eller fastpris.",
-            "Arrangør benytter digital innsending og kan laste opp vedlegge som en del av innsendingen. Nav gjør ingen forhåndsberegning av beløp.",
+            "Prismodellen benyttes når et opplæringstiltak skal gjennomføres som enkeltplasser. Alle tilsagn må kobles til en deltaker. Arrangøren benytter digital innsending og velger hvilket tilsagn de skal fakturere for.",
+            "Tiltaksplassen og kostnadene vil synes som “Enkeltplass” i Planning, på samme linje som enkeltplasser uten rammeavtale.",
+            "Prismodellen kan ikke endres etter at det er opprettet tilsagn eller har blitt søkt inn deltakere på gjennomføringen.",
         ),
     ),
     FAST_SATS_PER_BENYTTET_PLASS_PER_MANED(
