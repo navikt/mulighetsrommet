@@ -104,7 +104,7 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
         betalingsinformasjon = utbetaling.betalingsinformasjon,
         type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto(),
         linjer = linjer,
-        detaljer = mapUtbetalingsdetaljer(utbetaling, linjer, includeKommentarAvvik = true),
+        detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, linjer),
         advarsler = advarsler.map { advarsel ->
             DeltakerAdvarselDto.from(advarsel, personaliaById[advarsel.deltakerId]?.navn(), personaliaById[advarsel.deltakerId]?.norskIdent())
         },
