@@ -84,8 +84,14 @@ export const utbetalingTekster = {
   },
   linje: {
     header: "Utbetalingslinjer",
+    tilsagnHeader: {
+      tilgjengelige: "Tilgjengelige tilsagn",
+      arrangorvalgte: "Tilsagn valgt av arrangør",
+    },
     alert: {
       ingenTilsagn: "Det finnes ingen godkjente tilsagn for utbetalingsperioden",
+      kunArrangorvalgteTilsagn:
+        "Tabellen viser bare tilsagn som arrangøren har valgt. Velg «Hent godkjente tilsagn» under Handlinger for å se alle godkjente tilsagn for perioden.",
     },
     handlinger: {
       opprettTilsagn: (tilsagnsType: TilsagnType) => {

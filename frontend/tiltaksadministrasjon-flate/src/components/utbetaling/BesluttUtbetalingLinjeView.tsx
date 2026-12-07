@@ -80,12 +80,13 @@ export function BesluttUtbetalingLinjeView({ utbetaling }: Props) {
       <UtbetalingLinjeTable
         linjer={linjer.filter((l) => l.status !== null)}
         utbetaling={utbetaling}
-        renderRow={(linje) => {
+        renderRow={(linje, _index, visValgtAv) => {
           return (
             <UtbetalingLinjeRow
               key={`${linje.id}-${linje.status?.type}`}
               gjennomforingId={utbetaling.gjennomforingId}
               linje={linje}
+              visValgtAv={visValgtAv}
               checkboxInput={<GjorOppTilsagnCheckbox linje={linje} />}
               belopInput={
                 <TextField

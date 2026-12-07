@@ -7,7 +7,7 @@ import React from "react";
 export interface Props {
   utbetaling: UtbetalingDto;
   linjer: UtbetalingLinjeDto[];
-  renderRow: (linje: UtbetalingLinjeDto, index: number) => React.ReactNode;
+  renderRow: (linje: UtbetalingLinjeDto, index: number, visValgtAv: boolean) => React.ReactNode;
   utbetalesTotal?: number;
 }
 
@@ -19,20 +19,29 @@ export function UtbetalingLinjeTable({ linjer, utbetaling, renderRow, utbetalesT
     0,
   );
   const differanse = utbetaling.beregning.belop - utbetalesTotalBelop;
+  const visValgtAv = linjer.some((l) => l.valgtAvArrangor);
+  const kunArrangorvalgte = linjer.length > 0 && linjer.every((l) => l.valgtAvArrangor);
 
   return (
     <Box className="overflow-x-auto">
       <Table data-testid="linje-table">
         <Table.Header>
           <Table.Row>
-            <Table.HeaderCell colSpan={6} className="bg-ax-neutral-200">
-              Tilgjengelige tilsagn
+            <Table.HeaderCell colSpan={visValgtAv ? 7 : 6} className="bg-ax-neutral-200">
+              {kunArrangorvalgte
+                ? utbetalingTekster.linje.tilsagnHeader.arrangorvalgte
+                : utbetalingTekster.linje.tilsagnHeader.tilgjengelige}
             </Table.HeaderCell>
             <Table.HeaderCell colSpan={4}>Utbetalingdetaljer</Table.HeaderCell>
           </Table.Row>
           <Table.Row>
             <Table.HeaderCell className="bg-ax-neutral-200" />
             <Table.HeaderCell className="bg-ax-neutral-200">Tilsagnsnummer</Table.HeaderCell>
+            {visValgtAv && (
+              <Table.HeaderCell scope="col" className="bg-ax-neutral-200">
+                Valgt av
+              </Table.HeaderCell>
+            )}
             <Table.HeaderCell scope="col" className="bg-ax-neutral-200">
               Type
             </Table.HeaderCell>
@@ -54,9 +63,9 @@ export function UtbetalingLinjeTable({ linjer, utbetaling, renderRow, utbetalesT
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {linjer.map((linje, i) => renderRow(linje, i))}
+          {linjer.map((linje, i) => renderRow(linje, i, visValgtAv))}
           <Table.Row shadeOnHover={false}>
-            <Table.DataCell colSpan={5} className="font-ax-bold">
+            <Table.DataCell colSpan={visValgtAv ? 6 : 5} className="font-ax-bold">
               {`${utbetalingTekster.beregning.belop.label}: ${formaterValutaBelop(utbetaling.beregning)}`}
             </Table.DataCell>
             <Table.DataCell className="font-ax-bold" colSpan={2}>
