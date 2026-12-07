@@ -229,6 +229,10 @@ class AvtaleService(
             gyldigTilsagnPeriode = gyldigTilsagnPeriode,
             bruktePrismodeller = gjennomforinger.map { it.prismodell.id }.toSet(),
             systembestemtPrismodell = null,
+            previousPrismodellTypes = (avtale.prisinfo as? Avtale.Prisinfo.Egendefinert)
+                ?.prismodeller
+                ?.associate { it.id to it.type }
+                .orEmpty(),
         )
 
         AvtaleValidator.validatePrismodeller(request, context).map { prisinfo ->

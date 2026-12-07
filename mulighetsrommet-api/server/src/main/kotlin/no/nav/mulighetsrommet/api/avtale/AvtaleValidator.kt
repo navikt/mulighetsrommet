@@ -211,6 +211,7 @@ object AvtaleValidator {
         val gyldigTilsagnPeriode: GyldigTilsagnPeriode,
         val bruktePrismodeller: Set<UUID>,
         val systembestemtPrismodell: Prismodell?,
+        val previousPrismodellTypes: Map<UUID, PrismodellType> = emptyMap(),
     )
 
     fun validatePrismodeller(
@@ -251,6 +252,16 @@ object AvtaleValidator {
                 FieldError.of(
                     "Prismodell kan ikke opprettes med typen ${prismodell.type.navn}",
                     OpprettAvtaleRequest::prismodeller,
+                )
+            }
+        }
+
+        request.forEachIndexed { index, prismodell ->
+            val previousType = context.previousPrismodellTypes[prismodell.id]
+            validate(previousType == null || previousType == prismodell.type) {
+                FieldError(
+                    "/prismodeller/$index/type",
+                    "Prismodelltypen kan ikke endres etter at prismodellen er opprettet",
                 )
             }
         }
