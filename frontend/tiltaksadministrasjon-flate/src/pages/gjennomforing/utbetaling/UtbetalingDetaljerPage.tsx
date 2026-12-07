@@ -194,6 +194,24 @@ export function UtbetalingDetaljerPage() {
                 label={utbetalingTekster.beregning.belop.label}
                 value={formaterValutaBelop(utbetaling.beregning)}
               />
+              {utbetaling.begrunnelseMindreBetalt && (
+                <MetadataFritekstfelt
+                  label={utbetalingTekster.metadata.begrunnelseMindreBetalt}
+                  value={utbetaling.begrunnelseMindreBetalt}
+                />
+              )}
+              {utbetaling.kommentarAvvik && (
+                <MetadataFritekstfelt
+                  label={utbetalingTekster.metadata.kommentarAvvik}
+                  value={utbetaling.kommentarAvvik}
+                />
+              )}
+              {utbetaling.kommentar && (
+                <MetadataFritekstfelt
+                  label={utbetalingTekster.metadata.kommentar}
+                  value={utbetaling.kommentar}
+                />
+              )}
               {utbetaling.type.tagName && (
                 <HGrid columns="1fr 1fr" gap="space-24">
                   <MetadataVStack
@@ -249,24 +267,6 @@ export function UtbetalingDetaljerPage() {
               {utbetaling.betalingsinformasjon && (
                 <BetalingsinformasjonDetaljer
                   betalingsinformasjon={utbetaling.betalingsinformasjon}
-                />
-              )}
-              {utbetaling.begrunnelseMindreBetalt && (
-                <MetadataFritekstfelt
-                  label={utbetalingTekster.metadata.begrunnelseMindreBetalt}
-                  value={utbetaling.begrunnelseMindreBetalt}
-                />
-              )}
-              {utbetaling.kommentarAvvik && (
-                <MetadataFritekstfelt
-                  label={utbetalingTekster.metadata.kommentarAvvik}
-                  value={utbetaling.kommentarAvvik}
-                />
-              )}
-              {utbetaling.kommentar && (
-                <MetadataFritekstfelt
-                  label={utbetalingTekster.metadata.kommentar}
-                  value={utbetaling.kommentar}
                 />
               )}
               {utbetaling.status.type === UtbetalingStatusDtoType.AVBRUTT_AV_NAV &&
