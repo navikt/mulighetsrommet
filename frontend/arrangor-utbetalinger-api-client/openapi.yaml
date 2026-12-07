@@ -1088,6 +1088,8 @@ components:
           $ref: "#/components/schemas/ArrangorflateTiltakstypeDto"
         gjennomforing:
           $ref: "#/components/schemas/ArrangorflateGjennomforingDto"
+        kostnadssted:
+          $ref: "#/components/schemas/ArrangorflateNavEnhetDto"
         arrangor:
           $ref: "#/components/schemas/ArrangorflateArrangorDto"
         type:
@@ -1122,10 +1124,21 @@ components:
       - gjennomforing
       - gjenstaendeBelop
       - id
+      - kostnadssted
       - periode
       - status
       - tiltakstype
       - type
+    ArrangorflateNavEnhetDto:
+      type: object
+      properties:
+        navn:
+          type: string
+        enhetsnummer:
+          type: string
+      required:
+      - enhetsnummer
+      - navn
     TilsagnType:
       type: string
       enum:

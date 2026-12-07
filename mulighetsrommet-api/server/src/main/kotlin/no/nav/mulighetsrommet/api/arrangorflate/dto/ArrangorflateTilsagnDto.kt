@@ -25,6 +25,7 @@ data class ArrangorflateTilsagnDto(
     val id: UUID,
     val tiltakstype: ArrangorflateTiltakstypeDto,
     val gjennomforing: ArrangorflateGjennomforingDto,
+    val kostnadssted: ArrangorflateNavEnhetDto,
     val arrangor: ArrangorflateArrangorDto,
     val type: TilsagnType,
     val periode: Periode,
@@ -36,7 +37,6 @@ data class ArrangorflateTilsagnDto(
     val beskrivelse: String?,
     val deltakere: List<ArrangorflatePersonalia>,
 ) {
-
     companion object {
         fun from(tilsagn: Tilsagn, deltakere: List<ArrangorflatePersonalia>) = ArrangorflateTilsagnDto(
             id = tilsagn.id,
@@ -44,6 +44,10 @@ data class ArrangorflateTilsagnDto(
                 id = tilsagn.gjennomforing.id,
                 lopenummer = tilsagn.gjennomforing.lopenummer,
                 navn = tilsagn.gjennomforing.navn,
+            ),
+            kostnadssted = ArrangorflateNavEnhetDto(
+                navn = tilsagn.kostnadssted.navn,
+                enhetsnummer = tilsagn.kostnadssted.enhetsnummer,
             ),
             bruktBelop = tilsagn.belopBrukt,
             gjenstaendeBelop = tilsagn.gjenstaendeBelop(),

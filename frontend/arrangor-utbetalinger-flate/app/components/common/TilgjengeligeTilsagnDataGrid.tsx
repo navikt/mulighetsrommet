@@ -24,6 +24,8 @@ const sortComparators: SortComparators<ArrangorflateTilsagnDto> = {
     a.periode.start.localeCompare(b.periode.start) ||
     a.periode.slutt.localeCompare(b.periode.slutt),
 
+  kostnadssted: (a, b) => collator.compare(a.kostnadssted.navn, b.kostnadssted.navn),
+
   totalbelop: (a, b) => {
     const aTotal = a.gjenstaendeBelop.belop + a.bruktBelop.belop;
     const bTotal = b.gjenstaendeBelop.belop + b.bruktBelop.belop;
@@ -81,6 +83,13 @@ const columns: DataGrid.Columns<ArrangorflateTilsagnDto> = [
         <BodyShort size="small">{bestillingsnummer}</BodyShort>
       </VStack>
     ),
+    width: { autoResizeOnce: true },
+    isSortable: true,
+  },
+  {
+    id: "kostnadssted",
+    header: "Kostnadssted",
+    bodyCell: ({ kostnadssted }) => `${kostnadssted.navn}`,
     width: { autoResizeOnce: true },
     isSortable: true,
   },
