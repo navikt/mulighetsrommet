@@ -26,8 +26,9 @@ export function PrismodellDetaljer({ prismodell }: PrismodellDetaljerProps) {
     case PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER:
       return <AvtaltPris prismodell={prismodell} />;
     case PrismodellType.ANNEN_AVTALT_PRIS:
-    case PrismodellType.TILSAGN_PER_DELTAKER:
       return <AnnenAvtaltPris prismodell={prismodell} />;
+    case PrismodellType.TILSAGN_PER_DELTAKER:
+      return <TilsagnPerDeltaker prismodell={prismodell} />;
     case PrismodellType.ANSKAFFET_ENKELTPLASS:
       return <PrisOgBetalingsbetingelserAnskaffelse prismodell={prismodell} />;
     case PrismodellType.TILSKUDD_TIL_OPPLAERING:
@@ -59,6 +60,15 @@ function AvtaltPris({ prismodell }: PrismodellDetaljerProps) {
 }
 
 function AnnenAvtaltPris({ prismodell }: PrismodellDetaljerProps) {
+  return (
+    <VStack key={prismodell.navn} gap="space-16">
+      <PrismodellNavn type={prismodell.navn} />
+      <PrismodellPrisbetingelser prisbetingelser={prismodell.prisbetingelser} />
+    </VStack>
+  );
+}
+
+function TilsagnPerDeltaker({ prismodell }: PrismodellDetaljerProps) {
   return (
     <VStack key={prismodell.navn} gap="space-16">
       <PrismodellNavn type={prismodell.navn} />
