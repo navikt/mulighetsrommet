@@ -449,7 +449,7 @@ fun Route.arrangorflateRoutes() {
 
             val linjer = arrangorflateService.getLinjer(utbetaling.id)
             val content = UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(
-                detaljer = mapUtbetalingsdetaljer(utbetaling, linjer),
+                detaljer = mapUtbetalingsdetaljer(utbetaling, linjer, includeKommentarAvvik = false),
             )
             pdfClient.getPdfDocument(content)
                 .onRight { pdfContent ->

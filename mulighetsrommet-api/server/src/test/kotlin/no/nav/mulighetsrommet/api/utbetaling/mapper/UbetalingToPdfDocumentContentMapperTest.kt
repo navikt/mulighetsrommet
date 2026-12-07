@@ -405,7 +405,11 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         ),
     )
 
-    fun utbetalingsdetaljer(utbetaling: Utbetaling, kommentarAvvik: String? = null): UtbetalingsdetaljerDto {
+    fun utbetalingsdetaljer(
+        utbetaling: Utbetaling,
+        kommentarAvvik: String? = null,
+        includeKommentarAvvik: Boolean = false,
+    ): UtbetalingsdetaljerDto {
         val arrangorflateUtbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
             status = utbetaling.status,
             createdAt = utbetaling.createdAt,
@@ -430,7 +434,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             utbetalesTidligstTidspunkt = utbetaling.utbetalesTidligstTidspunkt,
             kommentarAvvik = kommentarAvvik,
         )
-        return mapUtbetalingsdetaljer(arrangorflateUtbetaling, linjer)
+        return mapUtbetalingsdetaljer(arrangorflateUtbetaling, linjer, includeKommentarAvvik)
     }
 
     test("kostnadssted per tilsagn bruker bare navnet") {
@@ -462,7 +466,11 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                 UtbetalingStatusType.DELVIS_UTBETALT,
                 UtbetalingStatusType.UTBETALT,
             ).forEach { status ->
-                utbetalingsdetaljer(utbetalingFastSats.copy(status = status), kommentarAvvik).status.entries shouldContain forventet
+                utbetalingsdetaljer(
+                    utbetalingFastSats.copy(status = status),
+                    kommentarAvvik,
+                    includeKommentarAvvik = true,
+                ).status.entries shouldContain forventet
             }
         }
 
@@ -486,7 +494,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         begrunnelse = "Utbetalingen er avbrutt",
                     ).takeIf { status == UtbetalingStatusType.AVBRUTT },
                 )
-                mapUtbetalingsdetaljer(utbetaling, emptyList()).status.entries shouldNotContain forventet
+                mapUtbetalingsdetaljer(utbetaling, emptyList(), includeKommentarAvvik = true).status.entries shouldNotContain forventet
             }
         }
 
@@ -502,11 +510,42 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         kommentarAvvik = kommentarAvvik,
                     )
 
-                    val detaljer = mapUtbetalingsdetaljer(utbetaling, emptyList())
+                    val detaljer = mapUtbetalingsdetaljer(utbetaling, emptyList(), includeKommentarAvvik = true)
 
                     detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
                 }
             }
+        }
+
+        test("utelater avvikskommentar når den er deaktivert, også for statuser som kan vise avvikskommentar") {
+            listOf(
+                UtbetalingStatusType.FERDIG_BEHANDLET,
+                UtbetalingStatusType.DELVIS_UTBETALT,
+                UtbetalingStatusType.UTBETALT,
+            ).forEach { status ->
+                val detaljer = utbetalingsdetaljer(
+                    utbetalingFastSats.copy(status = status),
+                    kommentarAvvik = "Kommentar som ikke skal med i pdf",
+                    includeKommentarAvvik = false,
+                )
+
+                detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
+            }
+        }
+
+        test("pdf for utbetalingsdetaljer utelater avvikskommentar for ferdigbehandlet utbetaling") {
+            val kommentarAvvik = "PDF-TEST-AVVIKSKOMMENTAR"
+            val pdfContent = UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(
+                utbetalingsdetaljer(
+                    utbetalingFastSats.copy(status = UtbetalingStatusType.FERDIG_BEHANDLET),
+                    kommentarAvvik,
+                    includeKommentarAvvik = false,
+                ),
+            )
+
+            val json = jsonPrettyPrint.encodeToString<PdfDocumentContent>(pdfContent)
+            json.contains(kommentarAvvik) shouldBe false
+            json.contains("Kommentar fra Nav") shouldBe false
         }
 
         test("Avvikskommentar serialiseres ikke som eget felt") {
