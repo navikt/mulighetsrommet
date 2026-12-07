@@ -5,6 +5,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.body
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
@@ -12,8 +13,11 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.contentType
+import io.ktor.http.headersOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotliquery.Query
@@ -161,6 +165,38 @@ class ArrangorflateRoutesTest : FunSpec({
                 responsUnderBehandling.contains(kommentarAvvik) shouldBe false
                 responsUnderBehandling.contains(internBegrunnelse) shouldBe false
             }
+        }
+    }
+
+    test("pdf av utbetalingsdetaljer utelater avvikskommentar for ferdigbehandlet utbetaling") {
+        val kommentarAvvik = "Avvikskommentar som ikke skal med i pdf"
+        database.run {
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, kommentarAvvik)
+            queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.FERDIG_BEHANDLET)
+        }
+
+        val pdfRequestBodies = mutableListOf<String>()
+        val clientEngine = createMockEngine {
+            ArrangorflateTestUtils.mockAltinnAuthorizedParties(this)
+            post("/pdfgen/api/v1/genpdf/block-content/document") { request ->
+                pdfRequestBodies.add((request.body as TextContent).text)
+                respond(
+                    content = "PDF".toByteArray(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Pdf.toString()),
+                )
+            }
+        }
+
+        withTestApplication(ArrangorflateTestUtils.appConfig(oauth, engine = clientEngine)) {
+            val response = client.get("/api/arrangorflate/utbetaling/${utbetaling.id}/pdf") {
+                bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.OK
+            pdfRequestBodies.size shouldBe 1
+            pdfRequestBodies.single().contains(kommentarAvvik) shouldBe false
+            pdfRequestBodies.single().contains("Kommentar fra Nav") shouldBe false
         }
     }
 

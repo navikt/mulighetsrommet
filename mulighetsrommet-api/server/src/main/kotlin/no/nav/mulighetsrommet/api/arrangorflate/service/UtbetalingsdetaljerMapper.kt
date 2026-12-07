@@ -23,6 +23,7 @@ import no.nav.mulighetsrommet.model.withValuta
 fun mapUtbetalingsdetaljer(
     utbetaling: ArrangorflateUtbetaling,
     linjer: List<ArrangforflateUtbetalingLinje>,
+    includeKommentarAvvik: Boolean,
 ): UtbetalingsdetaljerDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(utbetaling.status, utbetaling.blokkeringer, utbetaling.avbrytelse)
     val type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto()
@@ -94,7 +95,7 @@ fun mapUtbetalingsdetaljer(
                 },
                 utbetaling.kommentarAvvik
                     ?.takeIf {
-                        it.isNotBlank() && utbetaling.status in setOf(
+                        includeKommentarAvvik && it.isNotBlank() && utbetaling.status in setOf(
                             UtbetalingStatusType.FERDIG_BEHANDLET,
                             UtbetalingStatusType.DELVIS_UTBETALT,
                             UtbetalingStatusType.UTBETALT,

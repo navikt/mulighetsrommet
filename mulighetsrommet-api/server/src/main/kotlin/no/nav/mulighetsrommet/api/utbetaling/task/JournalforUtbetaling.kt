@@ -65,7 +65,7 @@ class JournalforUtbetaling(
         val gjennomforing = queries.gjennomforing.getGjennomforingAvtaleOrError(utbetaling.gjennomforing.id)
         val fagsakId = gjennomforing.lopenummer.value
         val arrangorflateUtbetaling = queries.arrangorflate.utbetaling.getOrError(id)
-        val detaljer = mapUtbetalingsdetaljer(arrangorflateUtbetaling, emptyList())
+        val detaljer = mapUtbetalingsdetaljer(arrangorflateUtbetaling, emptyList(), includeKommentarAvvik = false)
 
         generatePdf(utbetaling, detaljer)
             .flatMap { pdf ->
