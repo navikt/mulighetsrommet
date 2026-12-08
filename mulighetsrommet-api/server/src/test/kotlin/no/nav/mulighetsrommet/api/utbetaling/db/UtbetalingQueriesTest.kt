@@ -128,6 +128,32 @@ class UtbetalingQueriesTest : FunSpec({
         }
     }
 
+    test("avvikskommentar kan lagres, erstattes og slettes") {
+        database.runAndRollback {
+            domain.initialize()
+            queries.utbetaling.upsert(utbetaling)
+
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, "Første kommentar")
+            queries.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe "Første kommentar"
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe "Første kommentar"
+            session.list(
+                queryOf("select kommentar_avvik from view_utbetaling where id = ?::uuid", utbetaling.id),
+            ) { it.string("kommentar_avvik") } shouldBe listOf("Første kommentar")
+            session.list(
+                queryOf("select kommentar_avvik from view_arrangorflate_utbetaling where id = ?::uuid", utbetaling.id),
+            ) { it.string("kommentar_avvik") } shouldBe listOf("Første kommentar")
+
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, "Ny kommentar")
+            queries.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe "Ny kommentar"
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe "Ny kommentar"
+
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, null)
+            queries.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe null
+            queries.arrangorflate.utbetaling.getOrError(utbetaling.id).kommentarAvvik shouldBe null
+            queries.utbetaling.getAll().map { it.id } shouldBe listOf(utbetaling.id)
+        }
+    }
+
     test("eldre utbetaling uten innsending har null innsending") {
         database.runAndRollback {
             domain.initialize()

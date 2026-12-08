@@ -53,6 +53,7 @@ data class Utbetaling(
     val avbruttTidspunkt: Instant?,
     val blokkeringer: Set<Blokkering>,
     val avbrytelse: Tilstandsendring?,
+    val kommentarAvvik: String? = null,
 ) {
     /**
      * Representerer en endring av status etter en totrinnskontroll

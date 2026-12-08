@@ -83,6 +83,25 @@ class UtbetalingDtoQueryTest : FunSpec({
         )
     }
 
+    test("utbetalingsdetaljer inkluderer avvikskommentar") {
+        val kommentarAvvik = "Kommentar til arrangøren"
+
+        MulighetsrommetTestDomain(
+            ansatte = listOf(saksbehandler),
+            avtaler = listOf(AvtaleFixtures.AFT),
+            gjennomforinger = listOf(AFT1),
+            utbetalinger = listOf(utbetaling1),
+        ) {
+            queries.utbetaling.setKommentarAvvik(utbetaling1.id, kommentarAvvik)
+        }.initialize(database.api)
+
+        val detaljer = createQuery()
+            .getDetaljer(utbetaling1.id, saksbehandler.navIdent)
+            .shouldBeRight()
+
+        detaljer.utbetaling.kommentarAvvik shouldBe kommentarAvvik
+    }
+
     test("utbetalingsdetaljer inneholder status og avbrytelse til beslutning") {
         val totrinnskontroll = Totrinnskontroll.opprett(
             id = UUID.randomUUID(),

@@ -4225,7 +4225,7 @@ components:
     OpenApiVersion:
       type: number
       enum:
-        - 34
+        - 35
     RedaksjoneltInnholdLenke:
       type: object
       properties:
@@ -8640,6 +8640,10 @@ components:
           type:
           - "null"
           - string
+        kommentarAvvik:
+          type:
+          - "null"
+          - string
         korreksjon:
           oneOf:
           - type: "null"
@@ -8679,6 +8683,7 @@ components:
       - innsendtAvArrangorDato
       - journalpostId
       - kommentar
+      - kommentarAvvik
       - korreksjon
       - periode
       - status
@@ -9087,12 +9092,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UtbetalingLinjeRequest"
-        begrunnelseMindreBetalt:
+        kommentarAvvik:
           type:
           - "null"
           - string
       required:
-      - begrunnelseMindreBetalt
+      - kommentarAvvik
       - utbetalingId
       - utbetalingLinjer
     UtbetalingLinjeReturnertAarsak:

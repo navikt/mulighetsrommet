@@ -5,14 +5,21 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.body
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.contentType
+import io.ktor.http.headersOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotliquery.Query
 import no.nav.mulighetsrommet.api.arrangorflate.ArrangorflateTestUtils
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
@@ -22,6 +29,7 @@ import no.nav.mulighetsrommet.api.mockPdlEmptyResult
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.utbetaling.db.UtbetalingQueries
 import no.nav.mulighetsrommet.api.utbetaling.model.Utbetaling
+import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.ktor.createMockEngine
@@ -119,6 +127,76 @@ class ArrangorflateRoutesTest : FunSpec({
                 contentType(ContentType.Application.Json)
             }
             response.status shouldBe HttpStatusCode.Forbidden
+        }
+    }
+
+    test("viser avvikskommentar etter ferdigbehandling og skjuler avvikskommentar under behandling") {
+        val kommentarAvvik = "Nav ber om dokumentasjon på beløpet"
+        val internBegrunnelse = "Intern vurdering av redusert beløp"
+        database.run {
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, kommentarAvvik)
+            queries.utbetaling.setBegrunnelseMindreBetalt(utbetaling.id, internBegrunnelse)
+            queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.FERDIG_BEHANDLET)
+        }
+
+        withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+            val httpClient = client
+            suspend fun serializedDetailResponse(): String {
+                val response = httpClient.get("/api/arrangorflate/utbetaling/${utbetaling.id}") {
+                    bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+                    contentType(ContentType.Application.Json)
+                }
+                response.status shouldBe HttpStatusCode.OK
+                return response.bodyAsText()
+            }
+
+            val ferdigbehandletRespons = serializedDetailResponse()
+            ferdigbehandletRespons.contains("Kommentar fra Nav") shouldBe true
+            ferdigbehandletRespons.contains(kommentarAvvik) shouldBe true
+            ferdigbehandletRespons.contains(internBegrunnelse) shouldBe false
+            Json.parseToJsonElement(ferdigbehandletRespons).jsonObject.containsKey("kommentarAvvik") shouldBe false
+
+            listOf(
+                UtbetalingStatusType.TIL_GODKJENNING,
+                UtbetalingStatusType.RETURNERT,
+            ).forEach { status ->
+                database.run { queries.utbetaling.setStatus(utbetaling.id, status) }
+                val responsUnderBehandling = serializedDetailResponse()
+                responsUnderBehandling.contains(kommentarAvvik) shouldBe false
+                responsUnderBehandling.contains(internBegrunnelse) shouldBe false
+            }
+        }
+    }
+
+    test("pdf av utbetalingsdetaljer utelater avvikskommentar for ferdigbehandlet utbetaling") {
+        val kommentarAvvik = "Avvikskommentar som ikke skal med i pdf"
+        database.run {
+            queries.utbetaling.setKommentarAvvik(utbetaling.id, kommentarAvvik)
+            queries.utbetaling.setStatus(utbetaling.id, UtbetalingStatusType.FERDIG_BEHANDLET)
+        }
+
+        val pdfRequestBodies = mutableListOf<String>()
+        val clientEngine = createMockEngine {
+            ArrangorflateTestUtils.mockAltinnAuthorizedParties(this)
+            post("/pdfgen/api/v1/genpdf/block-content/document") { request ->
+                pdfRequestBodies.add((request.body as TextContent).text)
+                respond(
+                    content = "PDF".toByteArray(),
+                    status = HttpStatusCode.OK,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Pdf.toString()),
+                )
+            }
+        }
+
+        withTestApplication(ArrangorflateTestUtils.appConfig(oauth, engine = clientEngine)) {
+            val response = client.get("/api/arrangorflate/utbetaling/${utbetaling.id}/pdf") {
+                bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.OK
+            pdfRequestBodies.size shouldBe 1
+            pdfRequestBodies.single().contains(kommentarAvvik) shouldBe false
+            pdfRequestBodies.single().contains("Kommentar fra Nav") shouldBe false
         }
     }
 

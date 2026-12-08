@@ -626,7 +626,7 @@ data class OpprettUtbetalingLinjerRequest(
     @Serializable(with = UUIDSerializer::class)
     val utbetalingId: UUID,
     val utbetalingLinjer: List<UtbetalingLinjeRequest>,
-    val begrunnelseMindreBetalt: String?,
+    val kommentarAvvik: String?,
 ) {
     fun validate(): Either<List<FieldError>, OpprettUtbetalingLinjer> = validation {
         val linjer = utbetalingLinjer.mapIndexedNotNull { index, req ->
@@ -652,7 +652,7 @@ data class OpprettUtbetalingLinjerRequest(
             linjer = requireNotNull(linjer.toNonEmptyListOrNull()) {
                 FieldError.of("Utbetalingslinjer mangler", OpprettUtbetalingLinjerRequest::utbetalingLinjer)
             },
-            begrunnelseMindreBetalt = begrunnelseMindreBetalt?.takeIf { it.isNotBlank() },
+            kommentarAvvik = kommentarAvvik?.takeIf { it.isNotBlank() },
         )
     }
 }

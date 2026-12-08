@@ -207,8 +207,17 @@ object UtbetalingValidator {
         validate(totalBelopUtbetales <= utbetaling.beregning.output.pris) {
             FieldError.of("Kan ikke utbetale mer enn innsendt beløp")
         }
-        if (totalBelopUtbetales < utbetaling.beregning.output.pris && opprett.begrunnelseMindreBetalt.isNullOrBlank()) {
-            error { FieldError.of("Begrunnelse er påkrevd ved utbetaling av mindre enn innsendt beløp") }
+        val harRedusertBelop = totalBelopUtbetales < utbetaling.beregning.output.pris
+        val tilsagnSomUtbetales = opprett.linjer.map { linje -> linje.tilsagnId }.toSet()
+        val harUtelattArrangorvalgteTilsagn = utbetaling.innsending?.valgteTilsagn.orEmpty()
+            .any { it !in tilsagnSomUtbetales }
+        if ((harRedusertBelop || harUtelattArrangorvalgteTilsagn) && opprett.kommentarAvvik.isNullOrBlank()) {
+            error {
+                FieldError(
+                    "/kommentarAvvik",
+                    "Skriv en kommentar som forklarer avviket",
+                )
+            }
         }
 
         opprett.linjer.forEachIndexed { index, linje ->
