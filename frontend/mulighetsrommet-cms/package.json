@@ -17,14 +17,14 @@
     "@navikt/aksel-icons": "8.23.2",
     "@portabletext/react": "8.0.1",
     "@sanity/client": "8.17.0",
-    "@sanity/ui": "4.4.12",
-    "@sanity/util": "6.24.0",
-    "@sanity/vision": "6.24.0",
+    "@sanity/ui": "4.4.14",
+    "@sanity/util": "6.25.0",
+    "@sanity/vision": "6.25.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-icons": "5.7.0",
     "react-switch": "7.1.0",
-    "sanity": "6.24.0",
+    "sanity": "6.25.0",
     "styled-components": "6.7.0"
   },
   "devDependencies": {
