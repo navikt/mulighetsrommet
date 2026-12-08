@@ -25,11 +25,11 @@
     "react-icons": "5.7.0",
     "react-switch": "7.1.0",
     "sanity": "6.24.0",
-    "styled-components": "6.6.0"
+    "styled-components": "6.7.0"
   },
   "devDependencies": {
     "@types/react": "19.2.14",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "sass-embedded": "1.108.2"
   }
 }
