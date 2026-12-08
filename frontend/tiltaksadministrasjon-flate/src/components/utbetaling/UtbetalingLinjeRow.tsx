@@ -4,7 +4,7 @@ import {
   UtbetalingLinjeReturnertAarsak,
 } from "@tiltaksadministrasjon/api-client";
 import { formaterValuta } from "@mr/frontend-common/utils/utils";
-import { Alert, Heading, HStack, InfoCard, Link, List, Table, VStack } from "@navikt/ds-react";
+import { Alert, Heading, HStack, InfoCard, Link, List, Table, Tag, VStack } from "@navikt/ds-react";
 import React, { useState } from "react";
 import { Link as ReactRouterLink } from "react-router";
 import { AarsakerOgBegrunnelse } from "@/components/totrinnskontroll/AarsakerOgBegrunnelse";
@@ -14,7 +14,6 @@ import { BehandlerInformasjon } from "./BehandlerInformasjon";
 import { formaterPeriode } from "@mr/frontend-common/utils/date";
 import { erBesluttet, erReturnert } from "@/utils/totrinnskontroll";
 import { tilsagnTekster } from "@/components/tilsagn/TilsagnTekster";
-import { AkselColor } from "@navikt/ds-react/types/theme";
 
 interface Props {
   gjennomforingId: string;
@@ -22,6 +21,7 @@ interface Props {
   belopInput?: React.ReactNode | null;
   checkboxInput?: React.ReactNode | null;
   knappeColumn?: React.ReactNode;
+  visValgtAv?: boolean;
   errors?: ValidationMessage[];
   onChange?: (linje: UtbetalingLinjeDto) => void;
 }
@@ -33,19 +33,22 @@ export function UtbetalingLinjeRow({
   belopInput = null,
   checkboxInput = null,
   errors = [],
+  visValgtAv = false,
 }: Props) {
   const [opened, setOpened] = useState(erBesluttet(linje.opprettelse) || errors.length > 0);
 
   const openRow = opened || erBesluttet(linje.opprettelse) || errors.length > 0;
-  const dataColor: AkselColor | undefined = linje.valgtAvArrangor ? "meta-lime" : undefined;
   return (
     <Table.ExpandableRow
       shadeOnHover={false}
       open={openRow}
       onOpenChange={() => setOpened(!opened)}
       key={`${linje.id}-${linje.status?.type}`}
-      data-color={dataColor}
-      className={`[&>td:nth-of-type(-n+5)]:bg-ax-neutral-200`}
+      className={
+        visValgtAv
+          ? "[&>td:nth-of-type(-n+6)]:bg-ax-neutral-200"
+          : "[&>td:nth-of-type(-n+5)]:bg-ax-neutral-200"
+      }
       content={
         <VStack gap="space-16">
           {erReturnert(linje.opprettelse) ? (
@@ -98,6 +101,15 @@ export function UtbetalingLinjeRow({
           {linje.tilsagn.bestillingsnummer}
         </Link>
       </Table.HeaderCell>
+      {visValgtAv && (
+        <Table.DataCell>
+          {linje.valgtAvArrangor && (
+            <Tag data-color="neutral" variant="outline" size="xsmall">
+              Arrangør
+            </Tag>
+          )}
+        </Table.DataCell>
+      )}
       <Table.DataCell>{tilsagnTekster.type.beskrivelse(linje.tilsagn.type)}</Table.DataCell>
       <Table.DataCell>{formaterPeriode(linje.tilsagn.periode)}</Table.DataCell>
       <Table.DataCell>{linje.tilsagn.kostnadssted.navn}</Table.DataCell>
