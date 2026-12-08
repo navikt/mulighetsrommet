@@ -171,14 +171,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         return TotrinnskontrollBehandling(UUID.randomUUID(), opprettetAv, begrunnelse)
     }
 
-    fun assertSisteEndringsloggOperation(
-        gjennomforingId: UUID,
-        expected: String,
-    ) {
-        database.run {
-            queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, gjennomforingId)
-                .entries.shouldHaveSize(1).first().operation shouldBe expected
-        }
+    fun endringshistorikk(gjennomforingId: UUID) = database.run {
+        queries.endringshistorikk
+            .getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, gjennomforingId)
+            .entries
+            .map { it.operation }
     }
 
     fun hendelser(): List<EnkeltplassHendelseV1> = database.run {
@@ -318,12 +315,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-            database.run {
-                endringshistorikk.getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, utkast.id)
-                    .entries.shouldHaveSize(1).first().should {
-                        it.operation shouldBe "Opprettet utkast"
-                    }
-            }
+            endringshistorikk(utkast.id) shouldContainExactly listOf("Opprettet utkast")
         }
     }
 
@@ -570,14 +562,14 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv, "Opprinnelig pris")
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            val (_, okonomi) = service.settOkonomiPaVent(
+            val paVent = service.settOkonomiPaVent(
                 soktInn.id,
                 behandling.id,
                 besluttetAv,
                 begrunnelse = "Feil",
             ).shouldBeRight()
 
-            okonomi.shouldNotBeNull().should {
+            paVent.okonomi.shouldNotBeNull().should {
                 it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
                 it.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
                 it.beslutning.shouldNotBeNull().begrunnelse shouldBe "Feil"
@@ -591,6 +583,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 besluttetAv = besluttetAv,
                 besluttetBegrunnelse = "Feil",
             )
+            endringshistorikk(soktInn.id).first() shouldBe "Godkjenning ble satt på vent"
         }
 
         test("kan godkjenne enkeltplass når den er satt på vent") {
@@ -674,12 +667,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.updateArenaData(gjennomforingId, arenadata)
 
-            database.run {
-                endringshistorikk.getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, gjennomforingId)
-                    .entries.shouldHaveSize(1).first().should {
-                        it.operation shouldBe "Oppdatert med tiltaksnummer fra Arena"
-                    }
-            }
+            endringshistorikk(gjennomforingId) shouldContainExactly listOf("Oppdatert med tiltaksnummer fra Arena")
         }
 
         test("skriver ikke til endringshistorikk når arena-data ikke er endret") {
@@ -692,10 +680,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.updateArenaData(gjennomforingId, arenadata)
             service.updateArenaData(gjennomforingId, arenadata)
 
-            database.run {
-                endringshistorikk.getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, gjennomforingId)
-                    .entries.shouldHaveSize(1)
-            }
+            endringshistorikk(gjennomforingId).shouldHaveSize(1)
         }
     }
 
@@ -877,10 +862,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Periode er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for kun status") {
@@ -893,10 +875,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Status er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Status er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for kun deltidsprosent") {
@@ -910,10 +889,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Deltidsprosent er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Deltidsprosent er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for periode og status") {
@@ -926,10 +902,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Periode og status er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode og status er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for periode og deltidsprosent") {
@@ -943,10 +916,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Periode og deltidsprosent er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode og deltidsprosent er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for status og deltidsprosent") {
@@ -960,10 +930,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Status og deltidsprosent er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Status og deltidsprosent er oppdatert på deltakelsen")
                 }
 
                 test("skriver endringslogg for periode, status og deltidsprosent") {
@@ -977,10 +944,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                    assertSisteEndringsloggOperation(
-                        GjennomforingFixtures.EnkelAmo.id,
-                        "Periode, status og deltidsprosent er oppdatert på deltakelsen",
-                    )
+                    endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode, status og deltidsprosent er oppdatert på deltakelsen")
                 }
             }
 
@@ -1737,20 +1701,25 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
 
-                val behandling = behandling(opprettetAv)
-                service.endrePrisinformasjon(
+                val prisendring = behandling(opprettetAv)
+                val tilBehandling = service.endrePrisinformasjon(
                     soktInn.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
-                    behandling,
+                    prisendring,
                 ).shouldBeRight()
+                tilBehandling.prisendring.shouldNotBeNull().totrinnskontroll.should {
+                    it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+                }
 
-                service.settOkonomiPaVent(soktInn.id, behandling.id, besluttetAv, "Trenger mer info")
-                    .shouldBeRight()
-
-                database.run {
-                    totrinnskontroll.getById(behandling.id).should {
-                        it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-                    }
+                val paVent = service.settOkonomiPaVent(
+                    soktInn.id,
+                    prisendring.id,
+                    besluttetAv,
+                    "Trenger mer info",
+                ).shouldBeRight()
+                paVent.prisendring.shouldNotBeNull().totrinnskontroll.should {
+                    it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+                    it.beslutning.shouldNotBeNull().begrunnelse shouldBe "Trenger mer info"
                 }
             }
 

@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorRepository
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerForslagRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerRepository
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRepository
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
@@ -49,6 +50,7 @@ abstract class QueryContext {
         abstract val deltaker: DeltakerRepository
         abstract val deltakerForslag: DeltakerForslagRepository
         abstract val gjennomforing: GjennomforingRepository
+        abstract val enkeltplass: EnkeltplassRepository
         abstract val prismodell: PrismodellRepository
     }
 

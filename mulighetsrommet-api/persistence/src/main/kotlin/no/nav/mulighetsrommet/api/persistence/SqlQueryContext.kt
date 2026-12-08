@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorRepository
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerForslagRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerRepository
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRepository
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
@@ -35,6 +36,7 @@ import no.nav.mulighetsrommet.api.persistence.endringshistorikk.Endringshistorik
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.EnkeltplassPrisendringQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassPrisendringHandler
+import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassRepository
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlGjennomforingWriter
 import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattDtoQueries
@@ -92,6 +94,7 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
         override val deltaker: DeltakerRepository = this@SqlQueryContext.deltaker
         override val deltakerForslag: DeltakerForslagRepository = this@SqlQueryContext.deltakerForslag
         override val gjennomforing: GjennomforingRepository = this@SqlQueryContext.gjennomforing
+        override val enkeltplass: EnkeltplassRepository = SqlEnkeltplassRepository(session)
         override val prismodell: PrismodellRepository = this@SqlQueryContext.prismodell
     }
 
