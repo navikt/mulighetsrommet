@@ -38,5 +38,8 @@
       "hash": "804d4c31b02f12c7",
       "revision": "53a5159b2d741caf9c82a66778bc70b73a1fc1c4"
     }
+  ],
+  "overrides": [
+    ".github/skills/test-best-practices/SKILL.md"
   ]
 }
