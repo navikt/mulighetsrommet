@@ -1,7 +1,7 @@
 package no.nav.mulighetsrommet.api.utbetaling.db
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.arrow.core.shouldBeRight
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
