@@ -15,7 +15,7 @@ enum class PrismodellType(val navn: String, val beskrivelse: List<String>) {
         listOf(
             "Prismodellen benyttes når et opplæringstiltak skal gjennomføres som enkeltplasser. Alle tilsagn må kobles til en deltaker. Arrangøren benytter digital innsending og velger hvilket tilsagn de skal fakturere for.",
             "Tiltaksplassen og kostnadene vil synes som “Enkeltplass” i Planning, på samme linje som enkeltplasser uten rammeavtale.",
-            "Prismodellen kan ikke endres etter at det er opprettet tilsagn eller har blitt søkt inn deltakere på gjennomføringen.",
+            "Prismodell på gjennomføringen kan ikke endres til og fra “Tilsagn skal knyttes til deltaker” etter at det er opprettet tilsagn eller har blitt søkt inn deltakere.",
         ),
     ),
     FAST_SATS_PER_BENYTTET_PLASS_PER_MANED(
