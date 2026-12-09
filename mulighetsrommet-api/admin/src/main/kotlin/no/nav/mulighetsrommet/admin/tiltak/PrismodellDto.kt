@@ -37,7 +37,7 @@ fun Prismodell.toPrismodellDto(): PrismodellDto {
         }.toList()
 
         is Prismodell.AnnenAvtaltPris,
-        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        is Prismodell.TilsagnPerDeltaker,
         is Prismodell.AnskaffetEnkeltplass,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
@@ -53,7 +53,7 @@ fun Prismodell.toPrismodellDto(): PrismodellDto {
         is Prismodell.AnskaffetEnkeltplass -> totalbelop
 
         is Prismodell.AnnenAvtaltPris,
-        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        is Prismodell.TilsagnPerDeltaker,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
         is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,

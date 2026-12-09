@@ -1107,7 +1107,7 @@ private fun toUpsertPrismodell(prismodell: Prismodell): UpsertEnkeltplass.Prismo
     )
 
     is Prismodell.AnnenAvtaltPris,
-    is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+    is Prismodell.TilsagnPerDeltaker,
     is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
     is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
     is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,

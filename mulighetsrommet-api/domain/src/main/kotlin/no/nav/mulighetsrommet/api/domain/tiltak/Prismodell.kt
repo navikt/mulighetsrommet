@@ -28,7 +28,7 @@ sealed interface Prismodell {
     }
 
     @Serializable
-    data class AnnenAvtaltPrisTilsagnPerDeltaker(
+    data class TilsagnPerDeltaker(
         @Serializable(with = UUIDSerializer::class)
         override val id: UUID,
         override val valuta: Valuta,
@@ -154,7 +154,7 @@ sealed interface Prismodell {
 
     fun satser(): List<AvtaltSats> = when (this) {
         is AnnenAvtaltPris -> emptyList()
-        is AnnenAvtaltPrisTilsagnPerDeltaker -> emptyList()
+        is TilsagnPerDeltaker -> emptyList()
         is AnskaffetEnkeltplass -> emptyList()
         is AvtaltPrisPerBenyttetPlassPerManed -> satser
         is AvtaltPrisPerBenyttetPlassPerUke -> satser
@@ -168,7 +168,7 @@ sealed interface Prismodell {
 
     fun prisbetingelser(): String? = when (this) {
         is AnnenAvtaltPris -> prisbetingelser
-        is AnnenAvtaltPrisTilsagnPerDeltaker -> prisbetingelser
+        is TilsagnPerDeltaker -> prisbetingelser
         is AnskaffetEnkeltplass -> null
         is AvtaltPrisPerBenyttetPlassPerManed -> prisbetingelser
         is AvtaltPrisPerBenyttetPlassPerUke -> prisbetingelser
@@ -203,7 +203,7 @@ sealed interface Prismodell {
                     prisbetingelser = prisbetingelser,
                 )
 
-                PrismodellType.TILSAGN_PER_DELTAKER -> AnnenAvtaltPrisTilsagnPerDeltaker(
+                PrismodellType.TILSAGN_PER_DELTAKER -> TilsagnPerDeltaker(
                     id = id,
                     valuta = valuta,
                     prisbetingelser = prisbetingelser,

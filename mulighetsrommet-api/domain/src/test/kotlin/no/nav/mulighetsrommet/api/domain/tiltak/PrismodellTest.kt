@@ -30,7 +30,7 @@ class PrismodellTest : FunSpec({
             valuta = Valuta.NOK,
             prisbetingelser = "Betingelser",
             satser = null,
-        ) shouldBe Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+        ) shouldBe Prismodell.TilsagnPerDeltaker(
             id = id,
             valuta = Valuta.NOK,
             prisbetingelser = "Betingelser",

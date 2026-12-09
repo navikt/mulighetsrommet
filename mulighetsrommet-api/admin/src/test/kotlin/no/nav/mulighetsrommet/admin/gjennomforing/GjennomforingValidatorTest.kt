@@ -68,7 +68,7 @@ class GjennomforingValidatorTest : FunSpec({
         opplaring = null,
         prisinfo = Avtale.Prisinfo.Egendefinert(
             listOf(
-                PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker,
+                PrismodellFixtures.TilsagnPerDeltaker,
                 PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
                 PrismodellFixtures.AvtaltPrisPerManedsverk,
             ),
@@ -406,7 +406,7 @@ class GjennomforingValidatorTest : FunSpec({
         )
 
         val annenPrismodell = PrismodellFixtures.AvtaltPrisPerManedsverk
-        val prismodellTilsagnPerDeltaker = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker
+        val prismodellTilsagnPerDeltaker = PrismodellFixtures.TilsagnPerDeltaker
         val annenPrismodellTilsagnPerDeltaker = prismodellTilsagnPerDeltaker.copy(id = UUID.randomUUID())
 
         test("skal ikke kunne bytte fra prismodell tilsagn per deltaker til en annen prismodell") {

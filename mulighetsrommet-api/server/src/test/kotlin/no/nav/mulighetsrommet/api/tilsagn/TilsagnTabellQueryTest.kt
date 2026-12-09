@@ -37,7 +37,7 @@ class TilsagnTabellQueryTest : FunSpec({
     val onBehalfOf = mockk<PersonaliaService.OnBehalfOf.NavAnsatt>()
 
     val norskIdent = NorskIdent("12345678910")
-    val prismodell = PrismodellFixtures.AnnenAvtaltPris.copy(id = UUID.randomUUID(), tilsagnPerDeltaker = true)
+    val prismodell = PrismodellFixtures.TilsagnPerDeltaker.copy(id = UUID.randomUUID())
     val deltaker = DeltakerFixtures.createDeltaker(gjennomforingId = GjennomforingDboFixtures.AFT1.id)
     val tilsagnMedDeltaker = TilsagnFixtures.Tilsagn2.copy(
         deltakere = listOf(TilsagnDbo.Deltaker(deltakerId = deltaker.id, innholdAnnet = null)),
@@ -133,7 +133,9 @@ class TilsagnTabellQueryTest : FunSpec({
     }
 
     test("viser antall plasser uten personoppslag når prismodellen ikke krever tilsagn per deltaker") {
-        database.run { queries.prismodell.upsert(prismodell.copy(tilsagnPerDeltaker = false)) }
+        database.run {
+            queries.prismodell.upsert(PrismodellFixtures.AnnenAvtaltPris.copy(id = prismodell.id))
+        }
 
         val response = hentTabell()
 

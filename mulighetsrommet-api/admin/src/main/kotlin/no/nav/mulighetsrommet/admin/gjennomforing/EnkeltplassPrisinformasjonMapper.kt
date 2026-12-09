@@ -18,7 +18,7 @@ internal fun Prismodell.toEnkeltplassPrisinformasjon(): EnkeltplassPrisinformasj
     )
 
     is Prismodell.AnnenAvtaltPris,
-    is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+    is Prismodell.TilsagnPerDeltaker,
     is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
     is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
     is Prismodell.AvtaltPrisPerBenyttetPlassPerUke,

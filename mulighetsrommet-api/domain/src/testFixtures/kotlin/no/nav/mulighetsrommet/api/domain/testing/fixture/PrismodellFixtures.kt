@@ -82,7 +82,7 @@ object PrismodellFixtures {
         prisbetingelser = null,
     )
 
-    val AnnenAvtaltPrisTilsagnPerDeltaker = Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+    val TilsagnPerDeltaker = Prismodell.TilsagnPerDeltaker(
         id = UUID.randomUUID(),
         valuta = Valuta.NOK,
         prisbetingelser = null,

@@ -46,7 +46,7 @@ class TilsagnTabellQuery(
                 pagination = pagination,
             )
             val prismodell = queries.gjennomforing.getPrismodell(gjennomforingId)
-            val tilsagnPerDeltaker = (prismodell as? Prismodell.AnnenAvtaltPris)?.tilsagnPerDeltaker == true
+            val tilsagnPerDeltaker = prismodell is Prismodell.TilsagnPerDeltaker
             val type = side.items.firstOrNull()?.gjennomforing?.type
             val visPersonalia = tilsagnPerDeltaker &&
                 type != null &&

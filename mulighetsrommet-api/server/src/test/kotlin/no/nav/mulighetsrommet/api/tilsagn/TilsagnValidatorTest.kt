@@ -246,7 +246,7 @@ class TilsagnValidatorTest : FunSpec({
             )
         }
 
-        val annenAvtaltPrisTilsagnPerDeltaker = Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+        val tilsagnPerDeltaker = Prismodell.TilsagnPerDeltaker(
             id = UUID.randomUUID(),
             valuta = Valuta.NOK,
             prisbetingelser = null,
@@ -260,7 +260,7 @@ class TilsagnValidatorTest : FunSpec({
                 gjennomforingSluttDato = LocalDate.of(2025, 10, 1),
                 arrangorSlettet = false,
                 tiltakstypeNavn = "AFT",
-                prismodell = annenAvtaltPrisTilsagnPerDeltaker,
+                prismodell = tilsagnPerDeltaker,
                 stengt = emptyList(),
             ) shouldBeLeft listOf(
                 FieldError(
@@ -280,7 +280,7 @@ class TilsagnValidatorTest : FunSpec({
                 gjennomforingSluttDato = null,
                 arrangorSlettet = false,
                 tiltakstypeNavn = "AFT",
-                prismodell = annenAvtaltPrisTilsagnPerDeltaker,
+                prismodell = tilsagnPerDeltaker,
                 stengt = emptyList(),
             ).shouldBeRight()
         }

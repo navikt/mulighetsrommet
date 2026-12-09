@@ -137,7 +137,7 @@ fun Route.tilsagnRoutesBeregning() {
                     val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker)
                     val brukerForespurtPeriode = when (gjennomforing.prismodell) {
                         is Prismodell.AnnenAvtaltPris,
-                        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+                        is Prismodell.TilsagnPerDeltaker,
                         -> true
 
                         else -> false
@@ -192,7 +192,7 @@ fun Route.tilsagnRoutesBeregning() {
                     "Ugyldig gjennomforingId=${request.gjennomforingId}",
                 )
 
-            val tilsagnPerDeltaker = gjennomforing.prismodell is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker
+            val tilsagnPerDeltaker = gjennomforing.prismodell is Prismodell.TilsagnPerDeltaker
 
             val deltakere = if (tilsagnPerDeltaker) {
                 val deltakelser = db.session { repository.deltaker.getByGjennomforing(gjennomforing.id) }
@@ -318,7 +318,7 @@ fun resolveTilsagnDefaults(
 
     val periode = when (prismodell) {
         is Prismodell.AnnenAvtaltPris,
-        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        is Prismodell.TilsagnPerDeltaker,
         -> null
 
         is Prismodell.AnskaffetEnkeltplass,
@@ -468,7 +468,7 @@ private fun resolveBeregningTypeAndPrisbetingelser(
 ): Pair<TilsagnBeregningType, String?> {
     val type = when (prismodell) {
         is Prismodell.AnnenAvtaltPris,
-        is Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker,
+        is Prismodell.TilsagnPerDeltaker,
         -> TilsagnBeregningType.ANNEN_AVTALT_PRIS
 
         is Prismodell.AnskaffetEnkeltplass -> TilsagnBeregningType.FRI

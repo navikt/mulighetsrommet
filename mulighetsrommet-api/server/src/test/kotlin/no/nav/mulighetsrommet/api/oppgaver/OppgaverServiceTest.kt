@@ -1223,7 +1223,7 @@ class OppgaverServiceTest : FunSpec({
 
     context("deltaker mangler tilsagn") {
         test("oppgave per deltaker uten ordinært tilsagn når prismodellen krever tilsagn per deltaker") {
-            val prismodell = Prismodell.AnnenAvtaltPrisTilsagnPerDeltaker(
+            val prismodell = Prismodell.TilsagnPerDeltaker(
                 id = UUID.randomUUID(),
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
