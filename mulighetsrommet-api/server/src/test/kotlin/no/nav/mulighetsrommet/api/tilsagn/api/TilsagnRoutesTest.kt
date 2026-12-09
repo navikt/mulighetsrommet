@@ -118,7 +118,7 @@ class TilsagnRoutesTest : FunSpec({
     )
 
     fun klargjorTilsagnPerDeltaker() {
-        val prismodell = PrismodellFixtures.AnnenAvtaltPris.copy(id = UUID.randomUUID(), tilsagnPerDeltaker = true)
+        val prismodell = PrismodellFixtures.TilsagnPerDeltaker.copy(id = UUID.randomUUID())
         database.api.session {
             queries.prismodell.upsert(prismodell)
             queries.gjennomforing.upsert(GjennomforingDboFixtures.AFT1.copy(prismodellId = prismodell.id))
