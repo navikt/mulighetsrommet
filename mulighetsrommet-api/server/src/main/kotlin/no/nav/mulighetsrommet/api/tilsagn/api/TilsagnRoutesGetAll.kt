@@ -6,6 +6,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.util.getValue
 import kotlinx.serialization.Serializable
+import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.api.parameters.getPaginationParams
 import no.nav.mulighetsrommet.api.plugins.getAccessType
 import no.nav.mulighetsrommet.api.plugins.getNavIdent
@@ -13,7 +14,6 @@ import no.nav.mulighetsrommet.api.plugins.queryParameterUuid
 import no.nav.mulighetsrommet.api.responses.PaginationSummary
 import no.nav.mulighetsrommet.api.tilsagn.TilsagnTabellQuery
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
-import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.model.DataDrivenTableDto
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -68,13 +68,13 @@ fun Route.tilsagnRoutesGetAll() {
             ?.toSet()
         val pagination = getPaginationParams()
 
+        val context = NavAnsattContext(getNavIdent(), call.getAccessType().requireAzureAd())
         val response = tilsagnTabellQuery.getTabell(
             gjennomforingId = gjennomforingId,
             statuser = status,
             kostnadssteder = kostnadssteder,
             pagination = pagination,
-            navIdent = getNavIdent(),
-            onBehalfOf = PersonaliaService.OnBehalfOf.NavAnsatt(call.getAccessType().requireAzureAd()),
+            navAnsattContext = context,
         )
 
         call.respond(response)

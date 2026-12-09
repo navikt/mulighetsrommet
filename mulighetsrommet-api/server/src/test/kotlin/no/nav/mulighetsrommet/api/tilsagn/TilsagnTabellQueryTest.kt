@@ -7,6 +7,7 @@ import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
@@ -27,6 +28,7 @@ import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NorskIdent
+import no.nav.mulighetsrommet.tokenprovider.AccessType
 import java.util.UUID
 
 class TilsagnTabellQueryTest : FunSpec({
@@ -34,7 +36,8 @@ class TilsagnTabellQueryTest : FunSpec({
 
     val ansatt = NavAnsattFixture.MikkeMus.medRoller(setOf(NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK)))
     val personaliaService = mockk<PersonaliaService>()
-    val onBehalfOf = mockk<PersonaliaService.OnBehalfOf.NavAnsatt>()
+    val accessType = mockk<AccessType.OBO.AzureAd>()
+    val onBehalfOf = PersonaliaService.OnBehalfOf.NavAnsatt(accessType)
 
     val norskIdent = NorskIdent("12345678910")
     val prismodell = PrismodellFixtures.TilsagnPerDeltaker.copy(id = UUID.randomUUID())
@@ -79,8 +82,10 @@ class TilsagnTabellQueryTest : FunSpec({
         statuser = statuser,
         kostnadssteder = null,
         pagination = Pagination.all(),
-        navIdent = ansatt.navIdent,
-        onBehalfOf = onBehalfOf,
+        navAnsattContext = NavAnsattContext(
+            navIdent = ansatt.navIdent,
+            accessType = accessType,
+        ),
     )
 
     suspend fun lagreRoller(vararg roller: Rolle) {

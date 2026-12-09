@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.tilsagn
 
+import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
@@ -23,7 +24,6 @@ import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.model.DataDrivenTableDto
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NavEnhetNummer
-import no.nav.mulighetsrommet.model.NavIdent
 import java.util.UUID
 
 class TilsagnTabellQuery(
@@ -35,8 +35,7 @@ class TilsagnTabellQuery(
         statuser: List<TilsagnStatus>?,
         kostnadssteder: Set<NavEnhetNummer>?,
         pagination: Pagination,
-        navIdent: NavIdent,
-        onBehalfOf: PersonaliaService.OnBehalfOf.NavAnsatt,
+        navAnsattContext: NavAnsattContext,
     ): PaginatedDataDrivenTableResponse {
         val (tilsagn, alleKostnadssteder, config) = db.session {
             val side = queries.tilsagn.getAllPaginated(
@@ -51,7 +50,7 @@ class TilsagnTabellQuery(
             val visPersonalia = tilsagnPerDeltaker &&
                 type != null &&
                 type != GjennomforingType.ARENA &&
-                OkonomiAuthorization.kanLeseTilsagn(queries.ansatt.getOrError(navIdent), type).isRight()
+                OkonomiAuthorization.kanLeseTilsagn(queries.ansatt.getOrError(navAnsattContext.navIdent), type).isRight()
             Triple(
                 side,
                 queries.tilsagn.getKostnadssteder(gjennomforingId),
@@ -67,7 +66,7 @@ class TilsagnTabellQuery(
         val personalia = if (deltakerIder.isEmpty()) {
             emptyMap()
         } else {
-            personaliaService.getPersonalia(deltakerIder, onBehalfOf).associateBy { it.deltakerId }
+            personaliaService.getPersonalia(deltakerIder, PersonaliaService.OnBehalfOf.NavAnsatt(navAnsattContext.accessType)).associateBy { it.deltakerId }
         }
 
         val tabell = buildTilsagnTabell(tilsagn.items, config, personalia)
