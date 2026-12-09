@@ -41,7 +41,7 @@ class TilsagnOkonomiMapperTest : FunSpec({
         ) { tiltakskode, artskonto2026, artskonto2027 ->
             val gjennomforing = GjennomforingFixtures.createGjennomforingAvtale(
                 tiltakskode = tiltakskode,
-                prismodell = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker,
+                prismodell = PrismodellFixtures.TilsagnPerDeltaker,
             )
 
             TilsagnOkonomiMapper.toArtskonto(gjennomforing, periode2026) shouldBe artskonto2026
@@ -88,7 +88,7 @@ class TilsagnOkonomiMapperTest : FunSpec({
     test("lagret artskontokode endrer ikke artskonto for tilsagnsperioden") {
         val gjennomforing = GjennomforingFixtures.createGjennomforingAvtale(
             tiltakskode = Tiltakskode.STUDIESPESIALISERING,
-            prismodell = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker,
+            prismodell = PrismodellFixtures.TilsagnPerDeltaker,
         ).copy(artskontokode = Artskontokode.ENKELTPLASS_STUDIESPESIALISERING)
 
         TilsagnOkonomiMapper.toArtskonto(gjennomforing, periode2026) shouldBe Artskonto.STUDIESPESIALISERING
