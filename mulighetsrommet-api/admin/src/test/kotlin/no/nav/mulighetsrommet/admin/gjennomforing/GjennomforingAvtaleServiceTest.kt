@@ -3,6 +3,8 @@ package no.nav.mulighetsrommet.admin.gjennomforing
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.data.forAll
+import io.kotest.data.row
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
@@ -113,24 +115,38 @@ class GjennomforingAvtaleServiceTest : FunSpec({
 
         val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
 
-        test("setter artskontokode ved opprettelse") {
-            val avtale = AvtaleFixtures.oppfolging.copy(
-                id = UUID.randomUUID(),
-                tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
-            )
-            database.run {
-                repository.avtale.save(avtale)
-            }
-            val request = GjennomforingRequestFixtures.createGjennomforingRequest(avtale)
-            val gjennomforingRequest = request.copy(
-                detaljer = request.detaljer.copy(
-                    amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+        test("utleder og setter artskontokode ved opprettelse") {
+            forAll(
+                row(
+                    PrismodellFixtures.AnnenAvtaltPris,
+                    Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
                 ),
-            )
+                row(
+                    PrismodellFixtures.TilsagnPerDeltaker,
+                    Artskontokode.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                ),
+            ) { prismodell, artskontokode ->
+                val avtale = AvtaleFixtures.oppfolging.copy(
+                    id = UUID.randomUUID(),
+                    tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                    startDato = LocalDate.of(2026, 1, 1),
+                    sluttDato = LocalDate.of(2026, 12, 31),
+                    opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                    prisinfo = Avtale.Prisinfo.Egendefinert(listOf(prismodell)),
+                )
+                database.run { repository.avtale.save(avtale) }
 
-            service.create(gjennomforingRequest, bertilNavIdent).shouldBeRight()
-                .artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
+                val gjennomforingRequest = GjennomforingRequestFixtures.createGjennomforingRequest(avtale)
+                val request = gjennomforingRequest.copy(
+                    detaljer = gjennomforingRequest.detaljer.copy(
+                        amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+                    ),
+                )
+
+                service.create(request, bertilNavIdent, today = LocalDate.of(2026, 12, 8))
+                    .shouldBeRight()
+                    .artskontokode shouldBe artskontokode
+            }
         }
 
         test("oppretting av gjennomføring blir lagret som et utgående kafka-record") {
