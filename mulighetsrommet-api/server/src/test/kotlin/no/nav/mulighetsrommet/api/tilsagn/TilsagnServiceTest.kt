@@ -552,7 +552,7 @@ class TilsagnServiceTest : FunSpec({
         }
 
         test("tilsagn per deltaker sender artskonto etter tilsagnsåret") {
-            val prismodell = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker
+            val prismodell = PrismodellFixtures.TilsagnPerDeltaker
             val avtale = AvtaleFixtures.gruppeAmo.copy(
                 id = UUID.randomUUID(),
                 navn = "Norskopplæring",
