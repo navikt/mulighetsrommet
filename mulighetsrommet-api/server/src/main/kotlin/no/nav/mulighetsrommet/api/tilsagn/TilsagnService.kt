@@ -770,13 +770,7 @@ class TilsagnService(
         val bestilling = OpprettBestilling(
             bestillingsnummer = Bestillingsnummer(tilsagn.bestilling.bestillingsnummer),
             regnskapskonto = TilsagnOkonomiMapper.toRegnskapskonto(tilsagn.type),
-            artskonto = when (gjennomforing) {
-                is GjennomforingAvtale,
-                -> TilsagnOkonomiMapper.toArtskontoAvtale(gjennomforing.tiltakstype.tiltakskode)
-
-                is GjennomforingEnkeltplass,
-                -> TilsagnOkonomiMapper.toArtskontoEnkeltplass(gjennomforing.tiltakstype.tiltakskode)
-            },
+            artskonto = TilsagnOkonomiMapper.toArtskonto(gjennomforing, tilsagn.periode),
             arrangor = arrangor,
             kostnadssted = tilsagn.kostnadssted.enhetsnummer,
             avtalenummer = avtale?.sakarkivNummer?.value,

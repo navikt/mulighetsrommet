@@ -19,11 +19,14 @@ import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseReq
 import no.nav.mulighetsrommet.admin.navansatt.service.NavAnsattService
 import no.nav.mulighetsrommet.api.ApplicationConfigTest
 import no.nav.mulighetsrommet.api.QueryContext
+import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
@@ -143,7 +146,7 @@ class TilsagnServiceTest : FunSpec({
         database.truncateAll()
     }
 
-    val gyldigTilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 1, 1))
+    val gyldigTilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2028, 1, 1))
 
     fun createTilsagnService(
         navAnsattService: NavAnsattService = mockk(relaxed = true),
@@ -548,6 +551,62 @@ class TilsagnServiceTest : FunSpec({
                 }
         }
 
+        test("tilsagn per deltaker sender artskonto etter tilsagnsåret") {
+            val prismodell = PrismodellFixtures.AnnenAvtaltPrisTilsagnPerDeltaker
+            val avtale = AvtaleFixtures.gruppeAmo.copy(
+                id = UUID.randomUUID(),
+                navn = "Norskopplæring",
+                tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                startDato = LocalDate.of(2026, 1, 1),
+                sluttDato = LocalDate.of(2027, 12, 31),
+                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                prisinfo = Avtale.Prisinfo.Egendefinert(listOf(prismodell)),
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(
+                id = UUID.randomUUID(),
+                navn = "Norskopplæring",
+                tiltakskode = avtale.tiltakskode,
+                avtaleId = avtale.id,
+                startDato = LocalDate.of(2026, 1, 1),
+                sluttDato = LocalDate.of(2027, 12, 31),
+                prismodellId = prismodell.id,
+            )
+            val deltaker = DeltakerFixtures.createDeltaker(gjennomforingId = gjennomforing.id)
+            MulighetsrommetTestDomain(
+                avtaler = listOf(avtale),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+
+            val service = createTilsagnService()
+
+            forAll(
+                row("2026-12-01", "2026-12-31", Artskonto.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV),
+                row("2027-01-01", "2027-01-31", Artskonto.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV),
+            ) { periodeStart, periodeSlutt, artskonto ->
+                val tilsagnRequest = request.copy(
+                    id = UUID.randomUUID(),
+                    gjennomforingId = gjennomforing.id,
+                    periodeStart = periodeStart,
+                    periodeSlutt = periodeSlutt,
+                    beregning = beregningAnnenAvtaltPris(),
+                    deltakere = listOf(TilsagnDeltakerRequest(deltaker.id, null)),
+                )
+                val tilsagn = service.upsert(tilsagnRequest, Tiltaksadministrasjon).shouldBeRight()
+                service.godkjennTilsagn(tilsagn.id, Tiltaksadministrasjon).shouldBeRight()
+
+                val bestillinger = database.run { queries.kafkaProducerRecord.getRecords(50, listOf(BESTILLING_TOPIC)) }
+                    .map {
+                        Json.decodeFromString<OkonomiBestillingMelding>(it.value.decodeToString())
+                            .shouldBeTypeOf<OkonomiBestillingMelding.Bestilling>()
+                            .payload
+                    }
+                    .filter { it.bestillingsnummer == Bestillingsnummer(tilsagn.bestilling.bestillingsnummer) }
+                bestillinger.shouldHaveSize(1).single().artskonto shouldBe artskonto
+            }
+        }
+
         test("enkeltplass-gjennomføringer benytter artskonto for enkeltplasser i melding til økonomi") {
             val gjennomforing = GjennomforingDboFixtures.EnkelAmo.copy(
                 id = UUID.randomUUID(),
@@ -690,7 +749,10 @@ class TilsagnServiceTest : FunSpec({
                 navIdent = ansatt1,
                 aarsaker = listOf(TilsagnStatusAarsak.FEIL_BELOP),
                 begrunnelse = null,
-            ) shouldBeLeft TilsagnError.ManglerTilgang("Du kan ikke returnere tilsagnet fordi du mangler tilgang", setOf(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK, Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK))
+            ) shouldBeLeft TilsagnError.ManglerTilgang(
+                "Du kan ikke returnere tilsagnet fordi du mangler tilgang",
+                setOf(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK, Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK),
+            )
         }
 
         test("saksbehandler kan returnere tilsagn") {

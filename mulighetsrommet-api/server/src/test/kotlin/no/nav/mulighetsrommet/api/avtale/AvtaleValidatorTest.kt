@@ -619,6 +619,7 @@ class AvtaleValidatorTest : FunSpec({
             AvtaleValidator.validatePrismodeller(
                 request,
                 getContext(
+                    tiltakstype = TiltakstypeFixtures.NorskGrunnFOV,
                     previousPrismodellTypes = mapOf(
                         fraId to PrismodellType.TILSAGN_PER_DELTAKER,
                         tilId to PrismodellType.ANNEN_AVTALT_PRIS,
@@ -643,6 +644,7 @@ class AvtaleValidatorTest : FunSpec({
             AvtaleValidator.validatePrismodeller(
                 listOf(request),
                 getContext(
+                    tiltakstype = TiltakstypeFixtures.NorskGrunnFOV,
                     previousPrismodellTypes = mapOf(id to PrismodellType.TILSAGN_PER_DELTAKER),
                 ),
             ).shouldBeRight()
