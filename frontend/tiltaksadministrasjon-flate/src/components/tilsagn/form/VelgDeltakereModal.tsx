@@ -1,4 +1,4 @@
-import { Button, HStack, InlineMessage, Modal, VStack } from "@navikt/ds-react";
+import { Button, HStack, Modal, VStack } from "@navikt/ds-react";
 import { TilsagnDeltakerRequest, TilsagnDeltakerDto } from "@tiltaksadministrasjon/api-client";
 import { useState } from "react";
 import { TilsagnDeltakereTable } from "./TilsagnDeltakereTable";
@@ -30,9 +30,6 @@ export function VelgDeltakereModal({
     >
       <Modal.Body className="max-h-[70vh] overflow-y-auto">
         <VStack gap="space-8">
-          <InlineMessage status="info">
-            Du kan velge deltakere som overlapper med tilsagnsperioden
-          </InlineMessage>
           <TilsagnDeltakereTable
             deltakere={deltakere}
             selected={selected}
