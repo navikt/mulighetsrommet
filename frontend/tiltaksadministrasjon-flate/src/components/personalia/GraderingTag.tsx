@@ -1,6 +1,6 @@
 import { Tag } from "@navikt/ds-react";
 import { Gradering } from "@tiltaksadministrasjon/api-client";
-import { graderingVisning } from "./graderingVisning";
+import { graderingVisning } from "@mr/frontend-common/components/personalia/graderingVisning";
 
 const TAG_GRADERINGER: Gradering[] = [
   Gradering.STRENGT_FORTROLIG_ADRESSE,

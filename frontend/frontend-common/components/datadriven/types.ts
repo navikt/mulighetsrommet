@@ -55,7 +55,10 @@ export type DataElement =
     } & DataElementText)
   | ({
       type?: "DATA_ELEMENT_MONEY_AMOUNT";
-    } & DataElementMoneyAmount);
+    } & DataElementMoneyAmount)
+  | ({
+      type?: "DATA_ELEMENT_PERSONALIA";
+    } & DataElementPersonalia);
 
 export type DataElementLink = {
   text: string;
@@ -124,6 +127,20 @@ export type DataElementMoneyAmount = {
   value: null | string;
   currency: string;
 };
+
+export type DataElementPersonalia = {
+  navn: string;
+  norskIdent: null | string;
+  gradering: null | DataElementPersonaliaGradering;
+};
+
+export enum DataElementPersonaliaGradering {
+  STRENGT_FORTROLIG_ADRESSE = "STRENGT_FORTROLIG_ADRESSE",
+  STRENGT_FORTROLIG_UTLAND = "STRENGT_FORTROLIG_UTLAND",
+  FORTROLIG_ADRESSE = "FORTROLIG_ADRESSE",
+  SKJERMING = "SKJERMING",
+  GEOGRAFISK = "GEOGRAFISK",
+}
 
 export type DataElementDualText = {
   top: string;

@@ -2119,7 +2119,7 @@ paths:
           format: int32
       - name: gjennomforingId
         in: query
-        required: false
+        required: true
         deprecated: false
         explode: false
         schema:
@@ -7759,6 +7759,7 @@ components:
       - $ref: "#/components/schemas/DATA_ELEMENT_MONEY_AMOUNT"
       - $ref: "#/components/schemas/DATA_ELEMENT_MULTI_LINK_MODAL"
       - $ref: "#/components/schemas/DATA_ELEMENT_PERIODE"
+      - $ref: "#/components/schemas/DATA_ELEMENT_PERSONALIA"
       - $ref: "#/components/schemas/DATA_ELEMENT_STATUS"
       - $ref: "#/components/schemas/DATA_ELEMENT_TEXT"
       discriminator:
@@ -7769,6 +7770,7 @@ components:
           DATA_ELEMENT_MONEY_AMOUNT: "#/components/schemas/DATA_ELEMENT_MONEY_AMOUNT"
           DATA_ELEMENT_MULTI_LINK_MODAL: "#/components/schemas/DATA_ELEMENT_MULTI_LINK_MODAL"
           DATA_ELEMENT_PERIODE: "#/components/schemas/DATA_ELEMENT_PERIODE"
+          DATA_ELEMENT_PERSONALIA: "#/components/schemas/DATA_ELEMENT_PERSONALIA"
           DATA_ELEMENT_STATUS: "#/components/schemas/DATA_ELEMENT_STATUS"
           DATA_ELEMENT_TEXT: "#/components/schemas/DATA_ELEMENT_TEXT"
     DATA_ELEMENT_LINK:
@@ -7846,6 +7848,31 @@ components:
       required:
       - slutt
       - start
+    DATA_ELEMENT_PERSONALIA:
+      type: object
+      properties:
+        navn:
+          type: string
+        norskIdent:
+          type:
+          - "null"
+          - string
+        gradering:
+          oneOf:
+          - type: "null"
+          - $ref: "#/components/schemas/DataElement.Personalia.Gradering"
+      required:
+      - gradering
+      - navn
+      - norskIdent
+    DataElement.Personalia.Gradering:
+      type: string
+      enum:
+      - STRENGT_FORTROLIG_ADRESSE
+      - STRENGT_FORTROLIG_UTLAND
+      - FORTROLIG_ADRESSE
+      - SKJERMING
+      - GEOGRAFISK
     DATA_ELEMENT_TEXT:
       type: object
       properties:

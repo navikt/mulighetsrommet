@@ -1,6 +1,6 @@
 import { EarthIcon, EyeSlashIcon, ShieldLockIcon } from "@navikt/aksel-icons";
-import { AkselColor } from "@navikt/ds-react/types/theme";
-import { Gradering } from "@tiltaksadministrasjon/api-client";
+import type { AkselColor } from "@navikt/ds-react/types/theme";
+import type { DataElementPersonaliaGradering } from "../datadriven/types";
 
 export interface GraderingVisning {
   Ikon: typeof ShieldLockIcon;
@@ -8,23 +8,26 @@ export interface GraderingVisning {
   color: AkselColor;
 }
 
-export function graderingVisning(gradering: Gradering): GraderingVisning | null {
+export function graderingVisning(
+  gradering: `${DataElementPersonaliaGradering}` | "UGRADERT" | null,
+): GraderingVisning | null {
   switch (gradering) {
-    case Gradering.STRENGT_FORTROLIG_ADRESSE:
+    case "STRENGT_FORTROLIG_ADRESSE":
       return { Ikon: ShieldLockIcon, label: "Strengt fortrolig adresse", color: "warning" };
-    case Gradering.STRENGT_FORTROLIG_UTLAND:
+    case "STRENGT_FORTROLIG_UTLAND":
       return { Ikon: ShieldLockIcon, label: "Strengt fortrolig utland", color: "warning" };
-    case Gradering.FORTROLIG_ADRESSE:
+    case "FORTROLIG_ADRESSE":
       return { Ikon: ShieldLockIcon, label: "Fortrolig adresse", color: "warning" };
-    case Gradering.SKJERMING:
+    case "SKJERMING":
       return { Ikon: EyeSlashIcon, label: "Skjermet", color: "warning" };
-    case Gradering.GEOGRAFISK:
+    case "GEOGRAFISK":
       return {
         Ikon: EarthIcon,
         label: "Du har ikke tilgang til brukerens geografiske område",
         color: "warning",
       };
-    case Gradering.UGRADERT:
+    case "UGRADERT":
+    case null:
       return null;
   }
 }
