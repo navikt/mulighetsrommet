@@ -605,12 +605,12 @@ class GjennomforingEnkeltplassService(
     private fun QueryContext.upsert(upsert: UpsertArenaEnkeltplass): GjennomforingEnkeltplass {
         val tiltakstype = tiltakstyper.getByTiltakskode(upsert.tiltakskode)
 
-        val prismodellId = upsertPrismodell(upsert.id, upsert.prismodell)
+        val prismodell = upsertPrismodell(upsert.id, upsert.prismodell)
         val dbo = UpsertGjennomforing(
             type = GjennomforingType.ENKELTPLASS,
             id = upsert.id,
             tiltakskode = tiltakstype.tiltakskode,
-            artskontokode = utledArtskontokode(tiltakstype.tiltakskode, GjennomforingOppstartstype.ENKELTPLASS),
+            artskontokode = utledArtskontokode(tiltakstype.tiltakskode, prismodell.type),
             arrangorId = upsert.arrangorId,
             navn = upsert.navn ?: tiltakstype.navn,
             startDato = upsert.startDato,
@@ -622,7 +622,7 @@ class GjennomforingEnkeltplassService(
             pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
             arenaTiltaksnummer = upsert.arenaTiltaksnummer,
             arenaAnsvarligEnhet = upsert.arenaAnsvarligEnhet,
-            prismodellId = prismodellId,
+            prismodellId = prismodell.id,
             ansvarligEnhet = upsert.ansvarligEnhet,
             avtaleId = null,
         )
@@ -806,10 +806,11 @@ class GjennomforingEnkeltplassService(
     private fun QueryContext.upsertPrismodell(
         gjennomforingId: UUID,
         prismodell: UpsertEnkeltplass.Prismodell,
-    ): UUID {
+    ): Prismodell {
         val prismodellId = queries.gjennomforing.getPrismodell(gjennomforingId)?.id ?: UUID.randomUUID()
-        repository.prismodell.upsert(toPrismodell(prismodellId, prismodell))
-        return prismodellId
+        val result = toPrismodell(prismodellId, prismodell)
+        repository.prismodell.upsert(result)
+        return result
     }
 
     private fun toPrismodell(id: UUID, prismodell: UpsertEnkeltplass.Prismodell): Prismodell = when (prismodell) {

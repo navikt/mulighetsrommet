@@ -97,6 +97,7 @@ object GjennomforingValidator {
         }
 
         val result = validateDetaljer(ctx, id, request).bind()
+        val prismodell = ctx.avtale.prisinfo.toList().single { it.id == result.detaljer.prismodellId }
         validate(result.detaljer.status == GjennomforingStatusType.GJENNOMFORES) {
             FieldError.of(
                 "Du kan ikke opprette en gjennomføring med status ${result.detaljer.status.beskrivelse}",
@@ -109,7 +110,7 @@ object GjennomforingValidator {
                 id = id,
                 type = GjennomforingType.AVTALE,
                 tiltakskode = ctx.avtale.tiltakskode,
-                artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, result.detaljer.oppstart),
+                artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, prismodell.type),
                 avtaleId = ctx.avtale.id,
                 arrangorId = result.detaljer.arrangorId,
                 navn = result.detaljer.navn,
