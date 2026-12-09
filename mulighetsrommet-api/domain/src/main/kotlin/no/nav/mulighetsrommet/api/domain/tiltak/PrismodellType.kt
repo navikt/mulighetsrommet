@@ -90,6 +90,14 @@ object Prismodeller {
         Tiltakskode.JOBBKLUBB,
         Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
         Tiltakskode.GRUPPE_FAG_OG_YRKESOPPLAERING,
+        -> listOf(
+            PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED,
+            PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,
+            PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_HELE_UKE,
+            PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
+            PrismodellType.ANNEN_AVTALT_PRIS,
+        )
+
         Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
         Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
         Tiltakskode.STUDIESPESIALISERING,
@@ -99,8 +107,8 @@ object Prismodeller {
             PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,
             PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_HELE_UKE,
             PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
-            PrismodellType.ANNEN_AVTALT_PRIS,
             PrismodellType.TILSAGN_PER_DELTAKER,
+            PrismodellType.ANNEN_AVTALT_PRIS,
         )
 
         else -> listOf()

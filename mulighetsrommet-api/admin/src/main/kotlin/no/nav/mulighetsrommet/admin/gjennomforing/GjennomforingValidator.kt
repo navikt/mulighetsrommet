@@ -256,7 +256,7 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::oppmoteSted,
             )
         }
-        validateNotNull(detaljer.prismodellId) {
+        validate(ctx.avtale.prisinfo.toList().any { it.id == detaljer.prismodellId }) {
             FieldError.of(
                 "Du må velge en prismodell fra avtalen",
                 GjennomforingDetaljerRequest::prismodellId,
