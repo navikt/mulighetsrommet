@@ -17,12 +17,14 @@ import io.ktor.http.contentType
 import no.nav.mulighetsrommet.admin.navansatt.EntraGroupNavAnsattRolleMapping
 import no.nav.mulighetsrommet.api.ApplicationConfigTest
 import no.nav.mulighetsrommet.api.clients.pdl.PdlGradering
+import no.nav.mulighetsrommet.api.clients.tilgangsmaskin.TilgangsmaskinResponse
 import no.nav.mulighetsrommet.api.createAuthConfig
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures
 import no.nav.mulighetsrommet.api.fixtures.setTilsagnStatus
@@ -41,6 +43,7 @@ import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.ktor.createMockEngine
+import no.nav.mulighetsrommet.ktor.respondJson
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.ProblemDetail
@@ -96,14 +99,76 @@ class TilsagnRoutesTest : FunSpec({
         database.truncateAll()
     }
 
-    fun appConfig(avvistGrunn: String) = ApplicationConfigTest.copy(
+    fun appConfig(avvistGrunn: String? = null) = ApplicationConfigTest.copy(
         auth = createAuthConfig(oauth, roles = setOf(okonomiLesRolle, generellRolle, saksbehandlerRolle)),
         engine = createMockEngine {
             mockPdlEmptyResult()
             mockAmtDeltakerPersonalia(gradering = PdlGradering.UGRADERT)
-            mockTilgangsmaskinenForbidden(avvistGrunn)
+            if (avvistGrunn != null) {
+                mockTilgangsmaskinenForbidden(avvistGrunn)
+            } else {
+                post("/tilgangsmaskin/api/v1/bulk/obo") {
+                    respondJson(
+                        TilgangsmaskinResponse(listOf(TilgangsmaskinResponse.Resultat("12345678901", 204))),
+                        HttpStatusCode.MultiStatus,
+                    )
+                }
+            }
         },
     )
+
+    fun klargjorTilsagnPerDeltaker() {
+        val prismodell = PrismodellFixtures.AnnenAvtaltPris.copy(id = UUID.randomUUID(), tilsagnPerDeltaker = true)
+        database.api.session {
+            queries.prismodell.upsert(prismodell)
+            queries.gjennomforing.upsert(GjennomforingDboFixtures.AFT1.copy(prismodellId = prismodell.id))
+        }
+    }
+
+    test("tilsagnstabellen viser navn og fødselsnummer når den ansatte har tilgang") {
+        klargjorTilsagnPerDeltaker()
+
+        withTestApplication(appConfig()) {
+            val claims = getAnsattClaims(ansatt, setOf(okonomiLesRolle, generellRolle))
+            val response = client.get("/api/tiltaksadministrasjon/tilsagn?gjennomforingId=${deltaker.gjennomforingId}") {
+                bearerAuth(oauth.issueToken(claims = claims).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.OK
+            response.body<PaginatedDataDrivenTableResponse>().table.rows.single().cells["deltakere"] shouldBe
+                DataElement.Personalia(navn = "Nordmann, Ola", norskIdent = "12345678901", gradering = null)
+        }
+    }
+
+    test("tilsagnstabellen skjuler navn og fødselsnummer når tilgang til deltakeren er avvist") {
+        klargjorTilsagnPerDeltaker()
+
+        withTestApplication(appConfig("AVVIST_SKJERMING")) {
+            val claims = getAnsattClaims(ansatt, setOf(okonomiLesRolle, generellRolle))
+            val response = client.get("/api/tiltaksadministrasjon/tilsagn?gjennomforingId=${deltaker.gjennomforingId}") {
+                bearerAuth(oauth.issueToken(claims = claims).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.OK
+            response.body<PaginatedDataDrivenTableResponse>().table.rows.single().cells["deltakere"] shouldBe
+                DataElement.Personalia(navn = "Skjermet", norskIdent = null, gradering = DataElement.Personalia.Gradering.SKJERMING)
+        }
+    }
+
+    test("tilsagnstabellen viser kun antall deltakere når den ansatte mangler økonomirolle") {
+        klargjorTilsagnPerDeltaker()
+
+        withTestApplication(appConfig()) {
+            val claims = getAnsattClaims(ansatt, setOf(generellRolle))
+            val response = client.get("/api/tiltaksadministrasjon/tilsagn?gjennomforingId=${deltaker.gjennomforingId}") {
+                bearerAuth(oauth.issueToken(claims = claims).serialize())
+            }
+
+            response.status shouldBe HttpStatusCode.OK
+            response.body<PaginatedDataDrivenTableResponse>().table.rows.single().cells["deltakere"] shouldBe
+                DataElement.text("1 deltaker")
+        }
+    }
 
     test("filtrer tilsagn på kostnadssteder sammen med eksisterende filtre") {
         database.api.session {
