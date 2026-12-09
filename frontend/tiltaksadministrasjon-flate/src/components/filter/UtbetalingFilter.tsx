@@ -6,7 +6,6 @@ import { UtbetalingStatusDtoType } from "@tiltaksadministrasjon/api-client";
 import { KostnadsstedFilter } from "./KostnadsstedFilter";
 import { CheckboxList } from "./CheckboxList";
 import { UTBETALING_STATUS_OPTIONS, UTBETALING_TYPE_OPTIONS } from "@/utils/filterUtils";
-import { type FilterKilde } from "@/sporing/useUmami";
 import { useUtbetalingKostnadssteder } from "@/api/utbetaling/useUtbetalingKostnadssteder";
 import {
   utbetalingFilterAccordionAtom,
@@ -16,7 +15,7 @@ import {
 interface Props {
   gjennomforingId: string;
   filter: UtbetalingFilterType;
-  updateFilter: (values: Partial<UtbetalingFilterType>, kilde?: FilterKilde) => void;
+  updateFilter: (values: Partial<UtbetalingFilterType>) => void;
 }
 
 const statusGrupper: {
@@ -68,7 +67,7 @@ export function UtbetalingFilter({ filter, updateFilter, gjennomforingId }: Prop
   };
   const handleSelectAllTypes = (checked: boolean) => {
     const type = checked ? UTBETALING_TYPE_OPTIONS.map((t) => t.value) : [];
-    updateFilter({ type, page: 1 }, checked ? "velg_alle" : "fjern_alle");
+    updateFilter({ type, page: 1 });
   };
   const [accordionsOpen, setAccordionsOpen] = useAtom(utbetalingFilterAccordionAtom);
 
@@ -102,20 +101,13 @@ export function UtbetalingFilter({ filter, updateFilter, gjennomforingId }: Prop
               })),
           }))}
           value={filter.statuser}
-          onChange={(statuser, change) => {
-            updateFilter(
-              {
-                statuser: UTBETALING_STATUS_OPTIONS.filter(({ value }) =>
-                  statuser.includes(value),
-                ).map(({ value }) => value),
-                page: 1,
-              },
-              change?.type === "group"
-                ? change.checked
-                  ? "velg_alle"
-                  : "fjern_alle"
-                : "enkeltvalg",
-            );
+          onChange={(statuser) => {
+            updateFilter({
+              statuser: UTBETALING_STATUS_OPTIONS.filter(({ value }) =>
+                statuser.includes(value),
+              ).map(({ value }) => value),
+              page: 1,
+            });
           }}
         />
       </FilterAccordion>
