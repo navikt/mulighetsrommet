@@ -51,7 +51,7 @@ import {
 import { UtbetalingTypeTag } from "@mr/frontend-common/components/utbetaling/UtbetalingTypeTag";
 import { TwoColumnGrid } from "@/layouts/TwoColumGrid";
 import { BetalingsinformasjonDetaljer } from "@/components/utbetaling/BetalingsinformasjonDetaljer";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import {
   FileCheckmarkIcon,
   FilePdfIcon,
@@ -75,6 +75,8 @@ import { aarsakTilTekst } from "@/utils/Utils";
 import { BekreftAvbrytelseModal } from "@/components/utbetaling/BekreftAvbrytelseModal";
 import { fetchVedleggPdfBlob, useVedleggForUtbetaling } from "@/api/utbetaling/useVedleggPdfBlob";
 import { useOpenPdfInNewTab } from "@/hooks/useOpenPdfInNewTab";
+import { Laster } from "@/components/laster/Laster";
+import { InlineErrorBoundary } from "@/ErrorBoundary";
 
 function useUtbetalingDetaljerData() {
   const { utbetalingId } = useRequiredParams(["utbetalingId"]);
@@ -87,11 +89,9 @@ export function UtbetalingDetaljerPage() {
   const navigate = useNavigate();
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [modalVariant, setModalVariant] = useState<UtbetalingHandling | null>(null);
-  const { open, feilmelding } = useOpenPdfInNewTab();
 
   const { utbetaling, handlinger, beregning } = useUtbetalingDetaljerData();
   const { data: utbetalingLinjer } = useUtbetalingsLinjer(utbetaling.id);
-  const { data: vedlegg = [] } = useVedleggForUtbetaling(utbetaling.id);
 
   const { gjennomforingId, periode, tilskuddstype } = utbetaling;
 
@@ -285,34 +285,11 @@ export function UtbetalingDetaljerPage() {
                   <MetadataVStack
                     label="Dokumenter"
                     value={
-                      vedlegg.length > 0 ? (
-                        <VStack gap="space-4">
-                          {vedlegg.map((vedlegg) => (
-                            <Button
-                              key={vedlegg.dokumentInfoId}
-                              type="button"
-                              variant="tertiary"
-                              size="small"
-                              onClick={() =>
-                                open(() =>
-                                  fetchVedleggPdfBlob(utbetaling.id, vedlegg.dokumentInfoId),
-                                )
-                              }
-                              className="self-start"
-                              icon={<FilePdfIcon aria-hidden />}
-                            >
-                              {vedlegg.tittel || "Vedlegg"}
-                            </Button>
-                          ))}
-                          {feilmelding && (
-                            <InlineMessage status="error" size="small">
-                              {feilmelding}
-                            </InlineMessage>
-                          )}
-                        </VStack>
-                      ) : (
-                        <BodyShort>Fant ingen tilgjengelige dokumenter</BodyShort>
-                      )
+                      <InlineErrorBoundary>
+                        <Suspense fallback={<Laster size="small" />}>
+                          <UtbetalingDokumenter utbetalingId={utbetaling.id} />
+                        </Suspense>
+                      </InlineErrorBoundary>
                     }
                   />
                   {utbetaling.journalpostId && (
@@ -398,6 +375,36 @@ export function UtbetalingDetaljerPage() {
         </HStack>
       </VStack>
     </VStack>
+  );
+}
+
+function UtbetalingDokumenter({ utbetalingId }: { utbetalingId: string }) {
+  const { data: vedlegg = [] } = useVedleggForUtbetaling(utbetalingId);
+  const { open, feilmelding } = useOpenPdfInNewTab();
+
+  return vedlegg.length > 0 ? (
+    <VStack gap="space-4">
+      {vedlegg.map((vedlegg) => (
+        <Button
+          key={vedlegg.dokumentInfoId}
+          type="button"
+          variant="tertiary"
+          size="small"
+          onClick={() => open(() => fetchVedleggPdfBlob(utbetalingId, vedlegg.dokumentInfoId))}
+          className="self-start"
+          icon={<FilePdfIcon aria-hidden />}
+        >
+          {vedlegg.tittel || "Vedlegg"}
+        </Button>
+      ))}
+      {feilmelding && (
+        <InlineMessage status="error" size="small">
+          {feilmelding}
+        </InlineMessage>
+      )}
+    </VStack>
+  ) : (
+    <BodyShort>Fant ingen tilgjengelige dokumenter</BodyShort>
   );
 }
 

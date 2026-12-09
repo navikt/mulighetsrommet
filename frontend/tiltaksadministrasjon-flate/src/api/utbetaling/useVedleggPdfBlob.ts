@@ -1,5 +1,5 @@
 import { UtbetalingService } from "@tiltaksadministrasjon/api-client";
-import { useApiQuery } from "@mr/frontend-common";
+import { useApiSuspenseQuery } from "@mr/frontend-common";
 
 export async function fetchVedleggPdfBlob(
   utbetalingId: string,
@@ -12,9 +12,8 @@ export async function fetchVedleggPdfBlob(
 }
 
 export function useVedleggForUtbetaling(utbetalingId: string) {
-  return useApiQuery({
+  return useApiSuspenseQuery({
     queryKey: ["utbetalingVedlegg", utbetalingId],
     queryFn: async () => UtbetalingService.getUtbetalingVedleggData({ path: { id: utbetalingId } }),
-    throwOnError: false,
   });
 }
