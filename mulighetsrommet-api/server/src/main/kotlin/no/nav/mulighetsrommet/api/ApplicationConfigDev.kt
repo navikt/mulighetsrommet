@@ -80,7 +80,7 @@ val ApplicationConfigDev = AppConfig(
         },
     ),
     okonomi = run {
-        val slutt = LocalDate.of(2027, 1, 1)
+        val slutt = LocalDate.of(2028, 1, 1)
         OkonomiConfig(
             gyldigTilsagnPeriode = Tiltakskode.entries.associateWith {
                 Periode(LocalDate.of(2025, 1, 1), slutt)

@@ -80,7 +80,7 @@ val ApplicationConfigProd = AppConfig(
         },
     ),
     okonomi = run {
-        val slutt = LocalDate.of(2027, 1, 1)
+        val slutt = LocalDate.of(2028, 1, 1)
         OkonomiConfig(
             gyldigTilsagnPeriode = mapOf(
                 Tiltakskode.ARBEIDSFORBEREDENDE_TRENING to Periode(LocalDate.of(2025, 7, 1), slutt),
