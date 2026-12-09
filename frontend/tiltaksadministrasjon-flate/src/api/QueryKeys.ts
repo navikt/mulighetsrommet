@@ -4,6 +4,7 @@ import {
   GetAvtalerData,
   GetGjennomforingerData,
   GetTilsagnTableDataData,
+  GetUtbetalingerData,
   LagretFilterType,
   NotificationStatus,
   Rolle,
@@ -69,9 +70,15 @@ export const QueryKeys = {
   utdanninger: () => ["utdanninger"],
   lagredeFilter: (dokumenttype?: LagretFilterType) =>
     ["lagredeFilter", dokumenttype].filter((part) => part !== undefined),
-  utbetalingerByGjennomforing: (gjennomforingId?: string) => [
+  utbetalingerByGjennomforing: (
+    gjennomforingId?: string,
+    filter?: Pick<GetUtbetalingerData, "query">,
+  ) =>
+    ["utbetaling-for-gjennomforing", gjennomforingId, filter].filter((part) => part !== undefined),
+  utbetalingKostnadssteder: (gjennomforingId: string) => [
     "utbetaling-for-gjennomforing",
     gjennomforingId,
+    "kostnadssteder",
   ],
   utbetaling: (utbetalingId?: string) =>
     ["utbetaling", utbetalingId].filter((part) => part !== undefined),

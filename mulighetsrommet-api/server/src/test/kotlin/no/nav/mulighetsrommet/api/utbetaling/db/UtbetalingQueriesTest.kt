@@ -1,6 +1,7 @@
 package no.nav.mulighetsrommet.api.utbetaling.db
 
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
@@ -13,17 +14,25 @@ import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures.Tilsagn1
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures.Tilsagn2
+import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures.createTilsagn
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures.utbetaling1
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.AFT1
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.VTA1
+import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingStatusDto.Type
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingSum
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
+import no.nav.mulighetsrommet.api.utbetaling.api.toDto
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsesprosentPeriode
@@ -45,6 +54,7 @@ import no.nav.mulighetsrommet.model.JournalpostId
 import no.nav.mulighetsrommet.model.Kid
 import no.nav.mulighetsrommet.model.Kontonummer
 import no.nav.mulighetsrommet.model.NOK
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Valuta
 import java.time.Instant
@@ -809,6 +819,366 @@ class UtbetalingQueriesTest : FunSpec({
                         ),
                     )
                 }
+            }
+        }
+    }
+
+    context("hent utbetalinger for gjennomføring med filter") {
+        val venterPaArrangor = utbetaling1.copy(
+            status = UtbetalingStatusType.GENERERT,
+        )
+        val utbetalt = UtbetalingFixtures.utbetaling2.copy(
+            status = UtbetalingStatusType.UTBETALT,
+        )
+        val korrigering = UtbetalingFixtures.utbetaling3.copy(
+            gjennomforingId = AFT1.id,
+            status = UtbetalingStatusType.TIL_BEHANDLING,
+            korreksjonGjelderUtbetalingId = utbetaling1.id,
+            korreksjonBegrunnelse = "Fordi",
+        )
+        val annenGjennomforing = utbetaling.copy(
+            gjennomforingId = VTA1.id,
+        )
+
+        val utbetalingLinjeTilsagn1 = UtbetalingFixtures.utbetalingLinje1
+        val utbetalingLinjeTilsagn2 = UtbetalingFixtures.utbetalingLinje2.copy(
+            utbetalingId = utbetalt.id,
+            periode = utbetalt.periode,
+        )
+
+        val testDomain = domain.copy(
+            utbetalinger = listOf(venterPaArrangor, utbetalt, korrigering, annenGjennomforing),
+            utbetalingLinjer = listOf(utbetalingLinjeTilsagn1, utbetalingLinjeTilsagn2),
+        )
+
+        val ekstraTilsagn = createTilsagn(lopenummer = 3)
+        val testDomainMedFlereKostnadssteder = testDomain.copy(
+            tilsagn = testDomain.tilsagn + ekstraTilsagn,
+            utbetalingLinjer = testDomain.utbetalingLinjer + listOf(
+                utbetalingLinjeTilsagn1.copy(
+                    id = UUID.randomUUID(),
+                    utbetalingId = utbetalt.id,
+                    periode = utbetalt.periode,
+                    lopenummer = 2,
+                    fakturanummer = "${Tilsagn1.bestillingsnummer}-2",
+                ),
+                utbetalingLinjeTilsagn2.copy(
+                    id = UUID.randomUUID(),
+                    tilsagnId = ekstraTilsagn.id,
+                    lopenummer = 3,
+                    fakturanummer = "${ekstraTilsagn.bestillingsnummer}-1",
+                ),
+            ),
+        )
+
+        val forsteSide = Pagination.of(page = 1, size = 10)
+
+        test("filtrerer på gjennomføring og paginerer") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    pagination = forsteSide,
+                ).should {
+                    it.totalCount shouldBe 3
+                    it.items.map { it.id } shouldContainExactlyInAnyOrder listOf(
+                        venterPaArrangor.id,
+                        utbetalt.id,
+                        korrigering.id,
+                    )
+                }
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    pagination = Pagination.of(page = 2, size = 2),
+                ).should {
+                    it.totalCount shouldBe 3
+                    it.items.shouldHaveSize(1)
+                }
+            }
+        }
+
+        test("filtrerer på status") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    statuser = setOf(Type.VENTER_PA_ARRANGOR),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(venterPaArrangor.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    statuser = setOf(Type.UTBETALT, Type.KLAR_TIL_BEHANDLING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(utbetalt.id, korrigering.id)
+            }
+        }
+
+        test("filtrerer på type") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.KORRIGERING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(korrigering.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.INNSENDING),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(venterPaArrangor.id, utbetalt.id)
+            }
+        }
+
+        test("filtrerer på kostnadssted") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    kostnadssteder = setOf(NavEnhetNummer("0502")),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(utbetalt.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    kostnadssteder = setOf(NavEnhetNummer("0400"), NavEnhetNummer("0502")),
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldContainExactlyInAnyOrder listOf(venterPaArrangor.id, utbetalt.id)
+            }
+        }
+
+        test("sorterer utbetalinger") {
+            database.runAndRollback {
+                testDomainMedFlereKostnadssteder.initialize()
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "statusType-ascending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(korrigering.id, utbetalt.id, venterPaArrangor.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "statusType-descending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(venterPaArrangor.id, utbetalt.id, korrigering.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "periodeStart-descending",
+                    pagination = forsteSide,
+                ).items.first().id shouldBe venterPaArrangor.id
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "belopUtbetalt-descending",
+                    pagination = forsteSide,
+                ).items.first().id shouldBe utbetalt.id
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "kostnadssteder-ascending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(utbetalt.id, venterPaArrangor.id, korrigering.id)
+
+                queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    sortering = "kostnadssteder-descending",
+                    pagination = forsteSide,
+                ).items.map { it.id } shouldBe listOf(venterPaArrangor.id, utbetalt.id, korrigering.id)
+            }
+        }
+
+        test("kostnadssteder er alfabetisk sortert og uten duplikater") {
+            database.runAndRollback {
+                testDomainMedFlereKostnadssteder.initialize()
+
+                val utbetalinger = queries.utbetaling.getAllPaginated(
+                    gjennomforingId = AFT1.id,
+                    pagination = forsteSide,
+                ).items
+
+                utbetalinger.single { it.id == utbetalt.id }.kostnadssteder shouldBe listOf(
+                    KostnadsstedDto(navn = "Nav Gjøvik", enhetsnummer = NavEnhetNummer("0502")),
+                    KostnadsstedDto(navn = "Nav Innlandet", enhetsnummer = NavEnhetNummer("0400")),
+                )
+                utbetalinger.single { it.id == korrigering.id }.kostnadssteder shouldBe emptyList()
+            }
+        }
+
+        test("henter kostnadssteder fra utbetalingslinjer") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getGjennomforingKostnadssteder(AFT1.id) shouldBe listOf(
+                    NavEnhetNummer("0400"),
+                    NavEnhetNummer("0502"),
+                )
+                queries.utbetaling.getGjennomforingKostnadssteder(VTA1.id) shouldBe listOf()
+            }
+        }
+
+        test("summerer utbetalt beløp for filtrerte utbetalinger") {
+            database.runAndRollback {
+                testDomain.initialize()
+
+                queries.utbetaling.getSumUtbetalt(gjennomforingId = AFT1.id) shouldBe listOf(
+                    UtbetalingSum(belop = 150, valuta = Valuta.NOK),
+                )
+                queries.utbetaling.getSumUtbetalt(
+                    gjennomforingId = AFT1.id,
+                    typer = setOf(UtbetalingType.KORRIGERING),
+                ) shouldBe listOf(
+                    UtbetalingSum(belop = 0, valuta = Valuta.NOK),
+                )
+            }
+        }
+    }
+
+    context("mapping i view_utbetaling_dto") {
+        val pagination = Pagination.of(page = 1, size = 10)
+
+        test("mapper utbetalingsstatus til statustype") {
+            database.runAndRollback {
+                domain.initialize()
+
+                val forventedeStatuser = mapOf(
+                    UtbetalingStatusType.GENERERT to Type.VENTER_PA_ARRANGOR,
+                    UtbetalingStatusType.TIL_BEHANDLING to Type.KLAR_TIL_BEHANDLING,
+                    UtbetalingStatusType.TIL_GODKJENNING to Type.TIL_GODKJENNING,
+                    UtbetalingStatusType.RETURNERT to Type.RETURNERT,
+                    UtbetalingStatusType.FERDIG_BEHANDLET to Type.OVERFORT_TIL_UTBETALING,
+                    UtbetalingStatusType.DELVIS_UTBETALT to Type.DELVIS_UTBETALT,
+                    UtbetalingStatusType.UTBETALT to Type.UTBETALT,
+                    UtbetalingStatusType.TIL_AVBRYTELSE to Type.TIL_AVBRYTELSE,
+                    UtbetalingStatusType.AVBRUTT to Type.AVBRUTT_AV_ARRANGOR,
+                )
+                forventedeStatuser.keys shouldBe UtbetalingStatusType.entries.toSet()
+
+                forventedeStatuser.forEach { (status, forventet) ->
+                    queries.utbetaling.upsert(utbetaling.copy(status = status))
+
+                    queries.utbetaling.getDtoOrError(utbetaling.id).status.type shouldBe forventet
+                    queries.utbetaling.getAllPaginated(pagination = pagination).items.single().status.type shouldBe forventet
+
+                    if (status == UtbetalingStatusType.GENERERT) {
+                        queries.utbetaling.getAll().single().status.type shouldBe Type.VENTER_PA_ARRANGOR
+                    }
+                }
+            }
+        }
+
+        test("SQL og Kotlin mapper tilskuddstype og korreksjon til samme utbetalingstype") {
+            database.runAndRollback {
+                domain.copy(utbetalinger = listOf(utbetaling1)).initialize()
+
+                val forventedeTyper = mapOf(
+                    Tilskuddstype.TILTAK_DRIFTSTILSKUDD to UtbetalingType.INNSENDING,
+                    Tilskuddstype.TILTAK_INVESTERINGER to UtbetalingType.INVESTERING,
+                    Tilskuddstype.TILTAK_OPPLAERING_TILSKUDD to UtbetalingType.INNSENDING,
+                )
+                forventedeTyper.keys shouldBe Tilskuddstype.entries.toSet()
+
+                forventedeTyper.forEach { (tilskuddstype, forventetType) ->
+                    listOf(
+                        null to forventetType,
+                        utbetaling1.id to UtbetalingType.KORRIGERING,
+                    ).forEach { (korreksjonId, forventet) ->
+                        queries.utbetaling.upsert(
+                            utbetaling.copy(
+                                tilskuddstype = tilskuddstype,
+                                korreksjonGjelderUtbetalingId = korreksjonId,
+                                korreksjonBegrunnelse = if (korreksjonId != null) "Korrigering" else null,
+                            ),
+                        )
+
+                        queries.utbetaling.getDtoOrError(utbetaling.id).type shouldBe forventet.toDto()
+                        queries.utbetaling.getAllPaginated(pagination = pagination)
+                            .items.single { it.id == utbetaling.id }.type shouldBe forventet.toDto()
+                        UtbetalingType.from(korreksjonId, tilskuddstype) shouldBe forventet
+                    }
+                }
+            }
+        }
+
+        test("utbetalt beløp følger samme ferdigstatus i SQL og Kotlin") {
+            database.runAndRollback {
+                domain.copy(
+                    utbetalinger = listOf(utbetaling1),
+                    utbetalingLinjer = listOf(UtbetalingFixtures.utbetalingLinje1, UtbetalingFixtures.utbetalingLinje2),
+                ).initialize()
+
+                val forventedeBelop = mapOf(
+                    UtbetalingStatusType.GENERERT to null,
+                    UtbetalingStatusType.TIL_BEHANDLING to null,
+                    UtbetalingStatusType.TIL_GODKJENNING to null,
+                    UtbetalingStatusType.RETURNERT to null,
+                    UtbetalingStatusType.FERDIG_BEHANDLET to 350.NOK,
+                    UtbetalingStatusType.DELVIS_UTBETALT to 350.NOK,
+                    UtbetalingStatusType.UTBETALT to 350.NOK,
+                    UtbetalingStatusType.TIL_AVBRYTELSE to null,
+                    UtbetalingStatusType.AVBRUTT to null,
+                )
+                forventedeBelop.keys shouldBe UtbetalingStatusType.entries.toSet()
+
+                forventedeBelop.forEach { (status, forventet) ->
+                    queries.utbetaling.upsert(utbetaling1.copy(status = status))
+
+                    queries.utbetaling.getDtoOrError(utbetaling1.id).utbetalt shouldBe forventet
+                    queries.utbetaling.getOrError(utbetaling1.id).erFerdigBehandlet() shouldBe (forventet != null)
+                }
+            }
+        }
+
+        test("generert utbetaling med blokkeringer er blokkert for innsending") {
+            database.runAndRollback {
+                domain.initialize()
+
+                queries.utbetaling.upsert(utbetaling)
+                queries.utbetaling.setBlokkeringer(utbetaling.id, setOf(Utbetaling.Blokkering.MANGLER_TILSAGN))
+
+                queries.utbetaling.getDtoOrError(utbetaling.id).status.type shouldBe Type.BLOKKERT_FOR_INNSENDING
+                queries.utbetaling.getAllPaginated(pagination = pagination)
+                    .items.single().status.type shouldBe Type.BLOKKERT_FOR_INNSENDING
+                queries.utbetaling.getAll().single().status.type shouldBe Type.BLOKKERT_FOR_INNSENDING
+            }
+        }
+
+        test("avbrutt utbetaling med godkjent avbrytelse er avbrutt av Nav") {
+            database.runAndRollback {
+                domain.initialize()
+
+                val avbrytelse = Totrinnskontroll.opprett(
+                    id = UUID.randomUUID(),
+                    entityId = utbetaling.id,
+                    type = TotrinnskontrollType.UTBETALING_AVBRYTELSE,
+                    behandletAv = NavAnsattFixture.MikkeMus.navIdent,
+                )
+                queries.totrinnskontroll.upsert(avbrytelse)
+                queries.utbetaling.upsert(
+                    utbetaling.copy(
+                        status = UtbetalingStatusType.AVBRUTT,
+                        avbrytelse = UtbetalingTilstandsendringDbo(avbrytelse.id, UtbetalingStatusType.GENERERT),
+                    ),
+                )
+
+                queries.utbetaling.getDtoOrError(utbetaling.id).status.type shouldBe Type.AVBRUTT_AV_ARRANGOR
+                queries.utbetaling.getAllPaginated(pagination = pagination)
+                    .items.single().status.type shouldBe Type.AVBRUTT_AV_ARRANGOR
+
+                queries.totrinnskontroll.upsert(
+                    avbrytelse.godkjenn(NavAnsattFixture.DonaldDuck.navIdent).shouldBeRight(),
+                )
+
+                queries.utbetaling.getDtoOrError(utbetaling.id).status.type shouldBe Type.AVBRUTT_AV_NAV
+                queries.utbetaling.getAllPaginated(pagination = pagination)
+                    .items.single().status.type shouldBe Type.AVBRUTT_AV_NAV
             }
         }
     }

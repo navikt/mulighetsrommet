@@ -113,11 +113,7 @@ class UtbetalingDtoQueryTest : FunSpec({
             .shouldBeRight()
 
         detaljer.utbetaling.id shouldBe utbetaling1.id
-        detaljer.utbetaling.status shouldBe UtbetalingStatusDto.fromUtbetalingStatus(
-            UtbetalingStatusType.TIL_AVBRYTELSE,
-            emptySet(),
-            totrinnskontroll,
-        )
+        detaljer.utbetaling.status.type shouldBe UtbetalingStatusDto.Type.TIL_AVBRYTELSE
         detaljer.utbetaling.avbrytelse.shouldBeTypeOf<TotrinnskontrollDto.TilBeslutning>()
     }
 

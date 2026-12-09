@@ -2,7 +2,7 @@ import {
   TilsagnDto,
   UtbetalingBeregningDto,
   UtbetalingDetaljerDto,
-  UtbetalingKompaktDto,
+  UtbetalingerResponse,
   UtbetalingHandling,
   UtbetalingLinjeDto,
   UtbetalingVedleggDto,
@@ -21,10 +21,26 @@ export const utbetalingHandlers = [
     "*/api/tiltaksadministrasjon/utbetaling/:id/vedlegg",
     () => HttpResponse.json([]),
   ),
-  http.get<PathParams, PathParams, UtbetalingKompaktDto[]>(
+  http.get<PathParams, PathParams, UtbetalingerResponse>(
     "*/api/tiltaksadministrasjon/utbetaling",
     () => {
-      return HttpResponse.json(mockUtbetalingerKompakt);
+      return HttpResponse.json({
+        pagination: {
+          pageSize: mockUtbetalingerKompakt.length,
+          totalCount: mockUtbetalingerKompakt.length,
+          totalPages: 1,
+        },
+        data: mockUtbetalingerKompakt,
+        sumUtbetalt: [],
+      });
+    },
+  ),
+  http.get<PathParams, PathParams, string[]>(
+    "*/api/tiltaksadministrasjon/utbetaling/kostnadssteder",
+    () => {
+      return HttpResponse.json([
+        ...new Set(mockTilsagn.map((tilsagn) => tilsagn.kostnadssted.enhetsnummer)),
+      ]);
     },
   ),
   http.get<PathParams, PathParams, UtbetalingDetaljerDto>(

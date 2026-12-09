@@ -5,13 +5,21 @@ import kotliquery.Row
 import kotliquery.Session
 import kotliquery.TransactionalSession
 import kotliquery.queryOf
+import no.nav.mulighetsrommet.admin.totrinnskontroll.TotrinnskontrollDto
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.persistence.totrinnskontroll.TotrinnskontrollQueries
+import no.nav.mulighetsrommet.api.shared.PaginatedResult
+import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
 import no.nav.mulighetsrommet.api.utbetaling.api.InnsendingKompaktDto
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingDto
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingKompaktDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingStatusDto
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingSum
+import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
+import no.nav.mulighetsrommet.api.utbetaling.api.toDto
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsesprosentPeriode
@@ -30,11 +38,14 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningFri
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningOutputDeltakelse
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningType
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
+import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskDato
 import no.nav.mulighetsrommet.database.createArrayOfValue
 import no.nav.mulighetsrommet.database.createTextArray
 import no.nav.mulighetsrommet.database.datatypes.periode
 import no.nav.mulighetsrommet.database.datatypes.toDaterange
 import no.nav.mulighetsrommet.database.requireSingle
+import no.nav.mulighetsrommet.database.utils.mapPaginated
+import no.nav.mulighetsrommet.database.utils.parameters
 import no.nav.mulighetsrommet.database.withTransaction
 import no.nav.mulighetsrommet.model.JournalpostId
 import no.nav.mulighetsrommet.model.Kid
@@ -45,6 +56,7 @@ import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.model.Valuta
+import no.nav.mulighetsrommet.model.ValutaBelop
 import no.nav.mulighetsrommet.model.withValuta
 import org.intellij.lang.annotations.Language
 import java.time.Instant
@@ -601,6 +613,137 @@ class UtbetalingQueries(private val session: Session) {
         return list(queryOf(query, params)) { it.toUtbetaling() }
     }
 
+    fun getGjennomforingKostnadssteder(gjennomforingId: UUID): List<NavEnhetNummer> {
+        @Language("PostgreSQL")
+        val query = """
+            select distinct tilsagn.kostnadssted
+            from utbetaling
+            inner join utbetaling_linje on utbetaling_linje.utbetaling_id = utbetaling.id
+            inner join tilsagn on tilsagn.id = utbetaling_linje.tilsagn_id
+            where utbetaling.gjennomforing_id = :gjennomforing_id::uuid
+            order by tilsagn.kostnadssted
+        """.trimIndent()
+
+        return session.list(queryOf(query, mapOf("gjennomforing_id" to gjennomforingId))) {
+            NavEnhetNummer(it.string("kostnadssted"))
+        }
+    }
+
+    fun getAllPaginated(
+        gjennomforingId: UUID? = null,
+        statuser: Set<UtbetalingStatusDto.Type>? = null,
+        typer: Set<UtbetalingType>? = null,
+        kostnadssteder: Set<NavEnhetNummer>? = null,
+        sortering: String? = null,
+        pagination: Pagination,
+    ): PaginatedResult<UtbetalingKompaktDto> = with(session) {
+        val order = when (sortering) {
+            "periodeStart-ascending" -> "lower(periode) asc"
+            "periodeStart-descending" -> "lower(periode) desc"
+            "periodeSlutt-ascending" -> "upper(periode) asc"
+            "periodeSlutt-descending" -> "upper(periode) desc"
+            "kostnadssteder-ascending" -> "(kostnadssteder_json -> 0 ->> 'navn') asc nulls last"
+            "kostnadssteder-descending" -> "(kostnadssteder_json -> 0 ->> 'navn') desc nulls last"
+            "belopUtbetalt-ascending" -> "belop_utbetalt asc nulls last"
+            "belopUtbetalt-descending" -> "belop_utbetalt desc nulls last"
+            "statusType-ascending" -> "status_type asc"
+            "statusType-descending" -> "status_type desc"
+            else -> null
+        }
+        val orderBy = listOfNotNull(order, "created_at desc", "id desc").joinToString()
+
+        @Language("PostgreSQL")
+        val query = """
+            select id,
+                   periode,
+                   status_type,
+                   utbetaling_type,
+                   kostnadssteder_json,
+                   belop_utbetalt,
+                   valuta,
+                   count(*) over () as total_count
+            from view_utbetaling_dto
+            ${getAllWhere()}
+            order by $orderBy
+            limit :limit
+            offset :offset
+        """.trimIndent()
+
+        return queryOf(query, getAllParams(gjennomforingId, statuser, typer, kostnadssteder) + pagination.parameters)
+            .mapPaginated { it.toUtbetalingKompaktDto() }
+            .runWithSession(this)
+    }
+
+    fun getDto(id: UUID): UtbetalingDto? {
+        @Language("PostgreSQL")
+        val query = """
+            select *
+            from view_utbetaling_dto
+            where id = ?::uuid
+        """.trimIndent()
+
+        return session.single(queryOf(query, id)) { row ->
+            val avbrytelse = row.uuidOrNull("utbetaling_avbrytelse_totrinnskontroll_id")?.let {
+                TotrinnskontrollQueries(session).getDtoByIdOrError(it)
+            }
+            row.toUtbetalingDto(avbrytelse)
+        }
+    }
+
+    fun getDtoOrError(id: UUID): UtbetalingDto {
+        return checkNotNull(getDto(id)) { "Utbetaling med id $id finnes ikke" }
+    }
+
+    fun getSumUtbetalt(
+        gjennomforingId: UUID,
+        statuser: Set<UtbetalingStatusDto.Type>? = null,
+        typer: Set<UtbetalingType>? = null,
+        kostnadssteder: Set<NavEnhetNummer>? = null,
+    ): List<UtbetalingSum> = with(session) {
+        @Language("PostgreSQL")
+        val query = """
+            select coalesce(sum(belop_utbetalt), 0)::bigint as belop, valuta
+            from view_utbetaling_dto
+            ${getAllWhere()}
+            group by valuta
+            order by valuta
+        """.trimIndent()
+
+        val params = getAllParams(gjennomforingId, statuser, typer, kostnadssteder)
+        return list(queryOf(query, params)) {
+            UtbetalingSum(
+                belop = it.long("belop"),
+                valuta = Valuta.valueOf(it.string("valuta")),
+            )
+        }
+    }
+
+    private fun getAllParams(
+        gjennomforingId: UUID?,
+        statuser: Set<UtbetalingStatusDto.Type>?,
+        typer: Set<UtbetalingType>?,
+        kostnadssteder: Set<NavEnhetNummer>?,
+    ) = mapOf(
+        "gjennomforing_id" to gjennomforingId,
+        "statuser" to statuser?.ifEmpty { null }?.let { session.createTextArray(it) },
+        "typer" to typer?.ifEmpty { null }?.let { session.createTextArray(it) },
+        "kostnadssteder" to kostnadssteder?.ifEmpty { null }?.let { session.createArrayOfValue(it) { it.value } },
+    )
+
+    private fun getAllWhere() = """
+        where (:gjennomforing_id::uuid is null or gjennomforing_id = :gjennomforing_id::uuid)
+          and (:statuser::text[] is null or status_type = any(:statuser))
+          and (:typer::text[] is null or utbetaling_type = any(:typer))
+          and (
+            :kostnadssteder::text[] is null
+            or exists (
+              select 1
+              from jsonb_array_elements(kostnadssteder_json) kostnadssted
+              where kostnadssted ->> 'enhetsnummer' = any(:kostnadssteder)
+            )
+          )
+    """.trimIndent()
+
     fun getByTilskuddVedtak(tilskuddVedtakId: UUID): Utbetaling? = with(session) {
         @Language("PostgreSQL")
         val query = """
@@ -657,21 +800,15 @@ class UtbetalingQueries(private val session: Session) {
                    utbetaling.periode,
                    utbetaling.belop_beregnet,
                    utbetaling.valuta,
-                   utbetaling.status,
+                   utbetaling.status_type,
                    arrangor.navn as arrangor_navn,
                    tiltakstype.navn as tiltakstype_navn,
                    tiltakstype.tiltakskode,
-                   kostnadssteder_json,
-                   blokkeringer
-            from utbetaling
+                   innsending_kostnadssteder.kostnadssteder_json
+            from view_utbetaling_dto utbetaling
                      inner join gjennomforing on gjennomforing.id = utbetaling.gjennomforing_id
                      inner join arrangor on gjennomforing.arrangor_id = arrangor.id
                      inner join tiltakstype on gjennomforing.tiltakstype_id = tiltakstype.id
-                     left join lateral (
-                         select coalesce(array_agg(blokkering), '{}') as blokkeringer
-                         from utbetaling_blokkering
-                         where utbetaling_id = utbetaling.id
-                     ) blokkeringer on true
                       left join lateral (
                           select jsonb_agg(
                                      distinct jsonb_build_object(
@@ -688,12 +825,12 @@ class UtbetalingQueries(private val session: Session) {
                               select gjennomforing.ansvarlig_enhet as enhetsnummer
                           ) kostnadssteder
                                    join nav_enhet on nav_enhet.enhetsnummer = kostnadssteder.enhetsnummer
-                      ) on true
+                      ) innsending_kostnadssteder on true
             where (utbetaling.status = 'GENERERT')
               and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any (:tiltakskoder))
               and (:nav_enheter::text[] is null or (
                        exists(select true
-                              from jsonb_array_elements(kostnadssteder_json) as nav_enhet
+                              from jsonb_array_elements(innsending_kostnadssteder.kostnadssteder_json) as nav_enhet
                               where nav_enhet ->> 'enhetsnummer' = any (:nav_enheter))))
             order by $order
         """.trimIndent()
@@ -840,16 +977,55 @@ class UtbetalingQueries(private val session: Session) {
         )
     }
 
+    private fun Row.toUtbetalingKompaktDto() = UtbetalingKompaktDto(
+        id = uuid("id"),
+        status = toUtbetalingStatusDto(),
+        periode = periode("periode"),
+        kostnadssteder = Json.decodeFromString<List<KostnadsstedDto>>(string("kostnadssteder_json")),
+        belopUtbetalt = toBelopUtbetalt(),
+        type = UtbetalingType.valueOf(string("utbetaling_type")).toDto(),
+    )
+
+    private fun Row.toUtbetalingDto(avbrytelse: TotrinnskontrollDto?): UtbetalingDto {
+        val valuta = Valuta.valueOf(string("valuta"))
+        return UtbetalingDto(
+            id = uuid("id"),
+            gjennomforingId = uuid("gjennomforing_id"),
+            type = UtbetalingType.valueOf(string("utbetaling_type")).toDto(),
+            status = toUtbetalingStatusDto(),
+            periode = periode("periode"),
+            beregning = int("belop_beregnet").withValuta(valuta),
+            utbetalt = toBelopUtbetalt(),
+            innsendtAvArrangorDato = localDateTimeOrNull("innsendt_av_arrangor_tidspunkt")?.toLocalDate(),
+            utbetalesTidligstDato = instantOrNull("utbetales_tidligst_tidspunkt")?.tilNorskDato(),
+            betalingsinformasjon = toBankKonto(),
+            kommentar = stringOrNull("kommentar"),
+            korreksjon = uuidOrNull("korreksjon_gjelder_utbetaling_id")?.let {
+                UtbetalingDto.Korreksjon(it, string("korreksjon_begrunnelse"))
+            },
+            begrunnelseMindreBetalt = stringOrNull("begrunnelse_mindre_betalt"),
+            avbruttBegrunnelse = stringOrNull("avbrutt_begrunnelse"),
+            journalpostId = stringOrNull("journalpost_id")?.let { JournalpostId.parse(it) },
+            tilskuddstype = Tilskuddstype.valueOf(string("tilskuddstype")),
+            avbrytelse = avbrytelse,
+            blokkeringer = array<String>("blokkeringer").map { Utbetaling.Blokkering.valueOf(it) }.toSet(),
+        )
+    }
+
+    private fun Row.toUtbetalingStatusDto(): UtbetalingStatusDto {
+        return UtbetalingStatusDto.from(UtbetalingStatusDto.Type.valueOf(string("status_type")))
+    }
+
+    private fun Row.toBelopUtbetalt(): ValutaBelop? {
+        return intOrNull("belop_utbetalt")?.withValuta(Valuta.valueOf(string("valuta")))
+    }
+
     private fun Row.toInnsendingKompaktDto() = InnsendingKompaktDto(
         id = uuid("id"),
         gjennomforingId = uuid("gjennomforing_id"),
         periode = periode("periode"),
         pris = intOrNull("belop_beregnet")?.withValuta(string("valuta").let { Valuta.valueOf(it) }),
-        status = UtbetalingStatusDto.fromUtbetalingStatus(
-            utbetalingStatus = UtbetalingStatusType.valueOf(string("status")),
-            blokkeringer = array<String>("blokkeringer").map { Utbetaling.Blokkering.valueOf(it) }.toSet(),
-            avbrytelse = null, // Henter bare utbetalinger med status GENERERT, så avbrytelse vil aldri bli sett på her
-        ),
+        status = toUtbetalingStatusDto(),
         arrangor = string("arrangor_navn"),
         tiltakstype = Utbetaling.Tiltakstype(
             navn = string("tiltakstype_navn"),
