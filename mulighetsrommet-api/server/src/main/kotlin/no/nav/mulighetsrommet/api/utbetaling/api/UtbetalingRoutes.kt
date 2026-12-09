@@ -33,7 +33,6 @@ import no.nav.mulighetsrommet.api.plugins.queryParameterUuid
 import no.nav.mulighetsrommet.api.responses.PaginationSummary
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.responses.respondWithStatusResponse
-import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
 import no.nav.mulighetsrommet.api.tilskuddbehandling.model.ArrangorReferanseType
 import no.nav.mulighetsrommet.api.utbetaling.UtbetalingDtoQuery
 import no.nav.mulighetsrommet.api.utbetaling.UtbetalingDtoQueryError
@@ -52,7 +51,6 @@ import no.nav.mulighetsrommet.model.ProblemDetail
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.model.ValutaBelop
-import no.nav.mulighetsrommet.model.withValuta
 import no.nav.mulighetsrommet.serializers.LocalDateSerializer
 import no.nav.mulighetsrommet.serializers.UUIDSerializer
 import no.nav.mulighetsrommet.tokenprovider.requireAzureAd
@@ -141,36 +139,9 @@ fun Route.utbetalingRoutes() {
                 kostnadssteder = kostnadssteder,
             )
 
-            val utbetalinger = result.items.map { utbetaling ->
-                val utbetalingLinjer = queries.utbetalingLinje.getByUtbetalingId(utbetaling.id)
-
-                val belopUtbetalt = if (utbetaling.erFerdigBehandlet()) {
-                    utbetalingLinjer.sumOf { it.pris.belop }.withValuta(utbetaling.valuta)
-                } else {
-                    null
-                }
-
-                val kostnadssteder = utbetalingLinjer
-                    .map { queries.tilsagn.getOrError(it.tilsagnId).kostnadssted }
-                    .distinct()
-
-                UtbetalingKompaktDto(
-                    id = utbetaling.id,
-                    status = UtbetalingStatusDto.fromUtbetalingStatus(
-                        utbetaling.status,
-                        utbetaling.blokkeringer,
-                        utbetaling.avbrytelse?.totrinnskontroll,
-                    ),
-                    periode = utbetaling.periode,
-                    kostnadssteder = kostnadssteder.map { KostnadsstedDto.fromNavEnhet(it) },
-                    belopUtbetalt = belopUtbetalt,
-                    type = UtbetalingType.from(utbetaling).toDto(),
-                )
-            }
-
             UtbetalingerResponse(
                 pagination = PaginationSummary.of(pagination, result.totalCount),
-                data = utbetalinger,
+                data = result.items,
                 sumUtbetalt = sumUtbetalt,
             )
         }
@@ -201,7 +172,7 @@ fun Route.utbetalingRoutes() {
         val gjennomforingId: UUID by call.queryParameters
 
         val kostnadssteder = db.session {
-            queries.utbetaling.getKostnadssteder(gjennomforingId)
+            queries.utbetaling.getGjennomforingKostnadssteder(gjennomforingId)
         }
 
         call.respond(kostnadssteder)
