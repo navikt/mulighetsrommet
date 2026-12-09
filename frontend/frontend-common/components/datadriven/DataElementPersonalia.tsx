@@ -1,9 +1,6 @@
-import { EarthIcon, EyeSlashIcon, ShieldLockIcon } from "@navikt/aksel-icons";
 import { BodyShort, HStack, VStack } from "@navikt/ds-react";
-import {
-  DataElementPersonalia as DataElementPersonaliaType,
-  DataElementPersonaliaGradering,
-} from "./types";
+import { graderingVisning as getGraderingVisning } from "../personalia/graderingVisning";
+import { DataElementPersonalia as DataElementPersonaliaType } from "./types";
 
 export function DataElementPersonalia({ data }: { data: DataElementPersonaliaType }) {
   function graderingVisning() {
@@ -29,21 +26,4 @@ export function DataElementPersonalia({ data }: { data: DataElementPersonaliaTyp
       {data.norskIdent && <BodyShort>{data.norskIdent}</BodyShort>}
     </VStack>
   );
-}
-
-function getGraderingVisning(gradering: DataElementPersonaliaGradering | null) {
-  switch (gradering) {
-    case DataElementPersonaliaGradering.STRENGT_FORTROLIG_ADRESSE:
-      return { Ikon: ShieldLockIcon, label: "Strengt fortrolig adresse" };
-    case DataElementPersonaliaGradering.STRENGT_FORTROLIG_UTLAND:
-      return { Ikon: ShieldLockIcon, label: "Strengt fortrolig utland" };
-    case DataElementPersonaliaGradering.FORTROLIG_ADRESSE:
-      return { Ikon: ShieldLockIcon, label: "Fortrolig adresse" };
-    case DataElementPersonaliaGradering.SKJERMING:
-      return { Ikon: EyeSlashIcon, label: "Skjermet" };
-    case DataElementPersonaliaGradering.GEOGRAFISK:
-      return { Ikon: EarthIcon, label: "Du har ikke tilgang til brukerens geografiske område" };
-    case null:
-      return null;
-  }
 }
