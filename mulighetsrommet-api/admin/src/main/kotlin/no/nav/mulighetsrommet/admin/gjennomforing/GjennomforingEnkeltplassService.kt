@@ -1029,7 +1029,7 @@ private fun Deltaker.toUpsert(
     sluttDato = sluttDato,
     status = toGjennomforingEnkeltplassStatus(status.type),
     // TODO: nullable i stedet for default 100
-    deltidsprosent = deltakelsesmengder.lastOrNull()?.deltakelsesprosent?.toDouble() ?: 100.0,
+    deltidsprosent = deltakelsesprosent?.toDouble() ?: 100.0,
 )
 
 private fun toUpsertPrismodell(prismodell: Prismodell): UpsertEnkeltplass.Prismodell = when (prismodell) {
