@@ -741,6 +741,7 @@ private fun tasks(config: AppConfig) = module {
                 distribuerVedtaksbrev.task,
                 updateGjennomforingAvtaleFreeTextSearch.task,
             )
+            .enableImmediateExecution()
             .addSchedulerListener(SlackNotifierSchedulerListener(get()))
             .addSchedulerListener(OpenTelemetrySchedulerListener())
             .startTasks(
