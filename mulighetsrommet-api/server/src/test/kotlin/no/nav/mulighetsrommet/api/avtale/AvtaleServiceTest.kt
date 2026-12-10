@@ -107,8 +107,19 @@ class AvtaleServiceTest : FunSpec({
         gjennomforingPublisher,
     )
 
+    val gjennomforingPublisher = mockk<InitialLoadGjennomforinger>(relaxed = true)
+
+    fun verifyGjennomforingerPublishedByAvtale(avtaleId: UUID) {
+        verify {
+            gjennomforingPublisher.schedule(
+                InitialLoadGjennomforinger.Input.ByAvtale(avtaleId),
+                avtaleId,
+                any(),
+            )
+        }
+    }
+
     context("opprett avtale") {
-        val gjennomforingPublisher = mockk<InitialLoadGjennomforinger>(relaxed = true)
         val avtaleService = createAvtaleService(gjennomforingPublisher)
 
         test("systemet bestemmer prismodell når forhåndsgodkjent avtale opprettes") {
@@ -188,19 +199,12 @@ class AvtaleServiceTest : FunSpec({
                 }
             }
         }
-
         test("skedulerer publisering av gjennomføringer tilhørende avtalen") {
             val request = createAvtaleRequest(Tiltakskode.OPPFOLGING)
 
             avtaleService.create(request, bertilNavIdent).shouldBeRight()
 
-            verify {
-                gjennomforingPublisher.schedule(
-                    InitialLoadGjennomforinger.Input(avtaleId = request.id),
-                    any(),
-                    any(),
-                )
-            }
+            verifyGjennomforingerPublishedByAvtale(request.id)
         }
 
         test("får ikke opprette avtale dersom tiltakstype er utfaset") {
@@ -265,7 +269,6 @@ class AvtaleServiceTest : FunSpec({
     }
 
     context("rediger detaljer") {
-        val gjennomforingPublisher = mockk<InitialLoadGjennomforinger>(relaxed = true)
         val avtaleService = createAvtaleService(gjennomforingPublisher)
 
         test("oppdaterer detaljer, returnerer oppdatert avtale og skedulerer publisering av gjennomføringer") {
@@ -278,13 +281,7 @@ class AvtaleServiceTest : FunSpec({
                 bertilNavIdent,
             ).shouldBeRight().navn shouldBe "Nytt avtalenavn"
 
-            verify {
-                gjennomforingPublisher.schedule(
-                    InitialLoadGjennomforinger.Input(avtaleId = request.id),
-                    any(),
-                    any(),
-                )
-            }
+            verifyGjennomforingerPublishedByAvtale(request.id)
         }
 
         test("gjør ingen endring og skedulerer ikke ny publisering når detaljene er uendret") {
@@ -327,7 +324,6 @@ class AvtaleServiceTest : FunSpec({
     }
 
     context("rediger personvern") {
-        val gjennomforingPublisher = mockk<InitialLoadGjennomforinger>(relaxed = true)
         val avtaleService = createAvtaleService(gjennomforingPublisher)
 
         val avtale = AvtaleFixtures.oppfolging
@@ -388,13 +384,7 @@ class AvtaleServiceTest : FunSpec({
                 it.annetBeskrivelse shouldBe "Annen personopplysning"
             }
 
-            verify {
-                gjennomforingPublisher.schedule(
-                    InitialLoadGjennomforinger.Input(avtaleId = avtale.id),
-                    any(),
-                    any(),
-                )
-            }
+            verifyGjennomforingerPublishedByAvtale(avtale.id)
         }
 
         test("fjerner ANNET når den finnes i personopplysninger men annetChecked er false") {
@@ -424,7 +414,6 @@ class AvtaleServiceTest : FunSpec({
     }
 
     context("rediger veilederinformasjon") {
-        val gjennomforingPublisher = mockk<InitialLoadGjennomforinger>(relaxed = true)
         val avtaleService = createAvtaleService(gjennomforingPublisher)
 
         val avtale = AvtaleFixtures.oppfolging
@@ -445,13 +434,7 @@ class AvtaleServiceTest : FunSpec({
                 it.navEnheter shouldContainExactlyInAnyOrder setOf(NavEnhetNummer("0400"), NavEnhetNummer("0502"))
             }
 
-            verify {
-                gjennomforingPublisher.schedule(
-                    InitialLoadGjennomforinger.Input(avtaleId = avtale.id),
-                    any(),
-                    any(),
-                )
-            }
+            verifyGjennomforingerPublishedByAvtale(avtale.id)
         }
 
         test("krever minst én Nav-region og én Nav-enhet blant valgte enheter") {
@@ -568,13 +551,7 @@ class AvtaleServiceTest : FunSpec({
 
             avtaleService.upsertPrismodell(avtale.id, request, bertilNavIdent).shouldBeRight()
 
-            verify {
-                gjennomforingPublisher.schedule(
-                    InitialLoadGjennomforinger.Input(avtaleId = avtale.id),
-                    any(),
-                    any(),
-                )
-            }
+            verifyGjennomforingerPublishedByAvtale(avtale.id)
         }
     }
 

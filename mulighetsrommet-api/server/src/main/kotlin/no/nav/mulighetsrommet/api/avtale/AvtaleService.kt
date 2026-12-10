@@ -389,7 +389,7 @@ class AvtaleService(
 
     private fun schedulePublishGjennomforingerForAvtale(avtale: Avtale) {
         gjennomforingPublisher.schedule(
-            input = InitialLoadGjennomforinger.Input(avtaleId = avtale.id),
+            input = InitialLoadGjennomforinger.Input.ByAvtale(avtale.id),
             id = avtale.id,
             startTime = Instant.now().plus(30, ChronoUnit.SECONDS),
         )
