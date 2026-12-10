@@ -8,6 +8,5 @@ interface GjennomforingRepository {
     fun getGjennomforingTiltaksadministrasjon(id: UUID): GjennomforingTiltaksadministrasjon
     fun getGjennomforingAvtaleOrError(id: UUID): GjennomforingAvtale
     fun getGjennomforingEnkeltplassOrError(id: UUID): GjennomforingEnkeltplass
-    fun getGjennomforingArenaOrError(id: UUID): GjennomforingArena
     fun getByAvtale(avtaleId: UUID): List<GjennomforingAvtale>
 }

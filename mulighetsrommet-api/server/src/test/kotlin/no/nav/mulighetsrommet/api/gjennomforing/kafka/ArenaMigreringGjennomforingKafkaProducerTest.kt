@@ -186,6 +186,29 @@ class ArenaMigreringGjennomforingKafkaProducerTest : FunSpec({
                 )
             }
         }
+
+        test("publiserer Arena-enkeltplass selv om startdato mangler") {
+            val arenaUtenStartdato = GjennomforingDboFixtures.ArenaEnkelAmo.copy(startDato = null, sluttDato = null)
+            database.run { queries.gjennomforing.upsert(arenaUtenStartdato) }
+
+            val arenaAdapterClient = mockk<ArenaAdapterClient>()
+            coEvery { arenaAdapterClient.hentArenadata(arenaUtenStartdato.id) } returns null
+            val consumer = createConsumer(configureTiltakstypeService(migrert), arenaAdapterClient)
+
+            consumeGjennomforing(consumer, enkeltplass.copy(id = arenaUtenStartdato.id))
+
+            verify(exactly = 1) {
+                producerClient.sendSync(
+                    match {
+                        it.shouldBeArenaMigreringTiltaksgjennomforingDto(
+                            id = arenaUtenStartdato.id,
+                            arenaId = null,
+                            ansvarligEnhet = "1234",
+                        )
+                    },
+                )
+            }
+        }
     }
 })
 

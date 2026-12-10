@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.Faneinnhold
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
@@ -57,7 +58,7 @@ sealed class Gjennomforing {
     @Serializable
     data class ArenaData(
         val tiltaksnummer: Tiltaksnummer,
-        val ansvarligNavEnhet: String?,
+        val ansvarligNavEnhet: String,
     )
 }
 
@@ -211,14 +212,14 @@ data class GjennomforingArena(
     override val tiltakstype: Tiltakstype,
     override val artskontokode: Artskontokode?,
     override val arrangor: ArrangorUnderenhet,
-    override val arena: ArenaData?,
+    override val arena: ArenaData,
     override val navn: String,
     val status: GjennomforingAvtaleStatus,
     @Serializable(with = LocalDateSerializer::class)
-    override val startDato: LocalDate,
+    override val startDato: LocalDate?,
     @Serializable(with = LocalDateSerializer::class)
     override val sluttDato: LocalDate?,
-    override val deltidsprosent: Double,
+    override val deltidsprosent: Double?,
     override val antallPlasser: Int,
     @Serializable(with = InstantSerializer::class)
     override val opprettetTidspunkt: Instant,
@@ -226,4 +227,44 @@ data class GjennomforingArena(
     override val oppdatertTidspunkt: Instant,
     override val oppstart: GjennomforingOppstartstype,
     override val pameldingType: GjennomforingPameldingType,
-) : Gjennomforing()
+    val ansvarligEnhet: NavEnhetNummer? = null,
+) : Gjennomforing() {
+    fun oppdaterFraDeltakelse(deltakelse: Deltakelse): GjennomforingArena {
+        val gyldig = deltakelse.gyldigEllerNull()
+        return copy(
+            status = statusEtterDeltakerendring(deltakelse.status),
+            startDato = gyldig?.startDato,
+            sluttDato = gyldig?.sluttDato,
+            deltidsprosent = gyldig?.deltakelsesprosent,
+        )
+    }
+
+    fun oppdaterArenadata(arenadata: ArenaData): GjennomforingArena = copy(arena = arenadata)
+
+    private fun statusEtterDeltakerendring(deltakerstatus: DeltakerStatusType): GjennomforingAvtaleStatus {
+        val sluttstatus = status.takeUnless { it == GjennomforingAvtaleStatus.Gjennomfores }
+        return when (deltakerstatus) {
+            DeltakerStatusType.UTKAST_TIL_PAMELDING,
+            DeltakerStatusType.SOKT_INN,
+            DeltakerStatusType.VENTER_PA_OPPSTART,
+            DeltakerStatusType.DELTAR,
+            -> GjennomforingAvtaleStatus.Gjennomfores
+
+            DeltakerStatusType.FULLFORT -> sluttstatus ?: GjennomforingAvtaleStatus.Avsluttet
+
+            DeltakerStatusType.IKKE_AKTUELL,
+            DeltakerStatusType.AVBRUTT_UTKAST,
+            DeltakerStatusType.FEILREGISTRERT,
+            -> sluttstatus ?: GjennomforingAvtaleStatus.Avlyst(emptyList(), null)
+
+            DeltakerStatusType.AVBRUTT -> sluttstatus ?: GjennomforingAvtaleStatus.Avbrutt(emptyList(), null)
+
+            DeltakerStatusType.KLADD,
+            DeltakerStatusType.PABEGYNT_REGISTRERING,
+            DeltakerStatusType.VURDERES,
+            DeltakerStatusType.VENTELISTE,
+            DeltakerStatusType.HAR_SLUTTET,
+            -> error("Forventet ikke deltaker med status $deltakerstatus for enkeltplasser")
+        }
+    }
+}

@@ -15,9 +15,7 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
-import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
-import java.time.LocalDate
 import java.util.UUID
 
 data class Enkeltplass(
@@ -316,20 +314,12 @@ data class Enkeltplass(
         val prismodell: Prismodell,
         val totrinnskontroll: Totrinnskontroll,
     )
-
-    data class Deltakelse(
-        val status: DeltakerStatusType,
-        val startDato: LocalDate?,
-        val sluttDato: LocalDate?,
-        val deltakelsesprosent: Double?,
-    )
 }
 
-private fun GjennomforingEnkeltplass.medDeltakelse(deltakelse: Enkeltplass.Deltakelse): GjennomforingEnkeltplass {
-    val status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(deltakelse.status)
-    val gyldig = deltakelse.takeUnless { status == GjennomforingEnkeltplassStatus.Feilregistrert }
+private fun GjennomforingEnkeltplass.medDeltakelse(deltakelse: Deltakelse): GjennomforingEnkeltplass {
+    val gyldig = deltakelse.gyldigEllerNull()
     return copy(
-        status = status,
+        status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(deltakelse.status),
         startDato = gyldig?.startDato,
         sluttDato = gyldig?.sluttDato,
         deltidsprosent = gyldig?.deltakelsesprosent,
