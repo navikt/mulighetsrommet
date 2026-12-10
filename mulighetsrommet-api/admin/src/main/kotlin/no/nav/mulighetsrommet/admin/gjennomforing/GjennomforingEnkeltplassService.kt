@@ -956,8 +956,9 @@ class GjennomforingEnkeltplassService(
             repository.enkeltplass.save(
                 enkeltplass.copy(
                     gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
+                    okonomi = godkjent,
                     prisendring = null,
-                    historikk = enkeltplass.historikk + godkjent,
+                    historikk = enkeltplass.historikk + setOfNotNull(enkeltplass.okonomi),
                 ),
             )
 

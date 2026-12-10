@@ -104,33 +104,16 @@ class EnkeltplassTest : FunSpec({
                     ),
                 )
         }
-
-        test("en returnert prisendring overtar ikke beslutningen av økonomi") {
-            val returnert = prisendring.copy(
-                totrinnskontroll = prisendring.totrinnskontroll.copy(
-                    status = TotrinnskontrollStatus.RETURNERT,
-                    beslutning = beslutning,
-                ),
-            )
-            val enkeltplass = Enkeltplass(gjennomforing, okonomi, returnert)
-
-            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, null).shouldBeRight()
-
-            val paVent = endret.okonomi.shouldNotBeNull()
-            paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-            endret.prisendring shouldBe returnert
-            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
-        }
     }
 
     context("eierskap") {
         test("økonomi og prisendring må tilhøre enkeltplassen og ha riktig kontrolltype") {
             forAll(
                 row(okonomi.copy(entityId = UUID.randomUUID()), null),
-                row(okonomi.copy(type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING), null),
-                row(okonomi, prisendring.copy(totrinnskontroll = prisendring.totrinnskontroll.copy(entityId = UUID.randomUUID()))),
-                row(okonomi, prisendring.copy(totrinnskontroll = okonomi)),
-                row(okonomi, prisendring.copy(prismodell = gjennomforing.prismodell)),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = prisendring.totrinnskontroll.copy(entityId = UUID.randomUUID()))),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = prisendring.totrinnskontroll.copy(type = TotrinnskontrollType.ENKELTPLASS_OKONOMI))),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = godkjentOkonomi)),
+                row(godkjentOkonomi, prisendring.copy(prismodell = gjennomforing.prismodell)),
             ) { ugyldigOkonomi, ugyldigPrisendring ->
                 shouldThrow<IllegalArgumentException> {
                     Enkeltplass(gjennomforing, ugyldigOkonomi, ugyldigPrisendring)
@@ -141,13 +124,58 @@ class EnkeltplassTest : FunSpec({
         test("historikken må tilhøre enkeltplassen og ikke inneholde aktive kontroller") {
             forAll(
                 row(okonomi.copy(id = UUID.randomUUID(), entityId = UUID.randomUUID())),
-                row(okonomi),
+                row(godkjentOkonomi),
                 row(prisendring.totrinnskontroll),
             ) { ugyldigHistorikk ->
                 shouldThrow<IllegalArgumentException> {
-                    Enkeltplass(gjennomforing, okonomi, prisendring, setOf(ugyldigHistorikk))
+                    Enkeltplass(gjennomforing, godkjentOkonomi, prisendring, setOf(ugyldigHistorikk))
                 }
             }
+        }
+    }
+
+    context("prisendring") {
+        test("prisendring krever godkjent økonomi") {
+            forAll(
+                row(null),
+                row(okonomi),
+                row(okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)),
+                row(okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = beslutning)),
+            ) { ikkeGodkjentOkonomi ->
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, ikkeGodkjentOkonomi, prisendring)
+                }
+            }
+        }
+
+        test("prisendring må være til beslutning") {
+            forAll(
+                row(TotrinnskontrollStatus.GODKJENT),
+                row(TotrinnskontrollStatus.RETURNERT),
+            ) { status ->
+                val besluttet = prisendring.copy(
+                    totrinnskontroll = prisendring.totrinnskontroll.copy(status = status, beslutning = beslutning),
+                )
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, godkjentOkonomi, besluttet)
+                }
+            }
+        }
+
+        test("godkjent prisendring kan bli gjeldende økonomi") {
+            val godkjentPrisendring = prisendring.totrinnskontroll.copy(
+                status = TotrinnskontrollStatus.GODKJENT,
+                beslutning = beslutning,
+            )
+
+            val enkeltplass = Enkeltplass(
+                gjennomforing = gjennomforing.copy(prismodell = prisendring.prismodell),
+                okonomi = godkjentPrisendring,
+                historikk = setOf(godkjentOkonomi),
+            )
+
+            enkeltplass.okonomi shouldBe godkjentPrisendring
+            enkeltplass.gjennomforing.prismodell shouldBe prisendring.prismodell
         }
     }
 })

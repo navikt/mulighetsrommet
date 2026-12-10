@@ -1546,7 +1546,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     .totrinnskontroll.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
             }
 
-            test("settOkonomiGodkjent godkjenner prisendring og oppdaterer prismodell") {
+            test("settOkonomiGodkjent godkjenner prisendring og gjør den til gjeldende økonomi og pris") {
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
@@ -1566,8 +1566,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 val lagret = service.get(soktInn.id).shouldNotBeNull()
                 lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
-                lagret.okonomi shouldBe opprinnelig.okonomi
+                lagret.okonomi.shouldNotBeNull().should {
+                    it.id shouldBe prisendring.id
+                    it.status shouldBe TotrinnskontrollStatus.GODKJENT
+                }
                 lagret.prisendring.shouldBeNull()
+                lagret.historikk shouldBe setOf(opprinnelig.okonomi)
                 val godkjentHendelse = hendelser().shouldHaveSize(4).last().shouldBeTypeOf<PrisinformasjonGodkjent>()
                 godkjentHendelse.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
                 publiserteGjennomforinger().shouldHaveSize(2)
