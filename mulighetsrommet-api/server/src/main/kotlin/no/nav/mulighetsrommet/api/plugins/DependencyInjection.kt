@@ -114,6 +114,7 @@ import no.nav.mulighetsrommet.api.sanity.VeilederflateSanityService
 import no.nav.mulighetsrommet.api.services.PoaoTilgangService
 import no.nav.mulighetsrommet.api.tilsagn.TilsagnDtoQuery
 import no.nav.mulighetsrommet.api.tilsagn.TilsagnService
+import no.nav.mulighetsrommet.api.tilsagn.TilsagnTabellQuery
 import no.nav.mulighetsrommet.api.tilsagn.kafka.ReplikerBestillingStatusConsumer
 import no.nav.mulighetsrommet.api.tilsagn.kafka.SendBekreftelsesbrevConsumer
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
@@ -212,6 +213,7 @@ private fun db(config: AppConfig) = module {
             sisteTiltakstyperV3 = config.kafka.topics.sisteTiltakstyperTopic,
             totrinnskontrollHendelseV2 = config.kafka.topics.totrinnskontrollV2Topic,
             sisteTiltaksgjennomforingerV2 = config.kafka.topics.sisteTiltaksgjennomforingerV2Topic,
+            enkeltplassHendelserV1 = config.kafka.topics.enkeltplassHendelserV1Topic,
         )
         SqlAdminDatabase(database, topics)
     }
@@ -632,6 +634,7 @@ private fun services(appConfig: AppConfig) = module {
         )
     }
     single { TilsagnDtoQuery(get(), get()) }
+    single { TilsagnTabellQuery(get(), get()) }
     single {
         TilskuddBehandlingService(
             gyldigTilsagnPeriode = get(),

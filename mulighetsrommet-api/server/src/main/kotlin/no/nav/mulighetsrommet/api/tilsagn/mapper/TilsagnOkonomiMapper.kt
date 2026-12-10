@@ -1,18 +1,43 @@
 package no.nav.mulighetsrommet.api.tilsagn.mapper
 
+import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtale
+import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
+import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingTiltaksadministrasjon
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
+import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.tiltak.okonomi.Artskonto
 import no.nav.tiltak.okonomi.Regnskapskonto
 
 object TilsagnOkonomiMapper {
+    fun toArtskonto(
+        gjennomforing: GjennomforingTiltaksadministrasjon,
+        periode: Periode,
+    ): Artskonto {
+        val tiltakskode = gjennomforing.tiltakstype.tiltakskode
+
+        if (gjennomforing.prismodell.type == PrismodellType.TILSAGN_PER_DELTAKER) {
+            return if (periode.start.year >= 2027) {
+                toArtskontoEnkeltplass(tiltakskode)
+            } else {
+                toArtskontoAvtale(tiltakskode)
+            }
+        }
+
+        return when (gjennomforing) {
+            is GjennomforingAvtale -> toArtskontoAvtale(tiltakskode)
+            is GjennomforingEnkeltplass -> toArtskontoEnkeltplass(tiltakskode)
+        }
+    }
+
     fun toRegnskapskonto(type: TilsagnType): Regnskapskonto = when (type) {
         TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN -> Regnskapskonto.TILTAK_DRIFTSTILSKUDD
         TilsagnType.INVESTERING -> Regnskapskonto.TILTAK_INVESTERINGER
         TilsagnType.TILSKUDD_TIL_OPPLAERING -> Regnskapskonto.TILTAK_OPPLAERING_TILSKUDD
     }
 
-    fun toArtskontoAvtale(tiltakskode: Tiltakskode): Artskonto = when (tiltakskode) {
+    private fun toArtskontoAvtale(tiltakskode: Tiltakskode): Artskonto = when (tiltakskode) {
         Tiltakskode.ARBEIDSRETTET_REHABILITERING -> Artskonto.ARBEIDSRETTET_REHABILITERING
         Tiltakskode.AVKLARING -> Artskonto.AVKLARING
         Tiltakskode.DIGITALT_OPPFOLGINGSTILTAK -> Artskonto.DIGITALT_OPPFOLGINGSTILTAK
@@ -30,7 +55,7 @@ object TilsagnOkonomiMapper {
         else -> error("Artskonto for avtale på $tiltakskode er ikke støttet")
     }
 
-    fun toArtskontoEnkeltplass(tiltakskode: Tiltakskode): Artskonto = when (tiltakskode) {
+    private fun toArtskontoEnkeltplass(tiltakskode: Tiltakskode): Artskonto = when (tiltakskode) {
         Tiltakskode.ARBEIDSMARKEDSOPPLAERING, Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING -> Artskonto.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING
         Tiltakskode.FAG_OG_YRKESOPPLAERING, Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING -> Artskonto.ENKELTPLASS_FAG_OG_YRKESOPPLAERING
         Tiltakskode.HOYERE_UTDANNING -> Artskonto.HOYERE_UTDANNING

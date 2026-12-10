@@ -60,6 +60,11 @@ export const avtaleHandlers = [
           beskrivelse: [],
         },
         { type: PrismodellType.ANNEN_AVTALT_PRIS, navn: "Annen avtalt pris", beskrivelse: [] },
+        {
+          type: PrismodellType.TILSAGN_PER_DELTAKER,
+          navn: "Annen avtalt pris, tilsagn per deltaker",
+          beskrivelse: [],
+        },
       ];
       return HttpResponse.json(
         Object.fromEntries(Object.values(Tiltakskode).map((k) => [k, prismodeller])),

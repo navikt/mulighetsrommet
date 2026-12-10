@@ -13,6 +13,7 @@ interface OpprettKravParams {
   periodeType: PeriodeType;
   kidNummer: string | null;
   vedlegg: File[];
+  valgteTilsagn: string[];
 }
 
 interface OpprettKravResult {
@@ -33,6 +34,7 @@ export function useOpprettKrav() {
       periodeType,
       kidNummer,
       vedlegg,
+      valgteTilsagn,
     }: OpprettKravParams): Promise<OpprettKravResult> => {
       const result = await ArrangorflateService.postOpprettKrav({
         path: { orgnr, gjennomforingId },
@@ -44,6 +46,7 @@ export function useOpprettKrav() {
           periodeType,
           kidNummer,
           vedlegg,
+          valgteTilsagn,
         },
         client: queryClient,
       });

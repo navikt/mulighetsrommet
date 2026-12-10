@@ -146,7 +146,7 @@ class ArrangorflateUtbetalingQueries(private val session: Session) {
                 )
             },
             innsending = localDateTimeOrNull("innsendt_av_arrangor_tidspunkt")?.let { tidspunkt ->
-                ArrangorflateUtbetaling.Innsending(tidspunkt)
+                ArrangorflateUtbetaling.Innsending(tidspunkt, array<UUID>("valgt_tilsagn_innsending").toSet())
             },
             status = UtbetalingStatusType.valueOf(string("status")),
             valuta = valuta,

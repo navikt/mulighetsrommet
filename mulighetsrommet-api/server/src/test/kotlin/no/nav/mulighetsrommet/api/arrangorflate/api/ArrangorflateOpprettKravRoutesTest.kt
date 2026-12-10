@@ -7,6 +7,7 @@ import io.kotest.matchers.comparables.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.formData
@@ -27,12 +28,14 @@ import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.setTilsagnStatus
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures
 import no.nav.mulighetsrommet.api.responses.PaginatedResponse
+import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.Tilskuddstype
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
+import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.security.mock.oauth2.MockOAuth2Server
 import java.time.LocalDate
 import java.util.UUID
@@ -50,6 +53,11 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
     // TODO: gjør det tydligere i testene hvilke prismodeller som gjelder per gjennomføring
     val oppfolgingGjennomforing = GjennomforingDboFixtures.Oppfolging1
     val arrGjennomforing = GjennomforingDboFixtures.ArbeidsrettetRehabilitering
+    val annetTilsagn = ArrangorflateTestUtils.createTestTilsagn().copy(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000010"),
+        gjennomforingId = arrGjennomforing.id,
+        bestillingsnummer = "A-2025/2-1",
+    )
 
     val domain = MulighetsrommetTestDomain(
         navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
@@ -61,7 +69,7 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
         ),
         deltakere = listOf(deltaker),
         arrangorer = listOf(ArrangorflateTestUtils.hovedenhet, ArrangorflateTestUtils.underenhet),
-        tilsagn = listOf(tilsagn),
+        tilsagn = listOf(tilsagn, annetTilsagn),
         gjennomforinger = listOf(
             aftGjennomforing,
             oppfolgingGjennomforing,
@@ -205,6 +213,122 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
                     it.periode shouldBe Periode.forMonthOf(LocalDate.of(2024, 1, 1))
                     it.beregning.output.pris.belop shouldBe 1000
                     it.tilskuddstype shouldBe Tilskuddstype.TILTAK_INVESTERINGER
+                    it.innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+                }
+            }
+        }
+    }
+
+    context("opprett krav med valgte tilsagn") {
+        val id = UUID.fromString("00000000-0000-0000-0000-000000000012")
+
+        suspend fun HttpClient.opprettKrav(valgteTilsagn: List<String>) = submitFormWithBinaryData(
+            url = "/api/arrangorflate/arrangor/$orgnr/gjennomforing/${aftGjennomforing.id}/opprett-krav",
+            formData = formData {
+                append("id", id.toString())
+                append("periodeStart", "2024-01-01")
+                append("periodeSlutt", "2024-02-01")
+                append("periodeType", "Eksklusiv")
+                append("belop", 1000)
+                valgteTilsagn.forEach { append("valgteTilsagn", it) }
+                append(
+                    key = "vedlegg",
+                    value = "PDF_CONTENT".toByteArray(),
+                    headers = headersOf(
+                        HttpHeaders.ContentDisposition to listOf(
+                            ContentDisposition.File.withParameter(
+                                ContentDisposition.Parameters.FileName,
+                                "test.pdf",
+                            ).toString(),
+                        ),
+                        HttpHeaders.ContentType to listOf(ContentType.Application.Pdf.toString()),
+                    ),
+                )
+            },
+        ) {
+            bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+        }
+
+        test("lagrer valgte tilsagn fra gjennomføringen") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(tilsagn.id)
+                }
+            }
+        }
+
+        test("leser gjentatte multipart-felt og lagrer duplikater kun én gang") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString(), tilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(tilsagn.id)
+                }
+            }
+        }
+
+        test("avviser ukjent tilsagn") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf("00000000-0000-0000-0000-000000000011"))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                )
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id) shouldBe emptyList()
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
+        }
+
+        test("avviser tilsagn fra en annen gjennomføring hos samme arrangør") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf(annetTilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                )
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id) shouldBe emptyList()
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
+        }
+
+        test("avviser blanding av tilsagn fra egen og annen gjennomføring") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString(), annetTilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                )
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id) shouldBe emptyList()
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
+        }
+
+        test("avviser ugyldig UUID med feltfeil") {
+            withTestApplication(ArrangorflateTestUtils.appConfig(oauth)) {
+                val response = client.opprettKrav(listOf("ugyldig-uuid"))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Tilsagns-ID-en har feil format"),
+                )
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id) shouldBe emptyList()
+                    queries.utbetaling.get(id) shouldBe null
                 }
             }
         }

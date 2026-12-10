@@ -22,9 +22,11 @@ import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.TilsagnFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures.utbetaling1
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures.utbetalingLinje1
+import no.nav.mulighetsrommet.api.fixtures.setTilsagnStatus
 import no.nav.mulighetsrommet.api.fixtures.setUtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.AFT1
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingHandling
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingLinjeHandling
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingStatusDto
@@ -33,6 +35,7 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
+import java.time.LocalDateTime
 import java.util.UUID
 
 class UtbetalingDtoQueryTest : FunSpec({
@@ -110,11 +113,7 @@ class UtbetalingDtoQueryTest : FunSpec({
             .shouldBeRight()
 
         detaljer.utbetaling.id shouldBe utbetaling1.id
-        detaljer.utbetaling.status shouldBe UtbetalingStatusDto.fromUtbetalingStatus(
-            UtbetalingStatusType.TIL_AVBRYTELSE,
-            emptySet(),
-            totrinnskontroll,
-        )
+        detaljer.utbetaling.status.type shouldBe UtbetalingStatusDto.Type.TIL_AVBRYTELSE
         detaljer.utbetaling.avbrytelse.shouldBeTypeOf<TotrinnskontrollDto.TilBeslutning>()
     }
 
@@ -346,6 +345,46 @@ class UtbetalingDtoQueryTest : FunSpec({
     }
 
     context("utbetalingslinjer") {
+        test("arrangørvalgte linjer sorteres først etterfulgt av bestillingsnummer") {
+            val tilsagn1 = TilsagnFixtures.Tilsagn1.copy(
+                id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                periode = utbetaling1.periode,
+            )
+            val tilsagn2 = TilsagnFixtures.Tilsagn2.copy(
+                id = UUID.fromString("00000000-0000-0000-0000-000000000002"),
+                periode = utbetaling1.periode,
+            )
+            val tilsagn3 = TilsagnFixtures.createTilsagn(
+                lopenummer = 3,
+                periode = utbetaling1.periode,
+            ).copy(id = UUID.fromString("00000000-0000-0000-0000-000000000003"))
+
+            MulighetsrommetTestDomain(
+                ansatte = listOf(saksbehandler),
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(tilsagn3, tilsagn2, tilsagn1),
+                utbetalinger = listOf(
+                    utbetaling1.copy(innsendtAvArrangorTidspunkt = LocalDateTime.of(2025, 2, 1, 12, 0)),
+                ),
+            ) {
+                setTilsagnStatus(tilsagn1, TilsagnStatus.GODKJENT)
+                setTilsagnStatus(tilsagn2, TilsagnStatus.GODKJENT)
+                setTilsagnStatus(tilsagn3, TilsagnStatus.GODKJENT)
+                queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling1.id, setOf(tilsagn1.id, tilsagn3.id))
+            }.initialize(database.api)
+
+            val linjer = createQuery()
+                .getLinjer(utbetaling1.id, saksbehandler.navIdent, onBehalfOf)
+                .shouldBeRight()
+
+            linjer.map { Triple(it.tilsagn.id, it.tilsagn.bestillingsnummer, it.valgtAvArrangor) } shouldBe listOf(
+                Triple(tilsagn1.id, "A-2025/1-1", true),
+                Triple(tilsagn3.id, "A-2025/1-3", true),
+                Triple(tilsagn2.id, "A-2025/1-2", false),
+            )
+        }
+
         val enkeltplassTilsagn = TilsagnFixtures.createTilsagn(
             gjennomforingId = GjennomforingDboFixtures.EnkelAmo.id,
             lopenummer = 1,

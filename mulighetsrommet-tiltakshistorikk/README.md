@@ -18,9 +18,20 @@ Vi varsler på forhånd etter beste evne.
 For å unngå at nye verdier bryter parsing, anbefales det at konsumenter selv håndterer ukjente tiltakskoder,
 eller parser `tiltakskode` som `String` dersom det ikke er behov for spesialtilpasninger basert på tiltakskoden.
 
-### API
+### OpenAPI og Swagger
 
-OpenAPI-spesifikasjonen er tilgjengelig som JSON på `GET /openapi.json`.
+OpenAPI-spesifikasjonen er tilgjengelig som JSON på `GET /swagger/openapi.json`.
+
+I dev kan `azure-token-generator` benyttes til å generere et M2M-token med nødvendige client credentials for testing:
+
+```bash
+curl -s -X POST "https://azure-token-generator.intern.dev.nav.no/api/public/m2m" \
+  -d "aud=dev-gcp:team-mulighetsrommet:tiltakshistorikk"
+```
+
+Tokenet fra responsen kan deretter benyttes for autoriserte requester via [Swagger UI](https://mulighetsrommet-tiltakshistorikk.intern.dev.nav.no/swagger).
+
+### API
 
 Tiltakshistorikk hentes via et POST-endepunkt som aksepterer ett eller flere fødselsnummer.
 Autentisering skjer via M2M-token (Entra ID).

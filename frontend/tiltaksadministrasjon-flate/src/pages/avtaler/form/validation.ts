@@ -123,7 +123,6 @@ export const PrismodellSchema = z.object({
         prisbetingelser: z.string().nullable(),
         type: z.enum(PrismodellType, { error: "Du må velge en prismodell" }),
         valuta: z.enum(Valuta, { error: "Du må velge en valuta" }),
-        tilsagnPerDeltaker: z.boolean().nullable(),
         satser: z
           .array(
             z.object({
@@ -138,7 +137,9 @@ export const PrismodellSchema = z.object({
       })
       .superRefine((data, ctx) => {
         if (
-          ![PrismodellType.ANNEN_AVTALT_PRIS].includes(data.type) &&
+          ![PrismodellType.ANNEN_AVTALT_PRIS, PrismodellType.TILSAGN_PER_DELTAKER].includes(
+            data.type,
+          ) &&
           (!data.satser || data.satser.length === 0)
         ) {
           ctx.addIssue({

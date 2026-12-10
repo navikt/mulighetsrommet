@@ -8,7 +8,6 @@ import no.nav.mulighetsrommet.admin.AdminDatabase
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
-import no.nav.mulighetsrommet.admin.gjennomforing.MigrerEnkeltplass
 import no.nav.mulighetsrommet.admin.gjennomforing.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
@@ -96,11 +95,24 @@ class GjennomforingRequestKafkaConsumer(
         }
 
     private fun handterEnkeltplassEndreInnhold(request: GjennomforingRequest.EnkeltplassEndreInnhold) {
-        enkeltplasser.endreInnhold(
-            request.gjennomforingId,
-            request.payload?.let(KategoriseringMapper::fromKafkaPayload),
-            request.behandletAv,
-        )
+        val gjennomforing = db.session { repository.gjennomforing.getGjennomforing(request.gjennomforingId) }
+        when (gjennomforing) {
+            is GjennomforingArena -> {
+                // TODO: Vurdere en bedre løsning dette
+                // Det er ikke mulig å endre innhold på en enkeltplass uten en prismodell og vi hopper derfor over disse meldingene for type ARENA.
+                // Enkeltplasser fra Arena har (i hvert fall foreløpig) et tomt kodeverk og en innholdsendring er derfor i praksis en NOOP.
+                // En mulig forbedring fra dette unntaket her hadde vært at Komet lot være å sende tomme EndreInnhold-requester, men denne løsningen var raskeste vei til mål.
+                log.info("Ignorerer innholdsendring for gjennomføring med id=${request.gjennomforingId} av typen ARENA")
+            }
+
+            is GjennomforingEnkeltplass -> enkeltplasser.endreInnhold(
+                request.gjennomforingId,
+                request.payload?.let(KategoriseringMapper::fromKafkaPayload),
+                request.behandletAv,
+            )
+
+            else -> error("Gjennomføring med id=${request.gjennomforingId} er ikke en enkeltplass eller et Arena-tiltak")
+        }
     }
 
     private suspend fun handterEnkeltplassEndrePrisinformasjon(request: GjennomforingRequest.EnkeltplassEndrePrisinformasjon) {
@@ -109,7 +121,8 @@ class GjennomforingRequestKafkaConsumer(
         val prisinformasjon = toPrismodell(request.payload)
         val result = when (gjennomforing) {
             is GjennomforingArena -> enkeltplasser.migrerEnkeltplassTilGodkjenning(
-                MigrerEnkeltplass(request.gjennomforingId, prisinformasjon),
+                request.gjennomforingId,
+                prisinformasjon,
                 behandling,
             )
 

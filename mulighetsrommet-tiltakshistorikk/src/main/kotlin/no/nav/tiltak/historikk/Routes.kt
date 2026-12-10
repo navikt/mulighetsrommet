@@ -5,15 +5,15 @@ import io.ktor.openapi.OpenApiDoc
 import io.ktor.openapi.OpenApiInfo
 import io.ktor.openapi.jsonSchema
 import io.ktor.server.application.install
+import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
-import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.application
 import io.ktor.server.routing.delete
-import io.ktor.server.routing.get
 import io.ktor.server.routing.openapi.OpenApiDocSource
 import io.ktor.server.routing.openapi.describe
-import io.ktor.server.routing.openapi.hide
+import io.ktor.server.routing.openapi.findSecuritySchemes
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
@@ -127,13 +127,17 @@ fun Route.tiltakshistorikkRoutes(
     }
 
     val source = OpenApiDocSource.Routing(
+        securitySchemes = {
+            findSecuritySchemes().filterKeys { it == AuthProvider.TILTAKSHISTORIKK_READ.name }
+        },
         routes = { api.descendants() },
     )
-    get("/openapi.json") {
-        val document = source.read(
-            call.application,
-            OpenApiDoc(info = OpenApiInfo("Tiltakshistorikk", "v1")),
-        )
-        call.respondText(document.content, document.contentType)
-    }.hide()
+    val document = source.read(
+        application,
+        OpenApiDoc(info = OpenApiInfo("Tiltakshistorikk", "v1")),
+    )
+    swaggerUI("/swagger") {
+        this.source = document
+        remotePath = "openapi.json"
+    }
 }

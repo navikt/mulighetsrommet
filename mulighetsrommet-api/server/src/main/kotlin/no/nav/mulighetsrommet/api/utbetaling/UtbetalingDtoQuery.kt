@@ -19,7 +19,6 @@ import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.api.BeregningFilter
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingBeregningDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingDetaljerDto
-import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingHandling
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingLinjeDto
 import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingLinjeHandling
@@ -48,18 +47,10 @@ class UtbetalingDtoQuery(
 
             ensureHarLesetilgang(utbetaling, ansatt)
 
-            val linjer = queries.utbetalingLinje.getByUtbetalingId(id)
-            val avbrytelse = utbetaling.avbrytelse?.totrinnskontroll?.let {
-                queries.totrinnskontroll.getDtoByIdOrError(it.id)
-            }
-            val dto = UtbetalingDto.fromUtbetaling(
-                utbetaling = utbetaling,
-                linjer = linjer,
-                avbrytelse = avbrytelse,
-            )
+            val dto = queries.utbetaling.getDtoOrError(id)
 
             val handlinger =
-                utbetalingHandlinger(utbetaling, ansatt, avbrytelse, gjennomforing.ansvarligEnhet.enhetsnummer)
+                utbetalingHandlinger(utbetaling, ansatt, dto.avbrytelse, gjennomforing.ansvarligEnhet.enhetsnummer)
 
             UtbetalingDetaljerDto(utbetaling = dto, handlinger = handlinger)
         }
@@ -106,6 +97,7 @@ class UtbetalingDtoQuery(
                             nonEmptySetOf(tilsagn.kostnadssted.enhetsnummer),
                         ),
                     ),
+                    valgtAvArrangor = utbetaling.innsending?.valgteTilsagn?.any { it == tilsagn.id } ?: false,
                 )
             }
 
@@ -134,10 +126,14 @@ class UtbetalingDtoQuery(
                         gjorOppTilsagn = false,
                         opprettelse = null,
                         handlinger = emptySet(),
+                        valgtAvArrangor = utbetaling.innsending?.valgteTilsagn?.any { it == tilsagn.id } ?: false,
                     )
                 }
 
-            (linjer + nyeLinjer).sortedBy { it.tilsagn.bestillingsnummer }
+            (linjer + nyeLinjer).sortedWith(
+                compareByDescending<UtbetalingLinjeDto> { it.valgtAvArrangor }
+                    .thenBy { it.tilsagn.bestillingsnummer },
+            )
         }
     }
 

@@ -27,6 +27,7 @@ import {
   TotrinnskontrollDtoTilBeslutning,
 } from "@tiltaksadministrasjon/api-client";
 import {
+  erReturnert,
   erSattPaVent,
   erTilBeslutning,
   utledBehandletAvNavn,
@@ -90,10 +91,8 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
               </Heading>
               <BodyShort>
                 Hver tiltaksgjennomføring har et unikt løpenummer. Alle tilsagn og utbetalinger kan
-                spores tilbake til gjennomføringen basert på løpenummeret. I tillegg vises det i
-                utbetalingsløsningen for tiltaksarrangører.
+                spores tilbake til gjennomføringen basert på løpenummeret.
               </BodyShort>
-              <BodyShort>Løpenummeret vil på sikt erstatte "tiltaksnummeret" fra Arena.</BodyShort>
             </VStack>
           </HelpText>
         </HStack>
@@ -102,6 +101,10 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
     {
       key: gjennomforingTekster.ansvarligEnhet.label,
       value: formaterNavEnhet(gjennomforing.ansvarligEnhet),
+    },
+    {
+      key: gjennomforingTekster.tiltaksnummerLabel,
+      value: gjennomforing.tiltaksnummer,
     },
     {
       key: gjennomforingTekster.innholdAnnet.label,
@@ -137,7 +140,9 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
           </DetaljerLayout>
           <DetaljerLayout>
             <Definisjonsliste title="Arrangør" definitions={arrangorMeta} columns={1} />
-            {deltaker && <PrisOgBetalingsbetingelser prismodell={prismodell} />}
+            {deltaker && !erReturnert(okonomi) && (
+              <PrisOgBetalingsbetingelser prismodell={prismodell} />
+            )}
             {erSattPaVent(okonomi) && <OkonomiStatusSattPaVent okonomi={okonomi} />}
             {prisendring && erTilBeslutning(prisendring.totrinnskontroll) && (
               <PrisendringTilGodkjenning {...prisendring} />

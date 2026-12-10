@@ -65,7 +65,6 @@ module "mr_api_datastream" {
             "updated_at",
             "system_id",
             "valuta",
-            "tilsagn_per_deltaker",
           ]
         },
         {

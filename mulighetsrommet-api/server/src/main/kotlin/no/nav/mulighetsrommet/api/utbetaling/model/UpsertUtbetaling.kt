@@ -25,6 +25,7 @@ sealed class UpsertUtbetaling {
         val gjennomforingId: UUID,
         val beregning: UtbetalingBeregning,
         val tilskuddstype: Tilskuddstype,
+        val valgteTilsagn: Set<UUID>,
         val referanse: Betalingsreferanse?,
     ) : UpsertUtbetaling()
 

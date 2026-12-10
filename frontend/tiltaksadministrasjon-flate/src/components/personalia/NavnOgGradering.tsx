@@ -1,6 +1,6 @@
 import { BodyShort, HStack, Tooltip, VStack } from "@navikt/ds-react";
 import { Gradering } from "@tiltaksadministrasjon/api-client";
-import { graderingVisning } from "./graderingVisning";
+import { graderingVisning } from "@mr/frontend-common/components/personalia/graderingVisning";
 
 interface Props {
   navn: string;

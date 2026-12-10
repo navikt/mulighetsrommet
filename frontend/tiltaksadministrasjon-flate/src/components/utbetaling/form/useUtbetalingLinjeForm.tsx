@@ -16,7 +16,10 @@ export function useUtbetalingLinjeForm(
   const { reset, setValue } = form;
 
   useEffect(() => {
-    reset(mapToDefaultValues(utbetaling, utbetalingLinjer));
+    const valgteLinjer = utbetalingLinjer.filter((linje) => linje.valgtAvArrangor);
+    const linjer = valgteLinjer.length > 0 ? valgteLinjer : utbetalingLinjer;
+
+    reset(mapToDefaultValues(utbetaling, linjer));
   }, [utbetaling, utbetalingLinjer, reset]);
 
   function hentGodkjenteTilsagn() {

@@ -1,5 +1,13 @@
 import { ReactNode } from "react";
-import { BodyShort, Heading, HeadingProps, HGrid, Label, VStack } from "@navikt/ds-react";
+import {
+  BodyShort,
+  Heading,
+  HeadingProps,
+  HGrid,
+  HGridProps,
+  Label,
+  VStack,
+} from "@navikt/ds-react";
 import { MetadataFritekstfelt } from "../datadriven/Metadata";
 
 export interface Definition {
@@ -17,7 +25,7 @@ export function Definisjonsliste({
 }: {
   title?: string;
   definitions: Definition[];
-  columns?: 1 | 2;
+  columns?: HGridProps["columns"];
   headingLevel?: HeadingProps["level"];
 }) {
   return (

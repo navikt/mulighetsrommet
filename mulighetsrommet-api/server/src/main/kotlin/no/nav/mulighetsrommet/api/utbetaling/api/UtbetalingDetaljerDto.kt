@@ -40,6 +40,7 @@ data class UtbetalingLinjeDto(
     val opprettelse: TotrinnskontrollDto?,
     val handlinger: Set<UtbetalingLinjeHandling>,
     val deltakere: List<TilsagnDeltakerDto>,
+    val valgtAvArrangor: Boolean,
 )
 
 @Serializable

@@ -36,6 +36,8 @@ export function getComparableValue(element: DataElement) {
       return element.modalContent.links[0].digest;
     case "DATA_ELEMENT_MONEY_AMOUNT":
       return element.value;
+    case "DATA_ELEMENT_PERSONALIA":
+      return element.navn;
 
     case undefined:
       throw new Error(`Unrecognized data element: ${element}`);

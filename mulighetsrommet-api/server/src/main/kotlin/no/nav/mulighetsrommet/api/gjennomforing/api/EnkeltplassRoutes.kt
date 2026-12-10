@@ -29,6 +29,7 @@ import no.nav.mulighetsrommet.admin.gjennomforing.MigrerEnkeltplass
 import no.nav.mulighetsrommet.admin.gjennomforing.MigrerEnkeltplassError
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
+import no.nav.mulighetsrommet.admin.personalia.tilBrukertekst
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
@@ -198,6 +199,7 @@ data class FinnArenaEnkeltplassRequest(val search: String)
 @Serializable
 data class MigrerEnkeltplassRequest(
     val type: PrismodellType,
+    val begrunnelse: String,
     val totalbelop: Int? = null,
     val prisbetingelser: String? = null,
     val tilskudd: Map<Opplaeringtilskudd.Kode, Int> = emptyMap(),
@@ -224,7 +226,7 @@ private fun MigrerEnkeltplassRequest.toCommand(id: UUID): Validated<MigrerEnkelt
             MigrerEnkeltplassRequest::type,
         ).nel().left()
     }
-    return MigrerEnkeltplass(id, prismodell).right()
+    return MigrerEnkeltplass(id, prismodell, begrunnelse).right()
 }
 
 @Serializable
@@ -240,8 +242,8 @@ private fun toProblemDetail(error: MigrerEnkeltplassError): ProblemDetail = when
 private fun toProblemDetail(error: FinnArenaEnkeltplassError): ProblemDetail = when (error) {
     is FinnArenaEnkeltplassError.Valideringsfeil -> ValidationError(errors = error.errors)
 
-    is FinnArenaEnkeltplassError.ManglerTilgang -> toProblemDetail(
-        GjennomforingDetaljerError.PersonaliaSjekkAvvist(error.avvistGrunn),
+    is FinnArenaEnkeltplassError.ManglerTilgang -> Forbidden(
+        error.avvistGrunn?.tilBrukertekst() ?: "Du har ikke tilgang til å se denne personens tiltaksdeltakelser.",
     )
 
     FinnArenaEnkeltplassError.OppslagFeilet -> StatusException(

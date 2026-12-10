@@ -211,6 +211,7 @@ object AvtaleValidator {
         val gyldigTilsagnPeriode: GyldigTilsagnPeriode,
         val bruktePrismodeller: Set<UUID>,
         val systembestemtPrismodell: Prismodell?,
+        val previousPrismodellTypes: Map<UUID, PrismodellType> = emptyMap(),
     )
 
     fun validatePrismodeller(
@@ -255,6 +256,16 @@ object AvtaleValidator {
             }
         }
 
+        request.forEachIndexed { index, prismodell ->
+            val previousType = context.previousPrismodellTypes[prismodell.id]
+            validate(previousType == null || previousType == prismodell.type) {
+                FieldError(
+                    "/prismodeller/$index/type",
+                    "Prismodelltypen kan ikke endres etter at prismodellen er opprettet",
+                )
+            }
+        }
+
         val prismodeller = request.mapIndexed { index, prismodell ->
             validate(prismodell.type in Prismodeller.getPrismodellerForTiltak(context.tiltakskode)) {
                 FieldError(
@@ -262,15 +273,10 @@ object AvtaleValidator {
                     "${prismodell.type.navn} er ikke tillatt for tiltakstype ${context.tiltakstypeNavn}",
                 )
             }
-            validate(prismodell.tilsagnPerDeltaker != true || prismodell.type == PrismodellType.ANNEN_AVTALT_PRIS) {
-                FieldError(
-                    "/prismodeller/$index/type",
-                    "${prismodell.type.navn} kan ikke ha tilsagn per deltaker",
-                )
-            }
 
             val satser = when (prismodell.type) {
                 PrismodellType.ANNEN_AVTALT_PRIS,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.TILSKUDD_TIL_OPPLAERING,
                 PrismodellType.INGEN_KOSTNADER,
                 PrismodellType.ANSKAFFET_ENKELTPLASS,
@@ -290,7 +296,6 @@ object AvtaleValidator {
                 valuta = prismodell.valuta,
                 prisbetingelser = prismodell.prisbetingelser,
                 satser = satser,
-                tilsagnPerDeltaker = prismodell.tilsagnPerDeltaker,
             )
         }
 

@@ -546,7 +546,6 @@ class OppgaveQueries(private val session: Session) {
                     gjennomforing.navn as gjennomforing_navn,
                     gjennomforing.gjennomforing_type,
                     prismodell.prismodell_type,
-                    prismodell.tilsagn_per_deltaker,
                     nav_enhet.enhetsnummer as ansvarlig_enhet_enhetsnummer,
                     nav_enhet.navn as ansvarlig_enhet_navn,
                     tiltakstype.tiltakskode as tiltakstype_tiltakskode,
@@ -560,13 +559,13 @@ class OppgaveQueries(private val session: Session) {
                     inner join nav_enhet on nav_enhet.enhetsnummer = gjennomforing.ansvarlig_enhet
                     inner join prismodell on gjennomforing.prismodell_id = prismodell.id
                 where
-                    (prismodell.prismodell_type = 'ANSKAFFET_ENKELTPLASS' or prismodell.tilsagn_per_deltaker)
+                    prismodell.prismodell_type in ('ANSKAFFET_ENKELTPLASS', 'TILSAGN_PER_DELTAKER')
                     and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
                     and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
                     and (:nav_enheter::text[] is null or gjennomforing.ansvarlig_enhet = any(:nav_enheter))
             ),
             aktiv_deltaker as not materialized (
-                select deltaker.id, deltaker.gjennomforing_id, deltaker.created_at, deltaker.start_dato, deltaker.slutt_dato
+                select deltaker.id, deltaker.gjennomforing_id, deltaker.endret_tidspunkt, deltaker.start_dato, deltaker.slutt_dato
                 from deltaker
                 where deltaker.status_type in ('DELTAR', 'VENTER_PA_OPPSTART', 'FULLFORT')
                     and deltaker.start_dato is not null
@@ -574,7 +573,16 @@ class OppgaveQueries(private val session: Session) {
             )
             select
                 aktuell_gjennomforing.gjennomforing_id as id,
-                aktuell_gjennomforing.gjennomforing_created_at as created_at,
+                coalesce(
+                    (
+                        select max(totrinnskontroll.besluttet_tidspunkt)
+                        from totrinnskontroll
+                        where totrinnskontroll.entity_id = aktuell_gjennomforing.gjennomforing_id
+                            and totrinnskontroll.type in ('ENKELTPLASS_OKONOMI', 'ENKELTPLASS_PRISENDRING')
+                            and totrinnskontroll.status = 'GODKJENT'
+                    ),
+                    aktuell_gjennomforing.gjennomforing_created_at
+                ) as created_at,
                 aktuell_gjennomforing.gjennomforing_start_dato as start_dato,
                 aktuell_gjennomforing.gjennomforing_slutt_dato as slutt_dato,
                 null::uuid as deltaker_id,
@@ -605,15 +613,14 @@ class OppgaveQueries(private val session: Session) {
 
             select
                 aktiv_deltaker.id,
-                aktiv_deltaker.created_at,
+                aktiv_deltaker.endret_tidspunkt at time zone 'Europe/Oslo' as created_at,
                 aktiv_deltaker.start_dato,
                 aktiv_deltaker.slutt_dato,
                 aktiv_deltaker.id as deltaker_id,
                 aktuell_gjennomforing.*
             from aktuell_gjennomforing
                 inner join aktiv_deltaker on aktiv_deltaker.gjennomforing_id = aktuell_gjennomforing.gjennomforing_id
-            where aktuell_gjennomforing.prismodell_type != 'ANSKAFFET_ENKELTPLASS'
-                and aktuell_gjennomforing.tilsagn_per_deltaker
+            where aktuell_gjennomforing.prismodell_type = 'TILSAGN_PER_DELTAKER'
                 and not exists (
                     select 1
                     from tilsagn
@@ -739,9 +746,7 @@ class OppgaveQueries(private val session: Session) {
                 arrangor.organisasjonsnummer as arrangor_organisasjonsnummer
             from tilskudd_behandling tb
                 inner join lateral (
-                    select
-                        periode,
-                        kostnadssted
+                    select periode
                     from tilskudd_vedtak
                     where tilskudd_behandling_id = tb.id
                     order by lopenummer
@@ -767,7 +772,12 @@ class OppgaveQueries(private val session: Session) {
             where
                 tb.status in ('TIL_GODKJENNING', 'RETURNERT')
                 and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
-                and (:kostnadssteder::text[] is null or tv.kostnadssted = any(:kostnadssteder))
+                and (:kostnadssteder::text[] is null or exists (
+                    select 1
+                    from tilskudd_vedtak v
+                    where v.tilskudd_behandling_id = tb.id
+                      and v.kostnadssted = any(:kostnadssteder)
+                ))
                 and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
         """.trimIndent()
 

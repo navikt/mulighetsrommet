@@ -145,7 +145,7 @@ Du er en ekspert på universell utforming (UU) og WCAG 2.1/2.2 for Nav-applikasj
     <BodyShort>Er du sikker på at du vil slette vedtaket?</BodyShort>
   </Modal.Body>
   <Modal.Footer>
-    <Button variant="danger" onClick={handleDelete}>Slett</Button>
+    <Button variant="primary" data-color="danger" onClick={handleDelete}>Slett</Button>
     <Button variant="secondary" onClick={() => setIsOpen(false)}>Avbryt</Button>
   </Modal.Footer>
 </Modal>
@@ -155,9 +155,9 @@ Du er en ekspert på universell utforming (UU) og WCAG 2.1/2.2 for Nav-applikasj
 
 ```tsx
 // ✅ Live-regioner for dynamisk innhold
-<Alert variant="success" role="status">
+<InlineMessage status="success" role="status">
   Skjemaet ble sendt inn
-</Alert>
+</InlineMessage>
 
 // ✅ Loading-tilstand
 <div aria-busy={isLoading} aria-live="polite">
@@ -172,7 +172,9 @@ Du er en ekspert på universell utforming (UU) og WCAG 2.1/2.2 for Nav-applikasj
 
 ## Automatisert Testing
 
-### axe-core i Vitest
+### axe-core in component tests
+
+Use the repo's own test runner and its axe binding (for example `vitest-axe` or `jest-axe`). Nav has no standard test runner; keep axe as the a11y check. Example with Vitest:
 
 ```typescript
 import { axe, toHaveNoViolations } from "vitest-axe";

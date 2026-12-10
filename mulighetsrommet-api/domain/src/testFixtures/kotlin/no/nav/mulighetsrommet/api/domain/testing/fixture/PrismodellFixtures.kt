@@ -17,7 +17,6 @@ object PrismodellFixtures {
         valuta: Valuta = Valuta.NOK,
         prisbetingelser: String? = null,
         satser: List<AvtaltSats> = emptyList(),
-        tilsagnPerDeltaker: Boolean? = false,
         totalbelop: Int? = null,
         tilskudd: Map<Opplaeringtilskudd.Kode, Int>? = null,
     ): Prismodell = Prismodell.from(
@@ -26,7 +25,6 @@ object PrismodellFixtures {
         valuta = valuta,
         prisbetingelser = prisbetingelser,
         satser = satser,
-        tilsagnPerDeltaker = tilsagnPerDeltaker,
         totalbelop = totalbelop,
         tilskudd = tilskudd,
     )
@@ -81,7 +79,12 @@ object PrismodellFixtures {
     val AnnenAvtaltPris = Prismodell.AnnenAvtaltPris(
         id = UUID.randomUUID(),
         valuta = Valuta.NOK,
-        tilsagnPerDeltaker = false,
+        prisbetingelser = null,
+    )
+
+    val TilsagnPerDeltaker = Prismodell.TilsagnPerDeltaker(
+        id = UUID.randomUUID(),
+        valuta = Valuta.NOK,
         prisbetingelser = null,
     )
 

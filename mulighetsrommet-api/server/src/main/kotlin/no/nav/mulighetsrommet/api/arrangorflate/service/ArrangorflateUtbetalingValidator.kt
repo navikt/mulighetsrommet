@@ -35,6 +35,7 @@ object ArrangorflateUtbetalingValidator {
             -> minOf(today.withDayOfMonth(1), opprettKravPeriodeSluttDato)
 
             PrismodellType.ANNEN_AVTALT_PRIS,
+            PrismodellType.TILSAGN_PER_DELTAKER,
             -> opprettKravPeriodeSluttDato
 
             PrismodellType.FAST_SATS_PER_AVTALT_PLASS_PER_MANED,
@@ -59,12 +60,19 @@ object ArrangorflateUtbetalingValidator {
         val prismodell: PrismodellType,
         val valuta: Valuta,
         val gyldigTilsagnPeriode: GyldigTilsagnPeriode,
+        val tilsagnIds: Set<UUID>,
     )
 
     fun validateOpprettKravArrangorflate(
         ctx: ValidateOpprettUtbetalingContext,
         request: OpprettKravUtbetalingRequest,
     ): Either<List<FieldError>, ArrangorflateOpprettUtbetaling> = validation {
+        validate(request.valgteTilsagn.all { it in ctx.tilsagnIds }) {
+            FieldError.of(
+                "Du kan bare velge tilsagn som hører til denne gjennomføringen",
+                OpprettKravUtbetalingRequest::valgteTilsagn,
+            )
+        }
         val start = try {
             LocalDate.parse(request.periodeStart)
         } catch (_: DateTimeParseException) {
@@ -138,6 +146,7 @@ object ArrangorflateUtbetalingValidator {
             pris = request.belop.withValuta(ctx.valuta),
             kidNummer = request.kidNummer?.let { Kid.parseOrThrow(it) },
             vedlegg = request.vedlegg,
+            valgteTilsagn = request.valgteTilsagn.toSet(),
         )
     }
 }

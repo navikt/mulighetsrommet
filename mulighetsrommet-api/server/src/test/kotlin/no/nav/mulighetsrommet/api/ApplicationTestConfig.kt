@@ -147,6 +147,7 @@ val ApplicationConfigTest = AppConfig(
         topics = KafkaTopics(
             okonomiBestillingTopic = "test.tiltaksokonomi.bestillinger-v1",
             sisteTiltaksgjennomforingerV2Topic = "test.siste-tiltaksgjennomforinger-v2",
+            enkeltplassHendelserV1Topic = "test.enkeltplass-hendelser-v1",
             sisteTiltakstyperTopic = "test.siste-tiltakstyper-v3",
             arenaMigreringGjennomforingTopic = "test.arena-migrering-tiltaksgjennomforinger-v1",
             datavarehusTiltakTopic = "test.datavarehus-tiltak-v1",

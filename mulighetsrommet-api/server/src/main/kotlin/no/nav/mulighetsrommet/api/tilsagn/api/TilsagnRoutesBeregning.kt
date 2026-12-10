@@ -10,6 +10,7 @@ import io.ktor.server.util.getValue
 import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerService
 import no.nav.mulighetsrommet.api.ApiDatabase
+import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingTiltaksadministrasjon
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
@@ -37,7 +38,6 @@ import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnDeltakerRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnInputLinjeRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnRequest
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
-import no.nav.mulighetsrommet.api.tilsagn.model.ValutaBelopRequest
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.ktor.exception.StatusException
 import no.nav.mulighetsrommet.model.DeltakerStatusType
@@ -128,8 +128,21 @@ fun Route.tilsagnRoutesBeregning() {
                         .getAll(typer = listOf(TilsagnType.TILSAGN), gjennomforingId = request.gjennomforingId)
                         .firstOrNull()
 
-                    val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker = request.deltaker)
-                    if (gjennomforing.prismodell is Prismodell.AnnenAvtaltPris) {
+                    val deltaker = request.deltaker?.let { deltakerId ->
+                        repository.deltaker.get(deltakerId)
+                            ?.takeIf { it.gjennomforingId == gjennomforing.id }
+                            ?: throw StatusException(HttpStatusCode.BadRequest, "Ugyldig deltaker=$deltakerId")
+                    }
+
+                    val defaults = resolveTilsagnDefaults(gyldigTilsagnPeriode, gjennomforing, sisteTilsagn, deltaker)
+                    val brukerForespurtPeriode = when (gjennomforing.prismodell) {
+                        is Prismodell.AnnenAvtaltPris,
+                        is Prismodell.TilsagnPerDeltaker,
+                        -> true
+
+                        else -> false
+                    }
+                    if (brukerForespurtPeriode) {
                         defaults.copy(
                             periodeStart = request.periodeStart,
                             periodeSlutt = request.periodeSlutt,
@@ -144,7 +157,10 @@ fun Route.tilsagnRoutesBeregning() {
                 }
 
                 TilsagnType.TILSKUDD_TIL_OPPLAERING ->
-                    throw StatusException(HttpStatusCode.BadRequest, "Tilskudd til opplæring kan ikke opprettes manuelt")
+                    throw StatusException(
+                        HttpStatusCode.BadRequest,
+                        "Tilskudd til opplæring kan ikke opprettes manuelt",
+                    )
             }
 
             call.respond(HttpStatusCode.OK, defaults)
@@ -176,8 +192,7 @@ fun Route.tilsagnRoutesBeregning() {
                     "Ugyldig gjennomforingId=${request.gjennomforingId}",
                 )
 
-            val tilsagnPerDeltaker =
-                (gjennomforing.prismodell as? Prismodell.AnnenAvtaltPris)?.tilsagnPerDeltaker ?: false
+            val tilsagnPerDeltaker = gjennomforing.prismodell is Prismodell.TilsagnPerDeltaker
 
             val deltakere = if (tilsagnPerDeltaker) {
                 val deltakelser = db.session { repository.deltaker.getByGjennomforing(gjennomforing.id) }
@@ -271,7 +286,7 @@ fun resolveTilsagnRequest(tilsagn: Tilsagn, prismodell: Prismodell): TilsagnRequ
             else -> emptyList()
         },
         antallTimerOppfolgingPerDeltaker = getAntallTimerOppfolgingPerdeltaker(tilsagn.beregning),
-        pris = getDefaultPris(prismodell),
+        pris = null,
     )
 
     return TilsagnRequest(
@@ -297,12 +312,14 @@ fun resolveTilsagnDefaults(
     gyldigTilsagnPeriode: GyldigTilsagnPeriode,
     gjennomforing: GjennomforingTiltaksadministrasjon,
     tilsagn: Tilsagn?,
-    deltaker: UUID?,
+    deltaker: Deltaker?,
 ): TilsagnRequest {
     val prismodell = gjennomforing.prismodell
 
     val periode = when (prismodell) {
-        is Prismodell.AnnenAvtaltPris -> null
+        is Prismodell.AnnenAvtaltPris,
+        is Prismodell.TilsagnPerDeltaker,
+        -> null
 
         is Prismodell.AnskaffetEnkeltplass,
         -> getAnskaffetEnkeltplassPeriode(gyldigTilsagnPeriode, gjennomforing)
@@ -339,7 +356,7 @@ fun resolveTilsagnDefaults(
             ),
         ),
         antallTimerOppfolgingPerDeltaker = tilsagn?.let { getAntallTimerOppfolgingPerdeltaker(it.beregning) },
-        pris = getDefaultPris(prismodell),
+        pris = null,
     )
 
     return TilsagnRequest(
@@ -351,7 +368,7 @@ fun resolveTilsagnDefaults(
         kostnadssted = gjennomforing.ansvarligEnhet.enhetsnummer,
         beregning = beregning,
         deltakere = listOfNotNull(
-            deltaker?.let { TilsagnDeltakerRequest(deltakerId = it, innholdAnnet = null) },
+            deltaker?.let { TilsagnDeltakerRequest(deltakerId = it.id, innholdAnnet = it.innholdAnnet) },
         ),
     )
 }
@@ -450,14 +467,24 @@ private fun resolveBeregningTypeAndPrisbetingelser(
     prismodell: Prismodell,
 ): Pair<TilsagnBeregningType, String?> {
     val type = when (prismodell) {
-        is Prismodell.AnnenAvtaltPris -> TilsagnBeregningType.ANNEN_AVTALT_PRIS
+        is Prismodell.AnnenAvtaltPris,
+        is Prismodell.TilsagnPerDeltaker,
+        -> TilsagnBeregningType.ANNEN_AVTALT_PRIS
+
         is Prismodell.AnskaffetEnkeltplass -> TilsagnBeregningType.FRI
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerManed -> TilsagnBeregningType.PRIS_PER_MANEDSVERK
+
         is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker -> TilsagnBeregningType.PRIS_PER_TIME_OPPFOLGING
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerUke -> TilsagnBeregningType.PRIS_PER_UKESVERK
+
         is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke -> TilsagnBeregningType.PRIS_PER_HELE_UKESVERK
+
         is Prismodell.FastSatsPerBenyttetPlassPerManed -> TilsagnBeregningType.FAST_SATS_PER_TILTAKSPLASS_PER_MANED
+
         is Prismodell.FastSatsPerAvtaltPlassPerManed -> TilsagnBeregningType.FAST_SATS_PER_TILTAKSPLASS_PER_MANED
+
         is Prismodell.TilskuddTilOpplaering, is Prismodell.IngenKostnader -> stotterIkkeTilsagnError(prismodell)
     }
     return type to prismodell.prisbetingelser()
@@ -465,11 +492,6 @@ private fun resolveBeregningTypeAndPrisbetingelser(
 
 private fun getAntallTimerOppfolgingPerdeltaker(beregning: TilsagnBeregning): Int? = when (beregning) {
     is TilsagnBeregningAvtaltPrisPerTimeOppfolgingPerDeltaker -> beregning.input.antallTimerOppfolgingPerDeltaker
-    else -> null
-}
-
-private fun getDefaultPris(prismodell: Prismodell): ValutaBelopRequest? = when (prismodell) {
-    is Prismodell.AnskaffetEnkeltplass -> ValutaBelopRequest(prismodell.totalbelop.belop, prismodell.totalbelop.valuta)
     else -> null
 }
 

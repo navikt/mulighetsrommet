@@ -1,3 +1,5 @@
+@file:UseSerializers(UUIDSerializer::class)
+
 package no.nav.mulighetsrommet.api.arrangorflate.api
 
 import arrow.core.Either
@@ -23,6 +25,7 @@ import io.ktor.utils.io.toByteArray
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonClassDiscriminator
 import no.nav.mulighetsrommet.altinn.AltinnRettigheterService
 import no.nav.mulighetsrommet.api.ApiDatabase
@@ -59,6 +62,8 @@ import no.nav.mulighetsrommet.clamav.ClamAvClient
 import no.nav.mulighetsrommet.clamav.Content
 import no.nav.mulighetsrommet.clamav.Status
 import no.nav.mulighetsrommet.clamav.Vedlegg
+import no.nav.mulighetsrommet.featuretoggle.model.FeatureToggle
+import no.nav.mulighetsrommet.featuretoggle.service.FeatureToggleService
 import no.nav.mulighetsrommet.ktor.exception.BadRequest
 import no.nav.mulighetsrommet.ktor.exception.StatusException
 import no.nav.mulighetsrommet.model.DataDetails
@@ -85,6 +90,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
     val personaliaService: PersonaliaService by inject()
     val altinnRettigheterService: AltinnRettigheterService by inject()
     val clamAvClient: ClamAvClient by inject()
+    val featureToggleService: FeatureToggleService by inject()
 
     fun requireGjennomforingTilArrangor(
         tiltak: ArrangorflateTiltak,
@@ -150,6 +156,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
                 prismodeller = listOf(
                     PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                     PrismodellType.ANNEN_AVTALT_PRIS,
+                    PrismodellType.TILSAGN_PER_DELTAKER,
                     PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
                 ),
                 filter = filter,
@@ -212,6 +219,9 @@ fun Route.arrangorflateOpprettKravRoutes() {
                 tiltak,
                 tilsagn,
                 tidligereUtbetalinger = emptyList(),
+                velgTilsagnEnabled = featureToggleService.isEnabled(
+                    FeatureToggle.ARRANGORFLATE_VELG_TILSAGN,
+                ),
             )
 
             val kontonummer = arrangorflateService.getKontonummer(tiltak.arrangor.organisasjonsnummer)
@@ -316,6 +326,12 @@ fun Route.arrangorflateOpprettKravRoutes() {
                         prismodell = tiltak.prismodell.type,
                         valuta = tiltak.prismodell.valuta,
                         gyldigTilsagnPeriode = gyldigTilsagnPeriode,
+                        tilsagnIds = db.session {
+                            queries.tilsagn.getAll(
+                                gjennomforingId = tiltak.id,
+                                statuser = listOf(TilsagnStatus.GODKJENT),
+                            ).map { it.id }.toSet()
+                        },
                     )
                     ArrangorflateUtbetalingValidator
                         .validateOpprettKravArrangorflate(ctx, request)
@@ -372,6 +388,7 @@ data class OpprettKravInnsendingSteg(
     val definisjonsListe: List<LabeledDataElement>,
     val tilsagn: List<ArrangorflateTilsagnDto>,
     val datoVelger: DatoVelger,
+    val velgTilsagnEnabled: Boolean,
 ) {
     companion object {
         fun from(
@@ -379,6 +396,7 @@ data class OpprettKravInnsendingSteg(
             tiltak: ArrangorflateTiltak,
             tilsagn: List<ArrangorflateTilsagnDto>,
             tidligereUtbetalinger: List<Utbetaling>,
+            velgTilsagnEnabled: Boolean,
         ): OpprettKravInnsendingSteg {
             val datoVelger = DatoVelger.from(
                 gyldigTilsagnPeriode,
@@ -391,6 +409,7 @@ data class OpprettKravInnsendingSteg(
                 definisjonsListe = getInnsendingsInformasjon(tiltak),
                 tilsagn = tilsagn,
                 datoVelger = datoVelger,
+                velgTilsagnEnabled = tilsagn.any { it.deltakere.isNotEmpty() } && velgTilsagnEnabled,
             )
         }
 
@@ -402,6 +421,9 @@ data class OpprettKravInnsendingSteg(
                 GuidePanelType.TIMESPRIS
 
             PrismodellType.ANNEN_AVTALT_PRIS ->
+                GuidePanelType.AVTALT_PRIS
+
+            PrismodellType.TILSAGN_PER_DELTAKER ->
                 GuidePanelType.AVTALT_PRIS
 
             else -> null
@@ -418,7 +440,11 @@ fun getInnsendingsInformasjon(tiltak: ArrangorflateTiltak): List<LabeledDataElem
         LabeledDataElement.text("Tiltaksnavn", "${tiltak.navn} (${tiltak.lopenummer.value})"),
         LabeledDataElement.text("Tiltakstype", tiltak.tiltakstype.navn),
     )
-    if (tiltak.prismodell.type == PrismodellType.ANNEN_AVTALT_PRIS) {
+    if (tiltak.prismodell.type in setOf(
+            PrismodellType.ANNEN_AVTALT_PRIS,
+            PrismodellType.TILSAGN_PER_DELTAKER,
+        )
+    ) {
         return standardList +
             LabeledDataElement.text(
                 "Tiltaksperiode",
@@ -479,6 +505,7 @@ sealed class DatoVelger {
                 }
 
                 PrismodellType.ANNEN_AVTALT_PRIS,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                 -> {
                     return DatoRange(
@@ -524,6 +551,7 @@ data class OpprettKravVedleggSteg(
             fun from(prismodellType: PrismodellType?): GuidePanelType? = when (prismodellType) {
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED -> INVESTERING_VTA_AFT
                 PrismodellType.ANNEN_AVTALT_PRIS -> AVTALT_PRIS
+                PrismodellType.TILSAGN_PER_DELTAKER -> AVTALT_PRIS
                 PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER -> TIMESPRIS
                 else -> null
             }
@@ -558,6 +586,7 @@ data class OpprettKravDeltakere(
                 -> GuidePanelType.TIMESPRIS
 
                 PrismodellType.ANNEN_AVTALT_PRIS,
+                PrismodellType.TILSAGN_PER_DELTAKER,
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
                 PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED,
                 PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,
@@ -639,6 +668,7 @@ data class OpprettKravUtbetalingRequest(
     val kidNummer: String? = null,
     val belop: Int,
     val vedlegg: List<Vedlegg>,
+    val valgteTilsagn: List<UUID> = emptyList(),
 )
 
 private suspend fun RoutingContext.receiveOpprettKravUtbetalingRequest(): Either<List<FieldError>, OpprettKravUtbetalingRequest> = either {
@@ -649,6 +679,8 @@ private suspend fun RoutingContext.receiveOpprettKravUtbetalingRequest(): Either
     var kidNummer: String? = null
     var belop: Int? = null
     val vedlegg: MutableList<Vedlegg> = mutableListOf()
+    val valgteTilsagn: MutableList<UUID> = mutableListOf()
+    val tilsagnErrors: MutableList<FieldError> = mutableListOf()
     val multipart = call.receiveMultipart()
 
     multipart.forEachPart { part ->
@@ -662,6 +694,16 @@ private suspend fun RoutingContext.receiveOpprettKravUtbetalingRequest(): Either
                     }
 
                     "kidNummer" -> kidNummer = part.value
+
+                    "valgteTilsagn" -> {
+                        val tilsagnId = try {
+                            UUID.fromString(part.value)
+                        } catch (_: IllegalArgumentException) {
+                            tilsagnErrors.add(FieldError("/valgteTilsagn", "Tilsagns-ID-en har feil format"))
+                            null
+                        }
+                        tilsagnId?.let { valgteTilsagn.add(it) }
+                    }
 
                     "belop" -> belop = part.value.toInt()
 
@@ -685,6 +727,10 @@ private suspend fun RoutingContext.receiveOpprettKravUtbetalingRequest(): Either
         part.release()
     }
 
+    if (tilsagnErrors.isNotEmpty()) {
+        raise(tilsagnErrors)
+    }
+
     val validatedVedlegg = vedlegg.validateVedlegg()
 
     OpprettKravUtbetalingRequest(
@@ -695,6 +741,7 @@ private suspend fun RoutingContext.receiveOpprettKravUtbetalingRequest(): Either
         kidNummer = kidNummer,
         belop = belop ?: 0, // Valuta hentes fra prismodell
         vedlegg = validatedVedlegg,
+        valgteTilsagn = valgteTilsagn,
     )
 }
 

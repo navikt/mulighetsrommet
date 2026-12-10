@@ -4,7 +4,7 @@ import {
   TILTAKSGJENNOMFORING_STATUS_OPTIONS,
 } from "@/utils/filterUtils";
 import { CheckboxDropdownGroup, FilterAccordion } from "@mr/frontend-common";
-import { Accordion, Search, Switch, VStack } from "@navikt/ds-react";
+import { Accordion, Switch, VStack } from "@navikt/ds-react";
 import { useAtom } from "jotai";
 import { CheckboxList } from "./CheckboxList";
 import {
@@ -21,6 +21,7 @@ import { GjennomforingTiltakstypeFilter } from "@/components/filter/Gjennomforin
 import { KontorstrukturFilter } from "@/components/filter/KontorstrukturFilter";
 import { ArrangorerFilter } from "./ArrangorerFilter";
 import { gjennomforingTypeToString } from "@/utils/Utils";
+import { DebouncedSearch } from "./DebouncedSearch";
 
 type Filters = "tiltakstype";
 
@@ -46,7 +47,7 @@ export function GjennomforingFilter({
 
   return (
     <VStack gap="space-16">
-      <Search
+      <DebouncedSearch
         label="Søk etter tiltaksgjennomføring"
         size="small"
         variant="secondary"

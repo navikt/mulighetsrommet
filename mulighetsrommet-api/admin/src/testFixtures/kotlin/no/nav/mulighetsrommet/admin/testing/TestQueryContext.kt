@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeArrangorRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeDeltakerForslagRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeDeltakerRepository
+import no.nav.mulighetsrommet.api.domain.testing.repository.FakeEnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeNavAnsattRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeNavEnhetRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeRedaksjoneltInnholdLenkeRepository
@@ -38,6 +39,7 @@ class TestQueryContext : QueryContext() {
     private val deltakerRepository = FakeDeltakerRepository()
     private val deltakerForslagRepository = FakeDeltakerForslagRepository()
     private var gjennomforingRepository: GjennomforingRepository = mockk(relaxed = true)
+    private val enkeltplassRepository = FakeEnkeltplassRepository()
 
     private var tiltakstype: AdminTiltakstypeQueryHandler = mockk(relaxed = true)
     private var endringshistorikk: EndringshistorikkQueryHandler = mockk(relaxed = true)
@@ -63,6 +65,7 @@ class TestQueryContext : QueryContext() {
         override val deltaker get() = deltakerRepository
         override val deltakerForslag get() = deltakerForslagRepository
         override val gjennomforing get() = gjennomforingRepository
+        override val enkeltplass get() = enkeltplassRepository
         override val prismodell get() = prismodellRepository
         override val avtale get() = TODO("implementer FakeAvtaleRepository")
     }

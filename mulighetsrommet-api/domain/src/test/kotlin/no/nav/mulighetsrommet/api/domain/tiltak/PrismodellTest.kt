@@ -17,9 +17,24 @@ class PrismodellTest : FunSpec({
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
                 satser = null,
-                tilsagnPerDeltaker = null,
             )
         }
+    }
+
+    test("annen avtalt pris med tilsagn per deltaker bygges fra type") {
+        val id = UUID.randomUUID()
+
+        Prismodell.from(
+            id = id,
+            type = PrismodellType.TILSAGN_PER_DELTAKER,
+            valuta = Valuta.NOK,
+            prisbetingelser = "Betingelser",
+            satser = null,
+        ) shouldBe Prismodell.TilsagnPerDeltaker(
+            id = id,
+            valuta = Valuta.NOK,
+            prisbetingelser = "Betingelser",
+        )
     }
 
     context("findSats") {

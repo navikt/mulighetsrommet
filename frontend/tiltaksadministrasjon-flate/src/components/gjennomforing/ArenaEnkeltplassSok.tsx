@@ -7,69 +7,91 @@ import {
 } from "@/api/gjennomforing/useMigrerEnkeltplass";
 import { ArenaEnkeltplassKort } from "./ArenaEnkeltplassKort";
 import { useEffect } from "react";
+import { QueryErrorResetBoundary } from "@tanstack/react-query";
+import { ErrorBoundary, FallbackProps } from "react-error-boundary";
+import { isProblemDetail } from "@mr/frontend-common/components/error-handling/errors";
 
-export function ArenaEnkeltplassSok({
-  search,
-  onResultsChange,
-}: {
+export interface ArenaEnkeltplassSokResultat {
   search: string;
-  onResultsChange: (harEnkeltplasser: boolean) => void;
-}) {
+  harEnkeltplasser: boolean;
+}
+
+interface Props {
+  search: string;
+  onResultsChange: (resultat: ArenaEnkeltplassSokResultat) => void;
+}
+
+export function ArenaEnkeltplassSok({ search, onResultsChange }: Props) {
   const { data: handlinger } = useEnkeltplassHandlinger();
   const kanMigrere = handlinger.includes(GjennomforingHandling.MIGRER_ENKELTPLASS);
-  const { data, error, refetch } = useFinnArenaEnkeltplass(search, kanMigrere);
-  const harEnkeltplasser = kanMigrere && !error && !!data?.length;
-
-  useEffect(() => {
-    onResultsChange(harEnkeltplasser);
-    return () => onResultsChange(false);
-  }, [harEnkeltplasser, onResultsChange]);
 
   if (!kanMigrere) {
     return null;
   }
 
-  if (error) {
-    return (
-      <InfoCard
-        data-color={error.status === 403 ? "warning" : "danger"}
-        role="alert"
-        className="mb-4"
+  return (
+    <QueryErrorResetBoundary>
+      {({ reset }) => (
+        <ErrorBoundary onReset={reset} FallbackComponent={ArenaEnkeltplassSokFeil}>
+          <ArenaEnkeltplassSokTreff search={search} onResultsChange={onResultsChange} />
+        </ErrorBoundary>
+      )}
+    </QueryErrorResetBoundary>
+  );
+}
+
+function ArenaEnkeltplassSokFeil({ error, resetErrorBoundary }: FallbackProps) {
+  const manglerTilgang = isProblemDetail(error) && error.status === 403;
+
+  return (
+    <InfoCard data-color={manglerTilgang ? "warning" : "danger"} role="alert" className="mb-4">
+      <InfoCard.Message
+        icon={
+          manglerTilgang ? (
+            <ExclamationmarkTriangleIcon aria-hidden />
+          ) : (
+            <XMarkOctagonIcon aria-hidden />
+          )
+        }
       >
-        <InfoCard.Message
-          icon={
-            error.status === 403 ? (
-              <ExclamationmarkTriangleIcon aria-hidden />
-            ) : (
-              <XMarkOctagonIcon aria-hidden />
-            )
-          }
-        >
-          <VStack gap="space-12">
-            <BodyShort>
-              {error.status === 403
-                ? error.detail
-                : "Kunne ikke søke etter enkeltplasser i Arena. Prøv igjen."}
-            </BodyShort>
-            {error.status !== 403 && (
-              <HStack>
-                <Button size="small" variant="secondary" onClick={() => refetch()}>
-                  Prøv igjen
-                </Button>
-              </HStack>
-            )}
-          </VStack>
-        </InfoCard.Message>
-      </InfoCard>
-    );
+        <VStack gap="space-12">
+          <BodyShort>
+            {manglerTilgang
+              ? error.detail
+              : "Kunne ikke søke etter enkeltplasser i Arena. Prøv igjen."}
+          </BodyShort>
+          {!manglerTilgang && (
+            <HStack>
+              <Button size="small" variant="secondary" onClick={resetErrorBoundary}>
+                Prøv igjen
+              </Button>
+            </HStack>
+          )}
+        </VStack>
+      </InfoCard.Message>
+    </InfoCard>
+  );
+}
+
+function ArenaEnkeltplassSokTreff({ search, onResultsChange }: Props) {
+  const { data, error, isFetching } = useFinnArenaEnkeltplass(search);
+  const harEnkeltplasser = data.length > 0;
+
+  useEffect(() => {
+    onResultsChange({ search, harEnkeltplasser });
+    return () => onResultsChange({ search, harEnkeltplasser: false });
+  }, [search, harEnkeltplasser, onResultsChange]);
+
+  if (error && !isFetching) {
+    throw error;
   }
 
-  if (!data?.length) {
+  if (!harEnkeltplasser) {
     return null;
   }
 
   return (
-    <VStack gap="space-24" className="my-6">
+    <VStack gap="space-24" className="my-6 px-4">
       <Heading level="2" size="small">
         Fant {data.length} {data.length === 1 ? "gjennomføring" : "gjennomføringer"} i Arena
       </Heading>

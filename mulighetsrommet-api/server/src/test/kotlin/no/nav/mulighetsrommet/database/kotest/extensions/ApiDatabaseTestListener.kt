@@ -80,5 +80,10 @@ class ApiDatabaseTestListener(
 }
 
 private fun KafkaTopics.toOutboxTopics(): OutboxTopics {
-    return OutboxTopics(sisteTiltakstyperTopic, totrinnskontrollV2Topic, sisteTiltaksgjennomforingerV2Topic)
+    return OutboxTopics(
+        sisteTiltakstyperTopic,
+        totrinnskontrollV2Topic,
+        sisteTiltaksgjennomforingerV2Topic,
+        enkeltplassHendelserV1Topic,
+    )
 }

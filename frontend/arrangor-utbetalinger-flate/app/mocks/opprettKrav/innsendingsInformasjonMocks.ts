@@ -127,6 +127,7 @@ export const innsendingsInformasjonAFT: OpprettKravInnsendingSteg = {
     },
   ],
   datoVelger: { type: "DatoVelgerRange", maksSluttdato: yyyyMMddFormatting(new Date())! },
+  velgTilsagnEnabled: true,
 };
 
 const innsendingsInformasjonAvklaring: OpprettKravInnsendingSteg = {
@@ -219,6 +220,7 @@ const innsendingsInformasjonAvklaring: OpprettKravInnsendingSteg = {
     type: "DatoVelgerRange",
     maksSluttdato: new Date(31, 12, today.getFullYear()).toISOString().slice(0, 8),
   },
+  velgTilsagnEnabled: true,
 };
 
 const innsendingsInformasjonOppfolging: OpprettKravInnsendingSteg = {
@@ -329,6 +331,7 @@ const innsendingsInformasjonOppfolging: OpprettKravInnsendingSteg = {
     type: "DatoVelgerSelect",
     periodeForslag: utbetalingsPerioder(),
   },
+  velgTilsagnEnabled: true,
 };
 
 function tilsagnsPeriode(): Periode {

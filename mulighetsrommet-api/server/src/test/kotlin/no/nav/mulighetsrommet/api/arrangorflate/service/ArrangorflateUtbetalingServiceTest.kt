@@ -91,7 +91,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
         database.truncateAll()
     }
 
-    var umiddelbarUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, _ -> null }
+    val umiddelbarUtbetaling = TidligstTidspunktForUtbetalingCalculator { _, _ -> null }
     val betalingsinformasjon: BetalingsinformasjonQuery = mockk()
 
     fun createTilsagnService(): TilsagnService = TilsagnService(
@@ -147,11 +147,68 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 1000.NOK,
                     vedlegg = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
             utbetaling.tilskuddstype shouldBe Tilskuddstype.TILTAK_INVESTERINGER
             utbetaling.status shouldBe UtbetalingStatusType.TIL_BEHANDLING
+        }
+
+        test("lagrer valgte tilsagn når utbetalingen opprettes") {
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(Tilsagn1, Tilsagn2),
+            ).initialize(database.api)
+
+            val service = createUtbetalingService()
+            val valgteTilsagn = setOf(Tilsagn1.id, Tilsagn2.id)
+            val id = UUID.randomUUID()
+
+            service.opprettUtbetaling(
+                ArrangorflateOpprettUtbetaling(
+                    id = id,
+                    gjennomforingId = AFT1.id,
+                    periode = periode,
+                    kidNummer = null,
+                    pris = 1000.NOK,
+                    vedlegg = emptyList(),
+                    valgteTilsagn = valgteTilsagn,
+                ),
+            ).shouldBeRight()
+
+            database.run {
+                queries.utbetaling.getOrError(id).innsending?.valgteTilsagn shouldContainExactlyInAnyOrder valgteTilsagn
+            }
+        }
+
+        test("ruller tilbake utbetalingen hvis lagring av valgte tilsagn feiler") {
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(AFT1),
+            ).initialize(database.api)
+
+            val service = createUtbetalingService()
+            val id = UUID.randomUUID()
+
+            runCatching {
+                service.opprettUtbetaling(
+                    ArrangorflateOpprettUtbetaling(
+                        id = id,
+                        gjennomforingId = AFT1.id,
+                        periode = periode,
+                        kidNummer = null,
+                        pris = 1000.NOK,
+                        vedlegg = emptyList(),
+                        valgteTilsagn = setOf(UUID.randomUUID()),
+                    ),
+                )
+            }.exceptionOrNull().shouldNotBeNull()
+
+            database.run {
+                queries.utbetaling.get(id) shouldBe null
+            }
         }
 
         test("utbetaling for AnnenAvtaltPris blir opprettet med tilskuddstype for driftstilskudd") {
@@ -170,6 +227,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 500.NOK,
                     vedlegg = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -193,6 +251,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 750.NOK,
                     vedlegg = emptyList(),
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -237,6 +296,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                         kidNummer = null,
                         pris = 100.NOK,
                         vedlegg = emptyList(),
+                        valgteTilsagn = emptySet(),
                     ),
                 ) shouldBeLeft listOf(
                     FieldError.of("Kan ikke opprette utbetaling for denne tiltaksgjennomføringen"),
@@ -265,6 +325,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                     kidNummer = null,
                     pris = 1000.NOK,
                     vedlegg = vedlegg,
+                    valgteTilsagn = emptySet(),
                 ),
             ).shouldBeRight()
 
@@ -294,6 +355,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                 kidNummer = null,
                 pris = 1000.NOK,
                 vedlegg = emptyList(),
+                valgteTilsagn = emptySet(),
             )
 
             service.opprettUtbetaling(opprett).shouldBeRight()
@@ -792,7 +854,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
                         periode = januar,
                         sats = 7_321.NOK,
                         antallPlasser = 1,
-                        stengt = setOf(),
+                        stengt = emptySet(),
                     ),
                     output = TilsagnBeregningFastSatsPerBenyttetPlassPerManed.Output(pris = 7_321.NOK),
                 ),
@@ -923,7 +985,10 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
     context("regenererUtbetaling") {
         val avbruttUtbetaling = utbetalingDto1.copy(
             status = UtbetalingStatusType.AVBRUTT,
-            innsending = Utbetaling.Innsending(LocalDateTime.of(2025, 1, 31, 12, 0)),
+            innsending = Utbetaling.Innsending(
+                tidspunkt = LocalDateTime.of(2025, 1, 31, 12, 0),
+                valgteTilsagn = emptySet(),
+            ),
             beregning = getForhandsgodkjentBeregning(
                 periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1)),
                 pris = 1000.NOK,
@@ -932,7 +997,10 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
 
         val avbruttArrangorflateUtbetaling = arrangorflateUtbetalingDto1.copy(
             status = UtbetalingStatusType.AVBRUTT,
-            innsending = ArrangorflateUtbetaling.Innsending(LocalDateTime.of(2025, 1, 31, 12, 0)),
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDateTime.of(2025, 1, 31, 12, 0),
+                valgteTilsagn = emptySet(),
+            ),
             beregning = getForhandsgodkjentBeregning(
                 periode = Periode.forMonthOf(LocalDate.of(2025, 1, 1)),
                 pris = 1000.NOK,
@@ -987,12 +1055,12 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
 private fun getForhandsgodkjentBeregning(periode: Periode, pris: ValutaBelop) = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed(
     input = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed.Input(
         satser = setOf(SatsPeriode(periode, 20205.NOK)),
-        stengt = setOf(),
-        deltakelser = setOf(),
+        stengt = emptySet(),
+        deltakelser = emptySet(),
     ),
     output = UtbetalingBeregningFastSatsPerBenyttetPlassPerManed.Output(
         pris = pris,
-        deltakelser = setOf(),
+        deltakelser = emptySet(),
     ),
 )
 

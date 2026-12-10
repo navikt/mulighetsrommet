@@ -21,11 +21,21 @@ sealed interface Prismodell {
         @Serializable(with = UUIDSerializer::class)
         override val id: UUID,
         override val valuta: Valuta,
-        val tilsagnPerDeltaker: Boolean,
         val prisbetingelser: String?,
     ) : Prismodell {
         @Transient
         override val type = PrismodellType.ANNEN_AVTALT_PRIS
+    }
+
+    @Serializable
+    data class TilsagnPerDeltaker(
+        @Serializable(with = UUIDSerializer::class)
+        override val id: UUID,
+        override val valuta: Valuta,
+        val prisbetingelser: String?,
+    ) : Prismodell {
+        @Transient
+        override val type = PrismodellType.TILSAGN_PER_DELTAKER
     }
 
     @Serializable
@@ -144,6 +154,7 @@ sealed interface Prismodell {
 
     fun satser(): List<AvtaltSats> = when (this) {
         is AnnenAvtaltPris -> emptyList()
+        is TilsagnPerDeltaker -> emptyList()
         is AnskaffetEnkeltplass -> emptyList()
         is AvtaltPrisPerBenyttetPlassPerManed -> satser
         is AvtaltPrisPerBenyttetPlassPerUke -> satser
@@ -157,6 +168,7 @@ sealed interface Prismodell {
 
     fun prisbetingelser(): String? = when (this) {
         is AnnenAvtaltPris -> prisbetingelser
+        is TilsagnPerDeltaker -> prisbetingelser
         is AnskaffetEnkeltplass -> null
         is AvtaltPrisPerBenyttetPlassPerManed -> prisbetingelser
         is AvtaltPrisPerBenyttetPlassPerUke -> prisbetingelser
@@ -181,7 +193,6 @@ sealed interface Prismodell {
             valuta: Valuta,
             prisbetingelser: String?,
             satser: List<AvtaltSats>?,
-            tilsagnPerDeltaker: Boolean?,
             totalbelop: Int? = null,
             tilskudd: Map<Opplaeringtilskudd.Kode, Int>? = null,
         ): Prismodell {
@@ -190,7 +201,12 @@ sealed interface Prismodell {
                     id = id,
                     valuta = valuta,
                     prisbetingelser = prisbetingelser,
-                    tilsagnPerDeltaker = requireNotNull(tilsagnPerDeltaker),
+                )
+
+                PrismodellType.TILSAGN_PER_DELTAKER -> TilsagnPerDeltaker(
+                    id = id,
+                    valuta = valuta,
+                    prisbetingelser = prisbetingelser,
                 )
 
                 PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED -> FastSatsPerBenyttetPlassPerManed(

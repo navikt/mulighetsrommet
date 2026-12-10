@@ -16,6 +16,8 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.opplaring.UtdanningslopDetaljer
+import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.model.Avtaletype
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
@@ -48,6 +50,8 @@ object GjennomforingValidator {
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
             val antallDeltakere: Int,
+            val harDeltakereEllerTilsagn: Boolean,
+            val prismodell: Prismodell,
         )
 
         data class Kategorisering(
@@ -153,6 +157,20 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::arrangorId,
             )
         }
+        val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
+        val brukerEllerVelgerPrismodellTilsagnPerDeltaker =
+            ctx.previous.prismodell.type == PrismodellType.TILSAGN_PER_DELTAKER ||
+                valgtPrismodell?.type == PrismodellType.TILSAGN_PER_DELTAKER
+        validate(
+            !ctx.previous.harDeltakereEllerTilsagn ||
+                !brukerEllerVelgerPrismodellTilsagnPerDeltaker ||
+                ctx.previous.prismodell.type == valgtPrismodell?.type,
+        ) {
+            FieldError.of(
+                "Prismodell kan ikke endres til eller fra prismodell '${PrismodellType.TILSAGN_PER_DELTAKER.navn}'",
+                GjennomforingDetaljerRequest::prismodellId,
+            )
+        }
         validate(request.startDato != null && !request.startDato.isBefore(ctx.avtale.startDato)) {
             FieldError.of(
                 "Du må legge inn en startdato som er etter avtalens startdato",
@@ -238,7 +256,7 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::oppmoteSted,
             )
         }
-        validateNotNull(detaljer.prismodellId) {
+        validate(ctx.avtale.prisinfo.toList().any { it.id == detaljer.prismodellId }) {
             FieldError.of(
                 "Du må velge en prismodell fra avtalen",
                 GjennomforingDetaljerRequest::prismodellId,

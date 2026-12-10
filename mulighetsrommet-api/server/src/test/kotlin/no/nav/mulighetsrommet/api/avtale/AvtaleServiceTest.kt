@@ -488,7 +488,6 @@ class AvtaleServiceTest : FunSpec({
                 valuta = Valuta.NOK,
                 satser = emptyList(),
                 prisbetingelser = null,
-                tilsagnPerDeltaker = false,
             )
             val prismodell2Request = PrismodellRequest(
                 id = UUID.randomUUID(),
@@ -496,7 +495,6 @@ class AvtaleServiceTest : FunSpec({
                 valuta = Valuta.NOK,
                 satser = emptyList(),
                 prisbetingelser = null,
-                tilsagnPerDeltaker = false,
             )
 
             avtaleService
@@ -528,7 +526,6 @@ class AvtaleServiceTest : FunSpec({
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
                 satser = listOf(AvtaltSatsRequest(LocalDate.of(2025, 1, 1), 100)),
-                tilsagnPerDeltaker = false,
             )
 
             avtaleService.upsertPrismodell(AvtaleFixtures.oppfolging.id, listOf(request), bertilNavIdent)
@@ -562,11 +559,10 @@ class AvtaleServiceTest : FunSpec({
             val request = listOf(
                 PrismodellRequest(
                     id = prismodell.id,
-                    type = PrismodellType.ANNEN_AVTALT_PRIS,
+                    type = PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
                     valuta = Valuta.NOK,
-                    satser = emptyList(),
-                    prisbetingelser = null,
-                    tilsagnPerDeltaker = false,
+                    satser = listOf(AvtaltSatsRequest(LocalDate.of(2023, 1, 1), 1234)),
+                    prisbetingelser = "Nye prisbetingelser",
                 ),
             )
 

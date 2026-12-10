@@ -88,7 +88,6 @@ class AvtaleValidatorTest : FunSpec({
         id = UUID.randomUUID(),
         valuta = Valuta.NOK,
         prisbetingelser = "",
-        tilsagnPerDeltaker = false,
     )
     val kategoriseringCtx = Ctx.Kategorisering(
         kurstyper = KurstypeFixtures.all(),
@@ -486,6 +485,7 @@ class AvtaleValidatorTest : FunSpec({
             gyldigTilsagnPeriode: Map<Tiltakskode, Periode> = mapOf(),
             avtaleStartDato: LocalDate = LocalDate.of(2025, 1, 1),
             systembestemtPrismodell: Prismodell? = null,
+            previousPrismodellTypes: Map<UUID, PrismodellType> = emptyMap(),
         ) = AvtaleValidator.ValidatePrismodellerContext(
             avtaletype = avtaletype,
             tiltakskode = tiltakstype.tiltakskode,
@@ -494,6 +494,7 @@ class AvtaleValidatorTest : FunSpec({
             avtaleStartDato = avtaleStartDato,
             bruktePrismodeller = emptySet(),
             systembestemtPrismodell = systembestemtPrismodell,
+            previousPrismodellTypes = previousPrismodellTypes,
         )
 
         test("må ha minst én prismodell") {
@@ -538,7 +539,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.Oppfolging),
@@ -557,7 +557,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.AFT, avtaletype = Avtaletype.FORHANDSGODKJENT),
@@ -573,10 +572,96 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         prisbetingelser = null,
                         satser = emptyList(),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(TiltakstypeFixtures.Oppfolging),
+            ).shouldBeRight()
+        }
+
+        test("avviser endring av prismodelltype for eksisterende prismodell") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.ANNEN_AVTALT_PRIS,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(previousPrismodellTypes = mapOf(id to PrismodellType.TILSKUDD_TIL_OPPLAERING)),
+            ).shouldBeLeft().shouldContainExactlyInAnyOrder(
+                FieldError("/prismodeller/0/type", "Prismodelltypen kan ikke endres etter at prismodellen er opprettet"),
+            )
+        }
+
+        test("avviser endring til og fra TILSAGN_PER_DELTAKER for eksisterende prismodell") {
+            val fraId = UUID.randomUUID()
+            val tilId = UUID.randomUUID()
+            val request = listOf(
+                PrismodellRequest(
+                    id = fraId,
+                    type = PrismodellType.ANNEN_AVTALT_PRIS,
+                    valuta = Valuta.NOK,
+                    prisbetingelser = null,
+                    satser = emptyList(),
+                ),
+                PrismodellRequest(
+                    id = tilId,
+                    type = PrismodellType.TILSAGN_PER_DELTAKER,
+                    valuta = Valuta.NOK,
+                    prisbetingelser = null,
+                    satser = emptyList(),
+                ),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                request,
+                getContext(
+                    tiltakstype = TiltakstypeFixtures.NorskGrunnFOV,
+                    previousPrismodellTypes = mapOf(
+                        fraId to PrismodellType.TILSAGN_PER_DELTAKER,
+                        tilId to PrismodellType.ANNEN_AVTALT_PRIS,
+                    ),
+                ),
+            ).shouldBeLeft().shouldContainExactlyInAnyOrder(
+                FieldError("/prismodeller/0/type", "Prismodelltypen kan ikke endres etter at prismodellen er opprettet"),
+                FieldError("/prismodeller/1/type", "Prismodelltypen kan ikke endres etter at prismodellen er opprettet"),
+            )
+        }
+
+        test("tillater uendret prismodelltype for eksisterende prismodell") {
+            val id = UUID.randomUUID()
+            val request = PrismodellRequest(
+                id = id,
+                type = PrismodellType.TILSAGN_PER_DELTAKER,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(
+                    tiltakstype = TiltakstypeFixtures.NorskGrunnFOV,
+                    previousPrismodellTypes = mapOf(id to PrismodellType.TILSAGN_PER_DELTAKER),
+                ),
+            ).shouldBeRight()
+        }
+
+        test("tillater ny prismodell med valgfri type") {
+            val request = PrismodellRequest(
+                id = UUID.randomUUID(),
+                type = PrismodellType.ANNEN_AVTALT_PRIS,
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+                satser = emptyList(),
+            )
+
+            AvtaleValidator.validatePrismodeller(
+                listOf(request),
+                getContext(previousPrismodellTypes = mapOf(UUID.randomUUID() to PrismodellType.TILSKUDD_TIL_OPPLAERING)),
             ).shouldBeRight()
         }
 
@@ -593,7 +678,6 @@ class AvtaleValidatorTest : FunSpec({
                             pris = 1,
                         ),
                     ),
-                    tilsagnPerDeltaker = false,
                 ),
             )
 
@@ -632,7 +716,6 @@ class AvtaleValidatorTest : FunSpec({
                                 pris = 1,
                             ),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(
@@ -650,7 +733,6 @@ class AvtaleValidatorTest : FunSpec({
                 valuta = Valuta.NOK,
                 prisbetingelser = null,
                 satser = listOf(),
-                tilsagnPerDeltaker = false,
             )
 
             AvtaleValidator.validatePrismodeller(
@@ -737,7 +819,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                     PrismodellRequest(
                         id = UUID.randomUUID(),
@@ -748,7 +829,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -768,7 +848,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -791,7 +870,6 @@ class AvtaleValidatorTest : FunSpec({
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 1, 1), pris = 1),
                             AvtaltSatsRequest(gjelderFra = LocalDate.of(2025, 2, 1), pris = 2),
                         ),
-                        tilsagnPerDeltaker = false,
                     ),
                 ),
                 getContext(),
@@ -971,7 +1049,6 @@ class AvtaleValidatorTest : FunSpec({
                         valuta = Valuta.NOK,
                         satser = emptyList(),
                         prisbetingelser = null,
-                        tilsagnPerDeltaker = false,
                     ),
                 )
 
