@@ -60,9 +60,8 @@ class TiltakshistorikkEventProcessor(
             .getTiltakstype(tiltakstypeMapping.entityId)
             .bind()
 
-        // TODO: denne sjekken må også sørge for at enkeltplassene (ENKELAMO, ENKFAGYRKE, HOYEREUTD) ikke blir
-        //  overført som Arena-tiltak til tiltakhistorikken når Komet tar over eierskap for disse deltakelsene
-        if (Tiltakskoder.isGruppetiltak(tiltakstype.tiltakskode)) {
+        // Disse tiltakene har blitt migrert i sin helhet til Komet, og trengs derfor ikke overføres med Arena som kilde
+        if (Tiltakskoder.isGruppetiltak(tiltakstype.tiltakskode) || Tiltakskoder.isEnkeltplassTiltak(tiltakstype.tiltakskode)) {
             return@either ProcessingResult(Handled)
         }
 

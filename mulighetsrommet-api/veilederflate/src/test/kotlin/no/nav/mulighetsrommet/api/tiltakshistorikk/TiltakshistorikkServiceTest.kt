@@ -374,21 +374,24 @@ class TiltakshistorikkServiceTest : FunSpec({
     }
 
     context("enkeltplasser fra Komet") {
-        val tiltakshistorikkEnkelAmo = TiltakshistorikkV1Dto.ArenaDeltakelse(
+        val tiltakshistorikkEnkelAmo = TiltakshistorikkV1Dto.TeamKometDeltakelse(
             id = UUID.randomUUID(),
-            arenaId = 1,
             norskIdent = NorskIdent("12345678910"),
-            status = ArenaDeltakerStatus.VENTELISTE,
+            status = TiltakshistorikkV1Dto.TeamKometDeltakelse.Status(
+                type = DeltakerStatusType.VENTELISTE,
+                opprettetTidspunkt = LocalDateTime.of(2018, 12, 3, 0, 0),
+                aarsak = null,
+            ),
             startDato = LocalDate.of(2018, 12, 3),
             sluttDato = LocalDate.of(2019, 12, 3),
             tittel = "Enkel AMO hos Underenhet 1 AS",
-            tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
-                tiltakskode = "ENKELAMO",
+            tiltakstype = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakstype(
+                tiltakskode = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
                 navn = TiltakstypeFixtures.EnkelAmo.navn,
             ),
             gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
                 id = UUID.randomUUID(),
-                navn = "Tilfeldig enkeltplass fra Arena",
+                navn = "Tilfeldig enkeltplass fra Komet",
                 deltidsprosent = 100f,
             ),
             arrangor = Arrangor(
@@ -423,7 +426,7 @@ class TiltakshistorikkServiceTest : FunSpec({
             oppstartstype = GjennomforingOppstartstype.ENKELTPLASS,
         )
 
-        test("viser enkeltplasser fra komet og ikke fra Arena") {
+        test("viser enkeltplasser fra Komet uten duplikater fra tiltakshistorikken") {
             coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
                 historikk = listOf(tiltakshistorikkEnkelAmo),
             ).right()

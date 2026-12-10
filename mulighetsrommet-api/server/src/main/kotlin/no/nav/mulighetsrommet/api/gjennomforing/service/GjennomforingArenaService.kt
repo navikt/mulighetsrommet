@@ -17,6 +17,7 @@ import no.nav.mulighetsrommet.model.Tiltaksnummer
 import java.time.LocalDate
 import java.util.UUID
 
+// TODO: Fjern Arena-opprettelse når tiltak i egen regi er migrert.
 data class OpprettGjennomforingArena(
     val id: UUID,
     val tiltakskode: Tiltakskode,
@@ -36,6 +37,8 @@ data class OpprettGjennomforingArena(
 class GjennomforingArenaService(
     private val db: ApiDatabase,
 ) {
+    fun get(id: UUID): GjennomforingArena = db.session { getOrError(id) }
+
     fun upsert(opprett: OpprettGjennomforingArena): Unit = db.transaction {
         val previous = queries.gjennomforing.getGjennomforing(opprett.id)
         if (previous != null && !harGjennomforingEndringer(opprett, previous)) {

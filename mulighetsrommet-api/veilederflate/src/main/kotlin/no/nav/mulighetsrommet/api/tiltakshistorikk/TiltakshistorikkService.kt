@@ -21,7 +21,6 @@ import no.nav.mulighetsrommet.model.ArenaDeltakerStatus
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NorskIdent
-import no.nav.mulighetsrommet.model.Tiltakskoder
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.tiltak.historikk.TiltakshistorikkClient
 import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
@@ -109,13 +108,7 @@ class TiltakshistorikkService(
         is TiltakshistorikkV1Dto.TeamTiltakAvtale -> toDeltakelse(it)
     }
 
-    private fun toDeltakelse(deltakelse: TiltakshistorikkV1Dto.ArenaDeltakelse): Deltakelse? {
-        // TODO: denne filtreringslogikken kan fjernes etter at Komet har tatt over eierskap til enkeltplassene og
-        //  ENKELAMO, ENKFAGYRKE og HOYEREUTD har blitt fjernet fra `arena_gjennomforing`-tabellen i `tiltakshistorikk`
-        if (Tiltakskoder.isEnkeltplassTiltak(deltakelse.tiltakstype.tiltakskode)) {
-            return null
-        }
-
+    private fun toDeltakelse(deltakelse: TiltakshistorikkV1Dto.ArenaDeltakelse): Deltakelse {
         return Deltakelse.ArenaDeltakelse(
             id = deltakelse.id,
             periode = DeltakelsePeriode(
