@@ -59,9 +59,7 @@ internal fun QueryContext.validerMigreringskandidat(
     ensure(deltaker.erRelevantForMigrering()) {
         FieldError.of("Deltakeren har ikke en relevant status og periode for migrering fra Arena").nel()
     }
-    val ansvarligEnhet = ensureNotNull(gjennomforing.arena?.ansvarligNavEnhet?.let(::NavEnhetNummer)) {
-        FieldError.of("Gjennomføringen mangler ansvarlig Nav-enhet fra Arena").nel()
-    }
+    val ansvarligEnhet = NavEnhetNummer(gjennomforing.arena.ansvarligNavEnhet)
     return Migreringskandidat(gjennomforing, deltaker, ansvarligEnhet).right()
 }
 

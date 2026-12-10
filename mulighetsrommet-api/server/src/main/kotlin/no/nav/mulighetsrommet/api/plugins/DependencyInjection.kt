@@ -263,7 +263,7 @@ private fun kafka(appConfig: AppConfig) = module {
                 replikerDeltaker = get(),
                 genererUtbetalingService = get(),
             ),
-            config.clients.replikerDeltakerEnkeltplass to ReplikerDeltakerEnkeltplassKafkaConsumer(get(), get()),
+            config.clients.replikerDeltakerEnkeltplass to ReplikerDeltakerEnkeltplassKafkaConsumer(get(), get(), get()),
             config.clients.amtVirksomheterV1 to AmtVirksomheterV1KafkaConsumer(get(), get()),
             config.clients.amtArrangorMeldingV1 to AmtArrangorMeldingV1KafkaConsumer(get(), get()),
             config.clients.amtKoordinatorMeldingV1 to AmtKoordinatorGjennomforingV1KafkaConsumer(get()),
@@ -558,17 +558,8 @@ private fun services(appConfig: AppConfig) = module {
             tiltakstyper = get(),
         )
     }
-    single {
-        GjennomforingAvtaleService(
-            get(),
-            get(),
-        )
-    }
-    single {
-        GjennomforingArenaService(
-            get(),
-        )
-    }
+    single { GjennomforingAvtaleService(get(), get()) }
+    single { GjennomforingArenaService(get(), get()) }
     single { TiltakstypeService(appConfig.tiltakstyper, get()) }
     single { TiltakstypeKompaktQuery(get()) }
     single { TiltakstypeDtoQuery(get(), get()) }

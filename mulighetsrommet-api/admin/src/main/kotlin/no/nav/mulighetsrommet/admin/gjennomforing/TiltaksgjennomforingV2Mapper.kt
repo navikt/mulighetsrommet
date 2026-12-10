@@ -64,7 +64,9 @@ object TiltaksgjennomforingV2Mapper {
                 tiltakskode = gjennomforing.tiltakstype.tiltakskode,
                 arrangor = gjennomforing.arrangor.toArrangor(),
                 navn = gjennomforing.navn,
-                startDato = gjennomforing.startDato,
+                startDato = checkNotNull(gjennomforing.startDato) {
+                    "Startdato er forventet for gruppetiltak"
+                },
                 sluttDato = gjennomforing.sluttDato,
                 status = gjennomforing.status.toTiltaksgjennomforingV2Status(),
                 oppstart = gjennomforing.oppstart,
