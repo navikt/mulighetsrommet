@@ -22,11 +22,7 @@ data class AppConfig(
     ),
     val auth: AuthConfig,
     val kafka: KafkaConfig,
-    val arrangorTiltakHistorikkKilder: Map<Tiltakskode, ArrangorDeltakerHistorikkKilde> = mapOf(
-        Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to ArrangorDeltakerHistorikkKilde.ARENA,
-        Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING to ArrangorDeltakerHistorikkKilde.ARENA,
-        Tiltakskode.HOYERE_UTDANNING to ArrangorDeltakerHistorikkKilde.ARENA,
-    ),
+    val arrangorTiltakHistorikkKilder: Map<Tiltakskode, ArrangorDeltakerHistorikkKilde> = emptyMap(),
     val arbeidsgiverTiltakCutoffDatoer: Map<Tiltakskode, LocalDate> = mapOf(
         Tiltakskode.SOMMERJOBB to LocalDate.of(2021, 1, 1),
         Tiltakskode.MIDLERTIDIG_LONNSTILSKUDD to LocalDate.of(2023, 2, 1),
