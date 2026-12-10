@@ -13,7 +13,6 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.coEvery
 import io.mockk.mockk
-import kotlinx.serialization.json.JsonNull
 import no.nav.mulighetsrommet.admin.arrangor.BetalingsinformasjonQuery
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
@@ -63,7 +62,6 @@ import no.nav.mulighetsrommet.model.Kid
 import no.nav.mulighetsrommet.model.Kontonummer
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Periode
-import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import no.nav.mulighetsrommet.model.Tiltakskode
 import java.time.Instant
 import java.time.LocalDate
@@ -410,13 +408,6 @@ class GenererUtbetalingServiceTest : FunSpec({
             generertUtbetaling.beregning.shouldBeTypeOf<UtbetalingBeregningAvtaltPrisPerBenyttetPlassPerManed>()
 
             database.run {
-                queries.endringshistorikk.logEndring(
-                    type = EndringshistorikkType.UTBETALING,
-                    operation = "TEST",
-                    agent = Tiltaksadministrasjon,
-                    documentId = generertUtbetaling.id,
-                    timestamp = LocalDateTime.now(),
-                ) { JsonNull }
                 queries.prismodell.upsert(
                     PrismodellFixtures.createPrismodell(
                         id = prismodellOppfolging.id,
