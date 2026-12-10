@@ -1264,6 +1264,60 @@ class OppgaverServiceTest : FunSpec({
     }
 
     context("deltaker mangler tilsagn") {
+        test("ansvarlig region matches when a child unit is selected") {
+            val units = listOf(
+                NavEnhetFixtures.Oslo,
+                NavEnhetFixtures.Sagene,
+                NavEnhetFixtures.Innlandet,
+                NavEnhetFixtures.Gjovik,
+                NavEnhetFixtures.Lillehammer,
+            )
+            val gjennomforinger = units.associate { unit ->
+                unit.enhetsnummer to GjennomforingDboFixtures.EnkelAmo.copy(
+                    id = UUID.randomUUID(),
+                    ansvarligEnhet = unit.enhetsnummer,
+                )
+            }
+            val deltakere = gjennomforinger.values.map { gjennomforing ->
+                DeltakerFixtures.createDeltaker(
+                    gjennomforingId = gjennomforing.id,
+                    startDato = LocalDate.of(2025, 1, 1),
+                    sluttDato = LocalDate.of(2025, 3, 31),
+                )
+            }
+            MulighetsrommetTestDomain(
+                navEnheter = units,
+                gjennomforinger = gjennomforinger.values.toList(),
+                deltakere = deltakere,
+            ).initialize(database.api)
+
+            val service = OppgaverService(database.api)
+            val ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)),
+            )
+
+            fun oppgaveIder(navEnheter: Set<NavEnhetNummer>) = service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = navEnheter,
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            ).map { it.id }.toSet()
+
+            oppgaveIder(setOf(NavEnhetFixtures.Sagene.enhetsnummer)) shouldBe setOf(
+                gjennomforinger.getValue(NavEnhetFixtures.Oslo.enhetsnummer).id,
+                gjennomforinger.getValue(NavEnhetFixtures.Sagene.enhetsnummer).id,
+            )
+            oppgaveIder(setOf(NavEnhetFixtures.Oslo.enhetsnummer)) shouldBe setOf(
+                gjennomforinger.getValue(NavEnhetFixtures.Oslo.enhetsnummer).id,
+            )
+            oppgaveIder(setOf(NavEnhetFixtures.Gjovik.enhetsnummer)) shouldBe setOf(
+                gjennomforinger.getValue(NavEnhetFixtures.Innlandet.enhetsnummer).id,
+                gjennomforinger.getValue(NavEnhetFixtures.Gjovik.enhetsnummer).id,
+            )
+            oppgaveIder(emptySet()) shouldBe gjennomforinger.values.map { it.id }.toSet()
+        }
+
         test("oppgave per deltaker uten ordinært tilsagn når prismodellen krever tilsagn per deltaker") {
             val prismodell = Prismodell.TilsagnPerDeltaker(
                 id = UUID.randomUUID(),
@@ -1464,6 +1518,80 @@ class OppgaverServiceTest : FunSpec({
             setOf(NavEnhetFixtures.Innlandet.enhetsnummer),
         )
         val saksbehandlerEnkeltplass = NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)
+
+        test("enkeltplass oppgaver inkluderer valgt underenhets region") {
+            val units = listOf(
+                NavEnhetFixtures.Oslo,
+                NavEnhetFixtures.Sagene,
+                NavEnhetFixtures.Innlandet,
+                NavEnhetFixtures.Gjovik,
+                NavEnhetFixtures.Lillehammer,
+            )
+            val tilBehandling = units.associate { unit ->
+                unit.enhetsnummer to GjennomforingDboFixtures.EnkelAmo.copy(
+                    id = UUID.randomUUID(),
+                    ansvarligEnhet = unit.enhetsnummer,
+                )
+            }
+            val sattPaVent = units.associate { unit ->
+                unit.enhetsnummer to GjennomforingDboFixtures.EnkelAmo.copy(
+                    id = UUID.randomUUID(),
+                    ansvarligEnhet = unit.enhetsnummer,
+                )
+            }
+            val gjennomforinger = tilBehandling.values + sattPaVent.values
+            MulighetsrommetTestDomain(
+                navEnheter = units,
+                gjennomforinger = gjennomforinger.toList(),
+                deltakere = gjennomforinger.map { DeltakerFixtures.createDeltaker(gjennomforingId = it.id) },
+            ) {
+                tilBehandling.values.forEach {
+                    setTilBehandling(
+                        it.id,
+                        TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                        behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+                    )
+                }
+                sattPaVent.values.forEach {
+                    setPaVent(
+                        it.id,
+                        TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                        behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+                        besluttetAv = NavAnsattFixture.MikkeMus.navIdent,
+                    )
+                }
+            }.initialize(database.api)
+
+            val service = OppgaverService(database.api)
+            val ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_ENKELTPLASS)),
+            )
+            fun oppgaveIder(type: OppgaveType, navEnheter: Set<NavEnhetNummer>) = service.oppgaver(
+                oppgavetyper = setOf(type),
+                tiltakskoder = setOf(),
+                navEnheter = navEnheter,
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            ).map { it.id }.toSet()
+
+            for ((type, oppgaver) in listOf(
+                OppgaveType.ENKELTPLASS_TIL_GODKJENNING to tilBehandling,
+                OppgaveType.ENKELTPLASS_SATT_PA_VENT to sattPaVent,
+            )) {
+                oppgaveIder(type, setOf(NavEnhetFixtures.Sagene.enhetsnummer)) shouldBe setOf(
+                    oppgaver.getValue(NavEnhetFixtures.Oslo.enhetsnummer).id,
+                    oppgaver.getValue(NavEnhetFixtures.Sagene.enhetsnummer).id,
+                )
+                oppgaveIder(type, setOf(NavEnhetFixtures.Oslo.enhetsnummer)) shouldBe setOf(
+                    oppgaver.getValue(NavEnhetFixtures.Oslo.enhetsnummer).id,
+                )
+                oppgaveIder(type, setOf(NavEnhetFixtures.Gjovik.enhetsnummer)) shouldBe setOf(
+                    oppgaver.getValue(NavEnhetFixtures.Innlandet.enhetsnummer).id,
+                    oppgaver.getValue(NavEnhetFixtures.Gjovik.enhetsnummer).id,
+                )
+                oppgaveIder(type, emptySet()) shouldBe oppgaver.values.map { it.id }.toSet()
+            }
+        }
 
         test("oppgavetyper følger rollene for enkeltplass") {
             val service = OppgaverService(database.api)

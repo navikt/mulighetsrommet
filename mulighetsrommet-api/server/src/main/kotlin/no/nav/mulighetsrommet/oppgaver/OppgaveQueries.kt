@@ -73,7 +73,16 @@ class OppgaveQueries(private val session: Session) {
                     WHERE deltaker.gjennomforing_id = gjennomforing.id
                 )
                 AND (:tiltakskoder::text[] IS NULL OR tiltakstype.tiltakskode = ANY(:tiltakskoder))
-                AND (:nav_enheter::text[] IS NULL OR gjennomforing.ansvarlig_enhet = ANY(:nav_enheter))
+                AND (
+                    :nav_enheter::text[] IS NULL
+                    OR gjennomforing.ansvarlig_enhet = ANY(:nav_enheter)
+                    OR EXISTS (
+                        SELECT 1
+                        FROM nav_enhet valgt_nav_enhet
+                        WHERE valgt_nav_enhet.enhetsnummer = ANY(:nav_enheter)
+                            AND valgt_nav_enhet.overordnet_enhet = gjennomforing.ansvarlig_enhet
+                    )
+                )
                 AND (:arrangorer::uuid[] IS NULL OR arrangor.id = ANY(:arrangorer))
         """.trimIndent()
 
@@ -143,7 +152,16 @@ class OppgaveQueries(private val session: Session) {
             WHERE gjennomforing.gjennomforing_type = 'ENKELTPLASS'
                 AND coalesce(prisendring.status, okonomi.status) = 'SATT_PA_VENT'
                 AND (:tiltakskoder::text[] IS NULL OR tiltakstype.tiltakskode = ANY(:tiltakskoder))
-                AND (:nav_enheter::text[] IS NULL OR gjennomforing.ansvarlig_enhet = ANY(:nav_enheter))
+                AND (
+                    :nav_enheter::text[] IS NULL
+                    OR gjennomforing.ansvarlig_enhet = ANY(:nav_enheter)
+                    OR EXISTS (
+                        SELECT 1
+                        FROM nav_enhet valgt_nav_enhet
+                        WHERE valgt_nav_enhet.enhetsnummer = ANY(:nav_enheter)
+                            AND valgt_nav_enhet.overordnet_enhet = gjennomforing.ansvarlig_enhet
+                    )
+                )
                 AND (:arrangorer::uuid[] IS NULL OR arrangor.id = ANY(:arrangorer))
         """.trimIndent()
 
@@ -562,7 +580,16 @@ class OppgaveQueries(private val session: Session) {
                     prismodell.prismodell_type in ('ANSKAFFET_ENKELTPLASS', 'TILSAGN_PER_DELTAKER')
                     and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
                     and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
-                    and (:nav_enheter::text[] is null or gjennomforing.ansvarlig_enhet = any(:nav_enheter))
+                    and (
+                        :nav_enheter::text[] is null
+                        or gjennomforing.ansvarlig_enhet = any(:nav_enheter)
+                        or exists (
+                            select 1
+                            from nav_enhet valgt_nav_enhet
+                            where valgt_nav_enhet.enhetsnummer = any(:nav_enheter)
+                                and valgt_nav_enhet.overordnet_enhet = gjennomforing.ansvarlig_enhet
+                        )
+                    )
             ),
             aktiv_deltaker as not materialized (
                 select deltaker.id, deltaker.gjennomforing_id, deltaker.endret_tidspunkt, deltaker.start_dato, deltaker.slutt_dato
