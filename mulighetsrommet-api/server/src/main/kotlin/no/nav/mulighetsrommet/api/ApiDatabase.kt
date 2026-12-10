@@ -20,7 +20,6 @@ import no.nav.mulighetsrommet.api.persistence.avtale.AvtaleQueries
 import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerForslagQueries
 import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerQueries
 import no.nav.mulighetsrommet.api.persistence.endringshistorikk.EndringshistorikkQueries
-import no.nav.mulighetsrommet.api.persistence.gjennomforing.EnkeltplassPrisendringQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
 import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattQueries
@@ -90,7 +89,6 @@ open class QueryContext(open val session: Session, topics: KafkaTopics) {
         val opsjoner = OpsjonLoggQueries(session)
         val gjennomforing = GjennomforingQueries(session)
         val tiltakBeskrivelse = TiltakBeskrivelseQueries(session)
-        val enkeltplassPrisendring = EnkeltplassPrisendringQueries(session)
         val deltaker = DeltakerQueries(session)
         val deltakerForslag = DeltakerForslagQueries(session)
         val utbetaling = UtbetalingQueries(session)

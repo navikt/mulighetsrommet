@@ -15,37 +15,35 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
     private val gjennomforinger = GjennomforingQueries(session)
     private val prismodeller = PrismodellQueries(session)
     private val totrinnskontroll = TotrinnskontrollQueries(session)
-    private val prisendringer = EnkeltplassPrisendringQueries(session)
+    private val okonomiReferanser = EnkeltplassOkonomiQueries(session)
 
     override fun save(enkeltplass: Enkeltplass): Unit = withTransaction(session) {
         val eksisterende = get(enkeltplass.gjennomforing.id)
         require(eksisterende?.okonomi == null || enkeltplass.okonomi != null) {
             "Totrinnskontroll for økonomi kan ikke fjernes fra en enkeltplass"
         }
+        val eksisterendeKontroller = eksisterende?.totrinnskontroller().orEmpty().associateBy { it.id }
+        val kontroller = enkeltplass.totrinnskontroller()
+        require(kontroller.map { it.id }.containsAll(eksisterendeKontroller.keys)) {
+            "Totrinnskontroller kan ikke fjernes fra en enkeltplass"
+        }
         val gjennomforing = enkeltplass.gjennomforing
 
         if (gjennomforing.prismodell != eksisterende?.gjennomforing?.prismodell) {
             prismodeller.upsert(gjennomforing.prismodell)
         }
+        enkeltplass.prisendring?.prismodell
+            ?.takeIf { it != eksisterende?.prisendring?.prismodell }
+            ?.let(prismodeller::upsert)
         if (gjennomforing != eksisterende?.gjennomforing) {
             gjennomforinger.upsert(gjennomforing.toDbo())
         }
-        enkeltplass.okonomi?.takeIf { it != eksisterende?.okonomi }?.let(totrinnskontroll::upsert)
-        enkeltplass.prisendring?.let { prisendring ->
-            if (prisendring.prismodell != eksisterende?.prisendring?.prismodell) {
-                prismodeller.upsert(prisendring.prismodell)
-            }
-            if (prisendring.totrinnskontroll != eksisterende?.prisendring?.totrinnskontroll) {
-                totrinnskontroll.upsert(prisendring.totrinnskontroll)
-            }
-        }
-
-        val prevPrisendring = eksisterende?.prisendring?.toDbo(gjennomforing.id)
-        val nextPrisendring = enkeltplass.prisendring?.toDbo(gjennomforing.id)
-        if (prevPrisendring != nextPrisendring) {
-            prevPrisendring?.let { prisendringer.deleteByTotrinnskontrollId(it.totrinnskontrollId) }
-            nextPrisendring?.let(prisendringer::insert)
-        }
+        kontroller
+            .filter { it != eksisterendeKontroller[it.id] }
+            .forEach(totrinnskontroll::upsert)
+        enkeltplass.toOkonomiDbo()
+            ?.takeIf { it != eksisterende?.toOkonomiDbo() }
+            ?.let(okonomiReferanser::upsert)
 
         val tidligerePrismodeller = listOfNotNull(
             eksisterende?.gjennomforing?.prismodell?.id,
@@ -60,25 +58,34 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
         check(gjennomforing is GjennomforingEnkeltplass) {
             "Gjennomføring med id=$id er ikke en enkeltplass"
         }
-        val okonomi = totrinnskontroll.get(id, TotrinnskontrollType.ENKELTPLASS_OKONOMI)
-        val prisendring = prisendringer.getByGjennomforingId(id)?.let {
+        val referanse = okonomiReferanser.get(id)
+        val kontroller = totrinnskontroll.getAll(id)
+            .filter { it.type in ENKELTPLASS_TYPER }
+            .associateBy { it.id }
+        val okonomi = referanse?.let { kontroller.getValue(it.totrinnskontrollId) }
+        val prisendring = referanse?.prisendringTotrinnskontrollId?.let { kontrollId ->
             Enkeltplass.Prisendring(
-                prismodell = prismodeller.getOrError(it.prismodellId),
-                totrinnskontroll = totrinnskontroll.getById(it.totrinnskontrollId),
+                prismodell = prismodeller.getOrError(requireNotNull(referanse.prisendringPrismodellId)),
+                totrinnskontroll = kontroller.getValue(kontrollId),
             )
         }
-        return Enkeltplass(gjennomforing, okonomi, prisendring)
+        val referert = setOfNotNull(referanse?.totrinnskontrollId, referanse?.prisendringTotrinnskontrollId)
+        val historikk = kontroller.filterKeys { it !in referert }.values.toSet()
+        return Enkeltplass(gjennomforing, okonomi, prisendring, historikk)
     }
 
     override fun getOrError(id: UUID): Enkeltplass = checkNotNull(get(id)) {
         "Fant ikke enkeltplass med id=$id"
     }
 
-    private fun Enkeltplass.Prisendring.toDbo(gjennomforingId: UUID) = EnkeltplassPrisendringDbo(
-        totrinnskontrollId = totrinnskontroll.id,
-        gjennomforingId = gjennomforingId,
-        prismodellId = prismodell.id,
-    )
+    private fun Enkeltplass.toOkonomiDbo(): EnkeltplassOkonomiDbo? = okonomi?.let {
+        EnkeltplassOkonomiDbo(
+            gjennomforingId = gjennomforing.id,
+            totrinnskontrollId = it.id,
+            prisendringTotrinnskontrollId = prisendring?.totrinnskontroll?.id,
+            prisendringPrismodellId = prisendring?.prismodell?.id,
+        )
+    }
 
     private fun GjennomforingEnkeltplass.toDbo() = GjennomforingDbo(
         id = id,
@@ -100,4 +107,11 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
         arenaTiltaksnummer = arena?.tiltaksnummer,
         arenaAnsvarligEnhet = arena?.ansvarligNavEnhet,
     )
+
+    private companion object {
+        val ENKELTPLASS_TYPER = setOf(
+            TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+            TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+        )
+    }
 }

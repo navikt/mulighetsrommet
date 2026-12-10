@@ -5,7 +5,6 @@ import no.nav.mulighetsrommet.admin.QueryContext
 import no.nav.mulighetsrommet.admin.arrangor.ArrangorQueryHandler
 import no.nav.mulighetsrommet.admin.avtale.AvtaleQueryHandler
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHandler
-import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
 import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
@@ -85,7 +84,6 @@ class TestQueryContext : QueryContext() {
 
     override val commands = object : Commands() {
         override val gjennomforing: GjennomforingWriter = mockk(relaxed = true)
-        override val enkeltplassPrisendring: EnkeltplassPrisendringHandler = mockk(relaxed = true)
         override val notifications: NotificationWriter = mockk(relaxed = true)
     }
 

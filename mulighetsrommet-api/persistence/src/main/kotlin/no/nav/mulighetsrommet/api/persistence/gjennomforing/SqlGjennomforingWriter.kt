@@ -1,8 +1,6 @@
 package no.nav.mulighetsrommet.api.persistence.gjennomforing
 
 import arrow.core.Either
-import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
-import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringRef
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
 import no.nav.mulighetsrommet.admin.gjennomforing.SetGjennomforingArenaData
 import no.nav.mulighetsrommet.admin.gjennomforing.SetGjennomforingKontaktperson
@@ -163,33 +161,5 @@ class SqlGjennomforingWriter(private val queries: GjennomforingQueries) : Gjenno
 
     override fun acquireLock(id: UUID) {
         queries.aquireLock(id)
-    }
-}
-
-class SqlEnkeltplassPrisendringHandler(
-    private val queries: EnkeltplassPrisendringQueries,
-) : EnkeltplassPrisendringHandler {
-    override fun insert(prisendring: EnkeltplassPrisendringRef) {
-        queries.insert(
-            EnkeltplassPrisendringDbo(
-                totrinnskontrollId = prisendring.totrinnskontrollId,
-                gjennomforingId = prisendring.gjennomforingId,
-                prismodellId = prisendring.prismodellId,
-            ),
-        )
-    }
-
-    override fun getByGjennomforingId(gjennomforingId: UUID): EnkeltplassPrisendringRef? {
-        return queries.getByGjennomforingId(gjennomforingId)?.let {
-            EnkeltplassPrisendringRef(
-                totrinnskontrollId = it.totrinnskontrollId,
-                gjennomforingId = it.gjennomforingId,
-                prismodellId = it.prismodellId,
-            )
-        }
-    }
-
-    override fun deleteByTotrinnskontrollId(totrinnskontrollId: UUID) {
-        queries.deleteByTotrinnskontrollId(totrinnskontrollId)
     }
 }

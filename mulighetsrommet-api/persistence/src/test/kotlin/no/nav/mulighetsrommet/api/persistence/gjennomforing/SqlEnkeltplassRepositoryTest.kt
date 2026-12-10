@@ -67,6 +67,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3000.NOK
             lagret.okonomi shouldBe okonomi.copy(entityId = id)
             lagret.prisendring.shouldBeNull()
+            lagret.historikk.shouldBeEmpty()
             kafkaProducerRecord.getRecords(10).shouldBeEmpty()
         }
     }
@@ -109,7 +110,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
             paVent.beslutning.shouldNotBeNull().begrunnelse shouldBe "Mangler dokumentasjon"
             lagret.gjennomforing shouldBe enkeltplass.gjennomforing
-            totrinnskontroll.getById(tidligere.id) shouldBe tidligere
+            lagret.historikk shouldBe setOf(tidligere)
             kafkaProducerRecord.getRecords(10).shouldBeEmpty()
         }
     }
@@ -158,13 +159,15 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 ),
             )
 
-            repository.enkeltplass.save(enkeltplass.copy(prisendring = nyPrisendring))
+            repository.enkeltplass.save(
+                enkeltplass.copy(prisendring = nyPrisendring, historikk = setOf(prisendring.totrinnskontroll)),
+            )
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             lagret.prisendring shouldBe nyPrisendring
             lagret.gjennomforing shouldBe enkeltplass.gjennomforing
             lagret.okonomi shouldBe godkjentOkonomi
-            totrinnskontroll.getById(prisendring.totrinnskontroll.id) shouldBe prisendring.totrinnskontroll
+            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
             shouldThrow<SQLException> { repository.prismodell.getOrError(prisendring.prismodell.id) }
         }
     }
@@ -179,6 +182,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             val oppdatert = enkeltplass.copy(
                 gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
                 prisendring = null,
+                historikk = setOf(prisendring.totrinnskontroll),
             )
 
             repository.enkeltplass.save(oppdatert)
@@ -187,9 +191,9 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             lagret.gjennomforing.prismodell shouldBe prisendring.prismodell
             lagret.okonomi shouldBe godkjentOkonomi
             lagret.prisendring.shouldBeNull()
+            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
             repository.prismodell.getOrError(prisendring.prismodell.id) shouldBe prisendring.prismodell
             shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.gjennomforing.prismodell.id) }
-            totrinnskontroll.getById(prisendring.totrinnskontroll.id) shouldBe prisendring.totrinnskontroll
         }
     }
 
@@ -247,14 +251,57 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             )
             repository.enkeltplass.save(enkeltplass)
 
-            repository.enkeltplass.save(enkeltplass.copy(prisendring = null))
+            repository.enkeltplass.save(
+                enkeltplass.copy(prisendring = null, historikk = setOf(prisendring.totrinnskontroll)),
+            )
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             lagret.prisendring.shouldBeNull()
             lagret.okonomi shouldBe godkjentOkonomi
             lagret.gjennomforing shouldBe enkeltplass.gjennomforing
+            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
             shouldThrow<SQLException> { repository.prismodell.getOrError(prisendring.prismodell.id) }
-            totrinnskontroll.getById(prisendring.totrinnskontroll.id) shouldBe prisendring.totrinnskontroll
+        }
+    }
+
+    test("avviser at en kontroll forsvinner uten å bli flyttet til historikken") {
+        database.runAndRollback {
+            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
+                okonomi = godkjentOkonomi,
+                prisendring = prisendring,
+            )
+            repository.enkeltplass.save(enkeltplass)
+
+            shouldThrow<IllegalArgumentException> { repository.enkeltplass.save(enkeltplass.copy(prisendring = null)) }
+                .message shouldBe "Totrinnskontroller kan ikke fjernes fra en enkeltplass"
+
+            repository.enkeltplass.getOrError(EnkelAmo.id) shouldBe enkeltplass
+        }
+    }
+
+    test("henter gjeldende økonomi fra referansen og ikke fra nyeste kontroll") {
+        database.runAndRollback {
+            val nyereReturnert = okonomi.copy(
+                id = UUID.randomUUID(),
+                status = TotrinnskontrollStatus.RETURNERT,
+                behandling = okonomi.behandling.copy(tidspunkt = Instant.parse("2026-02-01T10:00:00Z")),
+                beslutning = Totrinnskontroll.Beslutning(
+                    utfortAv = besluttetAv,
+                    tidspunkt = Instant.parse("2026-02-02T10:00:00Z"),
+                    begrunnelse = null,
+                    aarsaker = emptyList(),
+                ),
+            )
+            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
+                okonomi = godkjentOkonomi,
+                historikk = setOf(nyereReturnert),
+            )
+
+            repository.enkeltplass.save(enkeltplass)
+
+            val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
+            lagret.okonomi shouldBe godkjentOkonomi
+            lagret.historikk shouldBe setOf(nyereReturnert)
         }
     }
 })

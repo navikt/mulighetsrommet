@@ -118,20 +118,3 @@ data class SetGjennomforingKontaktperson(
     val navIdent: NavIdent,
     val beskrivelse: String?,
 )
-
-/**
- * Ventende prisendring for en enkeltplass. Implementeres i persistence.
- */
-interface EnkeltplassPrisendringHandler {
-    fun insert(prisendring: EnkeltplassPrisendringRef)
-
-    fun getByGjennomforingId(gjennomforingId: UUID): EnkeltplassPrisendringRef?
-
-    fun deleteByTotrinnskontrollId(totrinnskontrollId: UUID)
-}
-
-data class EnkeltplassPrisendringRef(
-    val totrinnskontrollId: UUID,
-    val gjennomforingId: UUID,
-    val prismodellId: UUID,
-)

@@ -137,5 +137,17 @@ class EnkeltplassTest : FunSpec({
                 }
             }
         }
+
+        test("historikken må tilhøre enkeltplassen og ikke inneholde aktive kontroller") {
+            forAll(
+                row(okonomi.copy(id = UUID.randomUUID(), entityId = UUID.randomUUID())),
+                row(okonomi),
+                row(prisendring.totrinnskontroll),
+            ) { ugyldigHistorikk ->
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, okonomi, prisendring, setOf(ugyldigHistorikk))
+                }
+            }
+        }
     }
 })
