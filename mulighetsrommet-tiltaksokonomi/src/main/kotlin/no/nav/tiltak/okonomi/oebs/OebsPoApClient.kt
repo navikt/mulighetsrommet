@@ -14,11 +14,9 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
-import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.ktor.clients.httpJsonClient
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.mulighetsrommet.tokenprovider.TokenProvider
-import org.slf4j.LoggerFactory
 
 class OebsPoApClient(
     engine: HttpClientEngine = CIO.create(),
@@ -29,8 +27,6 @@ class OebsPoApClient(
         const val BESTILLING_ENDPOINT = "/api/v1/bestilling"
         const val FAKTURA_ENDPOINT = "/api/v1/faktura"
     }
-
-    private val log = LoggerFactory.getLogger(javaClass)
 
     private val client = httpJsonClient(engine).config {
         install(HttpCache)
@@ -67,14 +63,11 @@ class OebsPoApClient(
                 payload?.let { setBody(it) }
             }
         } catch (e: Exception) {
-            log.error("Request \"${method.value} $requestUri\" failed. request body=${Json.encodeToString(payload)}", e)
             return Either.Left(e)
         }
 
         if (!isValidResponse(response)) {
-            val requestBody = Json.encodeToString(payload)
             val responseBody = response.bodyAsText()
-            log.warn("Request \"${method.value} $requestUri\" failed. status=${response.status}, request body=$requestBody, response body=$responseBody")
             return Either.Left(ResponseException(response, responseBody))
         }
 
