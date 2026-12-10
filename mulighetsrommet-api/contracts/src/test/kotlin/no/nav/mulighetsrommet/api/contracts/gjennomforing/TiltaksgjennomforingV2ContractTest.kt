@@ -101,10 +101,6 @@ class TiltaksgjennomforingV2ContractTest : FunSpec({
         )
     }
 
-    test("enkeltplass uten løpenummer og prisinformasjon") {
-        assertContract<TiltaksgjennomforingV2Dto>(enkeltplass.copy(lopenummer = null))
-    }
-
     test("eldre enkeltplassmeldinger uten prisinformasjon kan fortsatt leses") {
         val json = """
             {

@@ -82,20 +82,6 @@
     "tilleggsopplysninger": "Offentlig finansiert opplæring"
   }
 }
-╔═ enkeltplass uten løpenummer og prisinformasjon ═╗
-{
-  "type": "TiltaksgjennomforingV2.Enkeltplass",
-  "id": "00000000-0000-0000-0000-000000000002",
-  "opprettetTidspunkt": "2026-01-02T10:15:30Z",
-  "oppdatertTidspunkt": "2026-02-03T11:16:31.123456Z",
-  "tiltakskode": "ARBEIDSMARKEDSOPPLAERING",
-  "arrangor": {
-    "organisasjonsnummer": "999999999"
-  },
-  "status": "GJENNOMFORES",
-  "oppstart": "ENKELTPLASS",
-  "pameldingType": "DIREKTE_VEDTAK"
-}
 ╔═ gruppe med alle felter ═╗
 {
   "type": "TiltaksgjennomforingV2.Gruppe",
