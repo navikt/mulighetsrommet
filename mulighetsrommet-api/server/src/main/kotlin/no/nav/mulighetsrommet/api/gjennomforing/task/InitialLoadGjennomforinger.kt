@@ -1,21 +1,33 @@
+@file:UseSerializers(UUIDSerializer::class)
+
 package no.nav.mulighetsrommet.api.gjennomforing.task
 
 import com.github.kagkarlsson.scheduler.SchedulerClient
-import com.github.kagkarlsson.scheduler.task.helper.OneTimeTask
+import com.github.kagkarlsson.scheduler.task.CompletionHandler
+import com.github.kagkarlsson.scheduler.task.CompletionHandler.OnCompleteRemove
 import com.github.kagkarlsson.scheduler.task.helper.Tasks
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.Json
+import kotliquery.queryOf
 import no.nav.common.kafka.producer.KafkaProducerClient
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerService
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
-import no.nav.mulighetsrommet.api.shared.Pagination
-import no.nav.mulighetsrommet.database.utils.DatabaseUtils.paginateFanOut
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.serializers.UUIDSerializer
 import no.nav.mulighetsrommet.tasks.DbSchedulerKotlinSerializer
-import no.nav.mulighetsrommet.tasks.executeSuspend
 import org.apache.kafka.clients.producer.ProducerRecord
+import org.intellij.lang.annotations.Language
 import org.slf4j.LoggerFactory
 import java.time.Instant
 import java.util.UUID
@@ -28,38 +40,46 @@ class InitialLoadGjennomforinger(
 ) {
     data class Config(
         val gjennomforinvV2Topic: String,
-    )
+        val batchSize: Int = 5000,
+        val workerCount: Int = 4,
+    ) {
+        init {
+            require(batchSize > 0)
+            require(workerCount > 0)
+        }
+    }
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
     @Serializable
-    data class Input(
-        val ids: List<
-            @Serializable(with = UUIDSerializer::class)
-            UUID,
-            >? = null,
-        val tiltakskode: Tiltakskode? = null,
-        @Serializable(with = UUIDSerializer::class)
-        val avtaleId: UUID? = null,
-    )
+    sealed interface Input {
+        @Serializable
+        @SerialName("ByIds")
+        data class ByIds(val ids: List<UUID>) : Input
 
-    val task: OneTimeTask<Input> = Tasks
-        .oneTime(javaClass.simpleName, Input::class.java)
-        .executeSuspend { instance, _ ->
+        @Serializable
+        @SerialName("ByTiltakskode")
+        data class ByTiltakskode(val tiltakskode: Tiltakskode, val lastProcessedId: UUID? = null) : Input
+
+        @Serializable
+        @SerialName("ByAvtale")
+        data class ByAvtale(val avtaleId: UUID) : Input
+    }
+
+    val task = Tasks
+        .custom(javaClass.simpleName, Input::class.java)
+        .execute { instance, _ ->
             val input = instance.data
 
             logger.info("Relaster gjennomføringer på topic input=$input")
 
-            if (input.ids != null) {
-                initialLoadGjennomforingerById(input.ids)
-            }
-
-            if (input.tiltakskode != null) {
-                initialLoadByTiltakskode(input.tiltakskode)
-            }
-
-            if (input.avtaleId != null) {
-                initialLoadByAvtale(input.avtaleId)
+            val nextInput = executeBatch(input)
+            if (nextInput == null) {
+                OnCompleteRemove()
+            } else {
+                CompletionHandler { complete, operations ->
+                    operations.reschedule(complete, complete.timeDone, nextInput)
+                }
             }
         }
 
@@ -74,50 +94,98 @@ class InitialLoadGjennomforinger(
         return id
     }
 
-    suspend fun initialLoadByTiltakskode(
+    private fun executeBatch(input: Input): Input? = when (input) {
+        is Input.ByIds -> {
+            publishBatch(input.ids.take(config.batchSize))
+            input.ids.drop(config.batchSize).takeIf { it.isNotEmpty() }?.let { input.copy(ids = it) }
+        }
+
+        is Input.ByTiltakskode -> {
+            initialLoadByTiltakskode(input.tiltakskode, input.lastProcessedId)?.let { input.copy(lastProcessedId = it) }
+        }
+
+        is Input.ByAvtale -> {
+            val ids = db.session {
+                queries.gjennomforing.getByAvtale(input.avtaleId).map { it.id }
+            }
+            executeBatch(Input.ByIds(ids))
+        }
+    }
+
+    private fun initialLoadByTiltakskode(
         tiltakskode: Tiltakskode,
-    ): Unit = db.session {
-        val tiltakstypeId = queries.tiltakstype.getByTiltakskode(tiltakskode).id
+        lastProcessedId: UUID?,
+    ): UUID? {
+        val ids = getIdsByTiltakskode(tiltakskode, lastProcessedId)
+        publishBatch(ids)
+        logger.info("Gjennomføringer relastet på topic, tiltakskode=$tiltakskode, antall=${ids.size}")
+        return if (ids.size < config.batchSize) null else ids.last()
+    }
 
-        val total = paginateFanOut(
-            { pagination: Pagination ->
-                logger.info("Henter gjennomføringer, tiltakskode=$tiltakskode, pagination=$pagination")
-                val result = queries.gjennomforing.getAll(
-                    pagination = pagination,
-                    tiltakstyper = listOf(tiltakstypeId),
-                )
-                result.items
-            },
-        ) {
-            publish(it.id)
+    private fun publishBatch(ids: List<UUID>) {
+        val pending = runBlocking {
+            mapConcurrent(ids, config.workerCount, Dispatchers.IO) { id ->
+                val dto = gjennomforinger.getTiltaksgjennomforingV2Dto(id)
+                if (dto == null) {
+                    logger.warn("Ingen gjennomføring med id=$id")
+                    null
+                } else {
+                    kafkaProducerClient.send(toRecord(dto))
+                }
+            }.filterNotNull()
         }
-
-        logger.info("Gjennomføringer relastet på topic, tiltakskode=$tiltakskode, antall=$total")
+        pending.forEach { it.get() }
     }
 
-    fun initialLoadGjennomforingerById(ids: List<UUID>) = db.session {
-        ids.forEach { publish(it) }
-    }
-
-    private fun initialLoadByAvtale(avtaleId: UUID) = db.session {
-        queries.gjennomforing.getByAvtale(avtaleId).forEach {
-            publish(it.id)
+    private fun getIdsByTiltakskode(tiltakskode: Tiltakskode, lastProcessedId: UUID?): List<UUID> {
+        val tiltakstypeId = db.session { queries.tiltakstype.getByTiltakskode(tiltakskode).id }
+        return db.session {
+            @Language("PostgreSQL")
+            val query = """
+                select id
+                from gjennomforing
+                where tiltakstype_id = :tiltakstype_id::uuid
+                    and (:after_id::uuid is null or id > :after_id::uuid)
+                order by id
+                limit :limit
+            """.trimIndent()
+            val params = mapOf(
+                "tiltakstype_id" to tiltakstypeId,
+                "after_id" to lastProcessedId,
+                "limit" to config.batchSize,
+            )
+            session.list(queryOf(query, params)) { it.uuid("id") }
         }
     }
 
-    private fun publish(id: UUID) {
-        val dto = gjennomforinger.getTiltaksgjennomforingV2Dto(id) ?: return run {
-            logger.warn("Ingen gjennomføring med id=$id")
-        }
-        publish(dto)
+    private fun toRecord(gjennomforingV2: TiltaksgjennomforingV2Dto): ProducerRecord<ByteArray, ByteArray?> = ProducerRecord(
+        config.gjennomforinvV2Topic,
+        gjennomforingV2.id.toString().toByteArray(),
+        Json.encodeToString(gjennomforingV2).toByteArray(),
+    )
+}
+
+/** Results are returned in unspecified order. */
+private suspend fun <T, R> mapConcurrent(
+    items: Iterable<T>,
+    workerCount: Int,
+    dispatcher: CoroutineDispatcher,
+    transform: suspend (T) -> R,
+): List<R> = coroutineScope {
+    require(workerCount > 0)
+    val channel = Channel<T>(workerCount)
+    launch {
+        items.forEach { channel.send(it) }
+        channel.close()
     }
 
-    private fun publish(gjennomforingV2: TiltaksgjennomforingV2Dto) {
-        val recordV2: ProducerRecord<ByteArray, ByteArray?> = ProducerRecord(
-            config.gjennomforinvV2Topic,
-            gjennomforingV2.id.toString().toByteArray(),
-            Json.encodeToString(gjennomforingV2).toByteArray(),
-        )
-        kafkaProducerClient.sendSync(recordV2)
-    }
+    List(workerCount) {
+        async(dispatcher) {
+            buildList {
+                for (item in channel) {
+                    add(transform(item))
+                }
+            }
+        }
+    }.awaitAll().flatten()
 }
