@@ -8,6 +8,8 @@ import java.util.UUID
 interface EndringshistorikkQueryHandler {
     fun getEndringshistorikk(type: EndringshistorikkType, id: UUID): EndringshistorikkDto
 
+    fun deleteByDocumentId(type: EndringshistorikkType, id: UUID)
+
     fun logEndring(
         type: EndringshistorikkType,
         operation: String,
