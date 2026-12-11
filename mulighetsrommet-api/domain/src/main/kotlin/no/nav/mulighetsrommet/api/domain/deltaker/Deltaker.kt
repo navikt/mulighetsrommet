@@ -19,6 +19,8 @@ data class Deltaker private constructor(
     val deltakelsesmengder: List<Deltakelsesmengde>,
     val innholdAnnet: String?,
     val navVeileder: NavVeileder?,
+    val deltakelsesprosent: Float?,
+    val dagerPerUke: Float?,
 ) {
     fun erFeilregistrert(): Boolean = status.type == DeltakerStatusType.FEILREGISTRERT
 
@@ -50,6 +52,8 @@ data class Deltaker private constructor(
             deltakelsesmengder: List<Deltakelsesmengde>,
             innholdAnnet: String?,
             navVeileder: NavVeileder?,
+            deltakelsesprosent: Float? = null,
+            dagerPerUke: Float? = null,
         ) = Deltaker(
             id = id,
             gjennomforingId = gjennomforingId,
@@ -61,6 +65,8 @@ data class Deltaker private constructor(
             deltakelsesmengder = deltakelsesmengder,
             innholdAnnet = innholdAnnet,
             navVeileder = navVeileder,
+            deltakelsesprosent = deltakelsesprosent,
+            dagerPerUke = dagerPerUke,
         )
     }
 }
