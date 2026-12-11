@@ -35,33 +35,33 @@ class EnkeltplassTest : FunSpec({
         test("setter økonomi på vent og returnerer oppdatert enkeltplass") {
             val enkeltplass = Enkeltplass(gjennomforing, okonomi)
 
-            val endring = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Trenger mer informasjon").shouldBeRight()
+            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Trenger mer informasjon").shouldBeRight()
 
-            val paVent = endring.okonomi.shouldNotBeNull()
+            val paVent = endret.okonomi.shouldNotBeNull()
             paVent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03")
             paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
             paVent.behandling shouldBe okonomi.behandling
             paVent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
             paVent.beslutning.begrunnelse shouldBe "Trenger mer informasjon"
-            endring.hentTotrinnskontroll(okonomi.id) shouldBe paVent
-            endring.hentPrismodell(okonomi.id) shouldBe gjennomforing.prismodell
-            endring.gjennomforing shouldBe gjennomforing
-            endring.prisendring.shouldBeNull()
+            endret.gjennomforing shouldBe gjennomforing
+            endret.prisendring.shouldBeNull()
+            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
         }
 
         test("setter prisendring på vent uten å endre godkjent økonomi eller gjeldende pris") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            val endring = enkeltplass.settOkonomiPaVent(prisendring.totrinnskontroll.id, besluttetAv, null).shouldBeRight()
+            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(prisendring.totrinnskontroll.id, besluttetAv, null).shouldBeRight()
 
-            val oppdatertPrisendring = endring.prisendring.shouldNotBeNull()
+            val oppdatertPrisendring = endret.prisendring.shouldNotBeNull()
             oppdatertPrisendring.totrinnskontroll.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
             oppdatertPrisendring.totrinnskontroll.beslutning.shouldNotBeNull().begrunnelse.shouldBeNull()
             oppdatertPrisendring.prismodell shouldBe prisendring.prismodell
-            endring.hentTotrinnskontroll(prisendring.totrinnskontroll.id) shouldBe oppdatertPrisendring.totrinnskontroll
-            endring.hentPrismodell(prisendring.totrinnskontroll.id) shouldBe prisendring.prismodell
-            endring.okonomi shouldBe godkjentOkonomi
-            endring.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.gjennomforing shouldBe gjennomforing
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.PrisendringSattPaVent(oppdatertPrisendring.totrinnskontroll, prisendring.prismodell),
+            )
         }
 
         test("avviser beslutning når økonomi ikke er sendt til godkjenning") {
@@ -114,30 +114,12 @@ class EnkeltplassTest : FunSpec({
             )
             val enkeltplass = Enkeltplass(gjennomforing, okonomi, returnert)
 
-            val endring = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, null).shouldBeRight()
+            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, null).shouldBeRight()
 
-            endring.okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-            endring.prisendring shouldBe returnert
-            endring.hentTotrinnskontroll(okonomi.id) shouldBe endring.okonomi
-            endring.hentPrismodell(okonomi.id) shouldBe gjennomforing.prismodell
-        }
-    }
-
-    test("finner prisendringens kontroll og pris etter id også etter beslutning") {
-        forAll(
-            row(TotrinnskontrollStatus.GODKJENT),
-            row(TotrinnskontrollStatus.RETURNERT),
-            row(TotrinnskontrollStatus.SATT_PA_VENT),
-        ) { status ->
-            val besluttetPrisendring = prisendring.copy(
-                totrinnskontroll = prisendring.totrinnskontroll.copy(status = status, beslutning = beslutning),
-            )
-            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, besluttetPrisendring)
-
-            enkeltplass.hentTotrinnskontroll(prisendring.totrinnskontroll.id) shouldBe besluttetPrisendring.totrinnskontroll
-            enkeltplass.hentPrismodell(prisendring.totrinnskontroll.id) shouldBe prisendring.prismodell
-            enkeltplass.hentTotrinnskontroll(okonomi.id) shouldBe godkjentOkonomi
-            enkeltplass.hentPrismodell(okonomi.id) shouldBe gjennomforing.prismodell
+            val paVent = endret.okonomi.shouldNotBeNull()
+            paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+            endret.prisendring shouldBe returnert
+            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
         }
     }
 

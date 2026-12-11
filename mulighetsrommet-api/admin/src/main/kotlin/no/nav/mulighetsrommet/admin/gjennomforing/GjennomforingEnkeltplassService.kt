@@ -24,6 +24,8 @@ import no.nav.mulighetsrommet.admin.totrinnskontroll.toFieldErrors
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassEndring
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
@@ -428,16 +430,10 @@ class GjennomforingEnkeltplassService(
             val enkeltplass = getAndAcquireLock(id)
             kanBeslutteEnkeltplass(enkeltplass, navIdent)
 
-            val oppdatert = enkeltplass.settOkonomiPaVent(forventetTotrinnskontrollId, navIdent, begrunnelse)
+            val endring = enkeltplass.settOkonomiPaVent(forventetTotrinnskontrollId, navIdent, begrunnelse)
                 .mapLeft { it.toBeslutningError() }
                 .bind()
-            repository.enkeltplass.save(oppdatert)
-            publishPrisinformasjonSattPaVent(oppdatert, forventetTotrinnskontrollId)
-            val operation = when (oppdatert.hentTotrinnskontroll(forventetTotrinnskontrollId).type) {
-                TotrinnskontrollType.ENKELTPLASS_PRISENDRING -> "Prisendring ble satt på vent"
-                else -> "Godkjenning ble satt på vent"
-            }
-            logEndring(operation, id, navIdent)
+            lagre(endring, navIdent)
         }
     }
 
@@ -772,6 +768,31 @@ class GjennomforingEnkeltplassService(
         return Enkeltplass.Prisendring(nyPrismodell, prisendring)
     }
 
+    private fun QueryContext.lagre(endring: EnkeltplassEndring, endretAv: Agent): Enkeltplass {
+        repository.enkeltplass.save(endring.enkeltplass)
+        val gjennomforingId = endring.enkeltplass.gjennomforing.id
+        return endring.hendelser
+            .map { hendelse ->
+                publiser(hendelse)
+                logEndring(hendelse.endringstekst(), gjennomforingId, endretAv)
+            }
+            .lastOrNull()
+            ?: endring.enkeltplass
+    }
+
+    private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
+        when (hendelse) {
+            is EnkeltplassHendelse.OkonomiSattPaVent,
+            is EnkeltplassHendelse.PrisendringSattPaVent,
+            -> publishPrisinformasjonSattPaVent(hendelse.totrinnskontroll, hendelse.prismodell)
+        }
+    }
+
+    private fun EnkeltplassHendelse.endringstekst(): String = when (this) {
+        is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
+        is EnkeltplassHendelse.PrisendringSattPaVent -> "Prisendring ble satt på vent"
+    }
+
     private fun QueryContext.getEnkeltplass(id: UUID): Enkeltplass? {
         return repository.enkeltplass.get(id)
     }
@@ -950,9 +971,7 @@ class GjennomforingEnkeltplassService(
         )
     }
 
-    private fun QueryContext.publishPrisinformasjonSattPaVent(enkeltplass: Enkeltplass, totrinnskontrollId: UUID) {
-        val paVent = enkeltplass.hentTotrinnskontroll(totrinnskontrollId)
-        val prismodell = enkeltplass.hentPrismodell(totrinnskontrollId)
+    private fun QueryContext.publishPrisinformasjonSattPaVent(paVent: Totrinnskontroll, prismodell: Prismodell) {
         outbox.publish(
             EnkeltplassHendelseV1.PrisinformasjonSattPaVent(
                 hendelseId = UUID.randomUUID(),

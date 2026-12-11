@@ -31,7 +31,7 @@ data class Enkeltplass(
         forventetTotrinnskontrollId: UUID,
         besluttetAv: NavIdent,
         begrunnelse: String?,
-    ): Either<EnkeltplassError, Enkeltplass> = either {
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         // En returnert prisendring skal ikke skygge for opprinnelig økonomi.
         val prisendringTilBeslutning = prisendring?.takeIf { it.totrinnskontroll.kanBesluttes() }
         val kontroll = ensureNotNull(prisendringTilBeslutning?.totrinnskontroll ?: okonomi) {
@@ -45,21 +45,16 @@ data class Enkeltplass(
             .mapLeft(EnkeltplassError::Totrinnskontroll)
             .bind()
         when (prisendringTilBeslutning) {
-            null -> copy(okonomi = paVent)
-            else -> copy(prisendring = prisendringTilBeslutning.copy(totrinnskontroll = paVent))
+            null -> EnkeltplassEndring(
+                enkeltplass = copy(okonomi = paVent),
+                hendelser = listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell)),
+            )
+
+            else -> EnkeltplassEndring(
+                enkeltplass = copy(prisendring = prisendringTilBeslutning.copy(totrinnskontroll = paVent)),
+                hendelser = listOf(EnkeltplassHendelse.PrisendringSattPaVent(paVent, prisendringTilBeslutning.prismodell)),
+            )
         }
-    }
-
-    fun hentTotrinnskontroll(totrinnskontrollId: UUID): Totrinnskontroll = when (totrinnskontrollId) {
-        okonomi?.id -> okonomi
-        prisendring?.totrinnskontroll?.id -> prisendring.totrinnskontroll
-        else -> error("Totrinnskontroll med id=$totrinnskontrollId tilhører ikke enkeltplassen")
-    }
-
-    fun hentPrismodell(totrinnskontrollId: UUID): Prismodell = when (totrinnskontrollId) {
-        okonomi?.id -> gjennomforing.prismodell
-        prisendring?.totrinnskontroll?.id -> prisendring.prismodell
-        else -> error("Totrinnskontroll med id=$totrinnskontrollId tilhører ikke enkeltplassen")
     }
 
     data class Prisendring(
