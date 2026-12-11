@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.domain.gjennomforing
 
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.Tiltakskode
 
@@ -26,9 +27,39 @@ enum class Artskontokode {
     HOYERE_UTDANNING,
 }
 
-fun utledArtskontokode(tiltakskode: Tiltakskode, oppstartstype: GjennomforingOppstartstype): Artskontokode? {
-    val erEnkeltplass = oppstartstype == GjennomforingOppstartstype.ENKELTPLASS
+fun utledArtskontokode(
+    tiltakskode: Tiltakskode,
+    prismodellType: PrismodellType,
+): Artskontokode? = utledArtskontokode(
+    tiltakskode,
+    erEnkeltplass = when (prismodellType) {
+        PrismodellType.TILSAGN_PER_DELTAKER,
+        PrismodellType.ANSKAFFET_ENKELTPLASS,
+        PrismodellType.INGEN_KOSTNADER,
+        PrismodellType.TILSKUDD_TIL_OPPLAERING,
+        -> true
 
+        PrismodellType.ANNEN_AVTALT_PRIS,
+        PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED,
+        PrismodellType.FAST_SATS_PER_AVTALT_PLASS_PER_MANED,
+        PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_MANED,
+        PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,
+        PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_HELE_UKE,
+        PrismodellType.AVTALT_PRIS_PER_TIME_OPPFOLGING_PER_DELTAKER,
+        -> false
+    },
+)
+
+// TODO: kan fjernes etter at upsert fra Arena ikke trengs å støttes lengre
+fun utledArtskontokode(
+    tiltakskode: Tiltakskode,
+    oppstartstype: GjennomforingOppstartstype,
+): Artskontokode? = utledArtskontokode(
+    tiltakskode,
+    erEnkeltplass = oppstartstype == GjennomforingOppstartstype.ENKELTPLASS,
+)
+
+private fun utledArtskontokode(tiltakskode: Tiltakskode, erEnkeltplass: Boolean): Artskontokode? {
     return when (tiltakskode) {
         Tiltakskode.ARBEIDSMARKEDSOPPLAERING -> if (erEnkeltplass) {
             Artskontokode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING

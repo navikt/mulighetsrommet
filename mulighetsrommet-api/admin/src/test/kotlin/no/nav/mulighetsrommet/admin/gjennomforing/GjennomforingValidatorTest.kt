@@ -121,6 +121,21 @@ class GjennomforingValidatorTest : FunSpec({
         return GjennomforingValidator.validateUpdateDetaljer(c, r.id, r.detaljer)
     }
 
+    test("prismodellen må være valgt fra avtalen ved opprettelse") {
+        forAll(
+            row(null),
+            row(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+            row(PrismodellFixtures.AnskaffetEnkeltplass.id),
+        ) { prismodellId ->
+            validateCreate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellId)),
+                ctx,
+            ).shouldBeLeft(
+                listOf(FieldError("/prismodellId", "Du må velge en prismodell fra avtalen")),
+            )
+        }
+    }
+
     test("skal ikke kunne sette felles oppstart når tiltaket krever løpende oppstart") {
         validateCreate(
             request.copy(detaljer = request.detaljer.copy(oppstart = GjennomforingOppstartstype.FELLES)),
