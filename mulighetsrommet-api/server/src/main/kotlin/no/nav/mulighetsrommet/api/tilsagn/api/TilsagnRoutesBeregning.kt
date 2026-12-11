@@ -163,7 +163,14 @@ fun Route.tilsagnRoutesBeregning() {
                     )
             }
 
-            call.respond(HttpStatusCode.OK, defaults)
+            val kostnadssteder = db.session { queries.kostnadssted.getAll() }
+                .map { it.enhetsnummer }
+                .toSet()
+            val defaultsWithValidKostnadssted = defaults.copy(
+                kostnadssted = defaults.kostnadssted?.takeIf { it in kostnadssteder },
+            )
+
+            call.respond(HttpStatusCode.OK, defaultsWithValidKostnadssted)
         }
 
         post("/valgbare-deltakere", {
