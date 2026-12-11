@@ -2508,31 +2508,5 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 listOf(FieldError.of("Tiltakstypen støtter ikke migrering fra Arena")),
             )
         }
-
-        test("returnerer valideringsfeil når ansvarlig Nav-enhet mangler i Arena") {
-            database.run {
-                gjennomforing.upsert(arena.copy(arenaAnsvarligEnhet = null))
-                deltaker.save(
-                    DeltakerFixtures.createDeltaker(
-                        gjennomforingId = arena.id,
-                        status = DeltakerStatusType.DELTAR,
-                        startDato = LocalDate.of(2026, 1, 1),
-                        sluttDato = null,
-                        endretTidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
-                    ),
-                )
-            }
-
-            createService(migrert).migrerEnkeltplass(
-                MigrerEnkeltplass(
-                    arena.id,
-                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
-                    begrunnelse = "Utgifter til opplæring er vurdert",
-                ),
-                ansattContext,
-            ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
-                listOf(FieldError.of("Gjennomføringen mangler ansvarlig Nav-enhet fra Arena")),
-            )
-        }
     }
 })

@@ -118,7 +118,7 @@ class ArenaAdapterService(
             -> gjennomforingEnkeltplassService.updateArenaData(arenaGjennomforing.id, arenadata)
 
             is GjennomforingArena,
-            -> gjennomforingArenaService.updateArenaData(arenaGjennomforing.id, arenadata)
+            -> gjennomforingArenaService.oppdaterArenadata(arenaGjennomforing.id, arenadata)
         }
     }
 

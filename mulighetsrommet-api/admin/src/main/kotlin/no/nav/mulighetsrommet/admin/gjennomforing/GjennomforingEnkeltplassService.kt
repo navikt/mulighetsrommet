@@ -528,8 +528,8 @@ class GjennomforingEnkeltplassService(
             sluttDato = kandidat.deltaker.sluttDato,
             deltidsprosent = kandidat.deltaker.deltakelsesmengder.lastOrNull()?.deltakelsesprosent?.toDouble() ?: 100.0,
             antallPlasser = gjennomforing.antallPlasser,
-            arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
-            arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
+            arenaTiltaksnummer = gjennomforing.arena.tiltaksnummer,
+            arenaAnsvarligEnhet = gjennomforing.arena.ansvarligNavEnhet,
             ansvarligEnhet = kandidat.ansvarligEnhet,
             prismodell = prismodell,
         )

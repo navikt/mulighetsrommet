@@ -195,7 +195,7 @@ class GjennomforingPublicRoutesTest : FunSpec({
         test("200 når tiltaksnummer finnes på guppetiltak") {
             database.run {
                 queries.gjennomforing.setArenaData(
-                    GjennomforingArenaDataDbo(tiltakGruppeId, tiltaksnummer = Tiltaksnummer("2024#123")),
+                    GjennomforingArenaDataDbo(tiltakGruppeId, tiltaksnummer = Tiltaksnummer("2024#123"), arenaAnsvarligEnhet = "0400"),
                 )
             }
 
@@ -229,7 +229,7 @@ class GjennomforingPublicRoutesTest : FunSpec({
         test("200 når tiltaksnummer finnes på enkeltplass") {
             database.run {
                 queries.gjennomforing.setArenaData(
-                    GjennomforingArenaDataDbo(tiltakEnkeltplassId, tiltaksnummer = Tiltaksnummer("2025#1")),
+                    GjennomforingArenaDataDbo(tiltakEnkeltplassId, tiltaksnummer = Tiltaksnummer("2025#1"), arenaAnsvarligEnhet = "0400"),
                 )
             }
 

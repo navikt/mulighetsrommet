@@ -1,12 +1,15 @@
 package no.nav.mulighetsrommet.api.gjennomforing.kafka
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToJsonElement
+import kotliquery.queryOf
 import no.nav.common.kafka.producer.KafkaProducerClient
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.arenaadapter.ArenaAdapterClient
@@ -185,6 +188,37 @@ class ArenaMigreringGjennomforingKafkaProducerTest : FunSpec({
                     },
                 )
             }
+        }
+
+        test("publiserer gjennomføringer som mangler startdato med fallback til opprettet-dato") {
+            val tiltakstyper = configureTiltakstypeService(migrert)
+            val gjennomforing = GjennomforingDboFixtures.ArenaEnkelAmo.copy(
+                startDato = null,
+                sluttDato = null,
+            )
+            database.run {
+                queries.gjennomforing.upsert(gjennomforing)
+                session.execute(
+                    queryOf(
+                        "update gjennomforing set created_at = ? where id = ?::uuid",
+                        Instant.parse("2026-12-01T23:30:00Z"),
+                        gjennomforing.id,
+                    ),
+                )
+            }
+
+            val arenaAdapterClient = mockk<ArenaAdapterClient>()
+            coEvery { arenaAdapterClient.hentArenadata(gjennomforing.id) } returns null
+            val consumer = createConsumer(tiltakstyper, arenaAdapterClient)
+
+            consumeGjennomforing(consumer, enkeltplass.copy(id = gjennomforing.id))
+
+            val record = slot<ProducerRecord<ByteArray, ByteArray?>>()
+            verify(exactly = 1) { producerClient.sendSync(capture(record)) }
+            val melding = Json.decodeFromString<ArenaMigreringTiltaksgjennomforingDto>(
+                requireNotNull(record.captured.value()).decodeToString(),
+            )
+            melding.startDato shouldBe LocalDate.of(2026, 12, 2)
         }
     }
 })

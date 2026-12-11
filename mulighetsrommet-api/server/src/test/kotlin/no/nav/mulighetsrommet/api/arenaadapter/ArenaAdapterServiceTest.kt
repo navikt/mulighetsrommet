@@ -65,6 +65,7 @@ class ArenaAdapterServiceTest : FunSpec({
             ),
             gjennomforingArenaService = GjennomforingArenaService(
                 database.api,
+                tiltakstypeService,
             ),
         )
     }
@@ -464,13 +465,13 @@ class ArenaAdapterServiceTest : FunSpec({
             service.upsertTiltaksgjennomforing(arenaGjennomforing).shouldBeNull()
 
             database.run {
-                queries.gjennomforing.getGjennomforingArenaOrError(arenaGjennomforing.id).should {
+                repository.gjennomforingArena.get(arenaGjennomforing.id).shouldNotBeNull().should {
                     it.navn shouldBe "Arena Enkelamo 1"
                     it.status shouldBe GjennomforingAvtaleStatus.Avsluttet
                     it.startDato shouldBe LocalDate.of(2025, 1, 1)
                     it.sluttDato shouldBe LocalDate.of(2025, 2, 1)
-                    it.arena?.tiltaksnummer shouldBe Tiltaksnummer("2025#1")
-                    it.arena?.ansvarligNavEnhet shouldBe "0400"
+                    it.arena.tiltaksnummer shouldBe Tiltaksnummer("2025#1")
+                    it.arena.ansvarligNavEnhet shouldBe "0400"
                 }
                 queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1)
             }
