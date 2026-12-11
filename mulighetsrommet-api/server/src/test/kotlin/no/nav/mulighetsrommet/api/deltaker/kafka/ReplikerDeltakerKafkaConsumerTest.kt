@@ -13,7 +13,9 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import no.nav.mulighetsrommet.admin.deltaker.ReplikerDeltakerUseCase
 import no.nav.mulighetsrommet.api.deltaker.kafka.AmtDeltakerEksternV1DtoFixtures.createAmtDeltakerDto
 import no.nav.mulighetsrommet.api.deltaker.kafka.AmtDeltakerEksternV1DtoFixtures.createAmtDeltakerStatusDto
@@ -132,6 +134,44 @@ class ReplikerDeltakerKafkaConsumerTest : FunSpec({
                     it.id shouldBe amtDeltaker1.id
                     it.gjennomforingId shouldBe EnkelAmo.id
                 }
+            }
+        }
+
+        test("lagrer gjeldende deltakelsesmengde") {
+            val consumer = createConsumer()
+            val deltaker = amtDeltaker1.copy(deltakelsesprosent = 62.5f, dagerPerUke = 2.5f)
+
+            consumer.consume(deltaker.id, Json.encodeToJsonElement(deltaker))
+
+            database.run {
+                val lagret = repository.deltaker.get(deltaker.id).shouldNotBeNull()
+                lagret.deltakelsesprosent shouldBe 62.5f
+                lagret.dagerPerUke shouldBe 2.5f
+            }
+
+            consumer.consume(
+                deltaker.id,
+                Json.encodeToJsonElement(deltaker.copy(deltakelsesprosent = null, dagerPerUke = null)),
+            )
+
+            database.run {
+                val lagret = repository.deltaker.get(deltaker.id).shouldNotBeNull()
+                lagret.deltakelsesprosent shouldBe null
+                lagret.dagerPerUke shouldBe null
+            }
+        }
+
+        test("leser eldre meldinger uten gjeldende deltakelsesmengde") {
+            val payload = JsonObject(
+                Json.encodeToJsonElement(amtDeltaker1).jsonObject - setOf("deltakelsesprosent", "dagerPerUke"),
+            )
+
+            createConsumer().consume(amtDeltaker1.id, payload)
+
+            database.run {
+                val lagret = repository.deltaker.get(amtDeltaker1.id).shouldNotBeNull()
+                lagret.deltakelsesprosent shouldBe null
+                lagret.dagerPerUke shouldBe null
             }
         }
 

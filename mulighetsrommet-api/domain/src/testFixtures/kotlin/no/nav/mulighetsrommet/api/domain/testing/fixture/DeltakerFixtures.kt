@@ -19,6 +19,9 @@ object DeltakerFixtures {
         endretTidspunkt: Instant = Instant.now(),
         innhold: String? = null,
         veileder: NavVeileder? = null,
+        deltakelsesprosent: Float? = null,
+        dagerPerUke: Float? = null,
+        deltakelsesmengder: List<Deltakelsesmengde> = emptyList(),
     ) = Deltaker.opprett(
         id = id,
         startDato = startDato,
@@ -31,9 +34,11 @@ object DeltakerFixtures {
             aarsak = null,
             opprettetTidspunkt = endretTidspunkt,
         ),
-        deltakelsesmengder = listOf(),
+        deltakelsesmengder = deltakelsesmengder,
         innholdAnnet = innhold,
         navVeileder = veileder,
+        deltakelsesprosent = deltakelsesprosent,
+        dagerPerUke = dagerPerUke,
     )
 
     fun createDeltakerMedDeltakelsesmengder(
@@ -61,6 +66,8 @@ object DeltakerFixtures {
         registrertTidspunkt = Instant.now(),
         endretTidspunkt = Instant.now(),
         deltakelsesmengder = deltakelsesmengder,
+        deltakelsesprosent = deltakelsesprosent.toFloat(),
+        dagerPerUke = dagerPerUke?.toFloat(),
         status = DeltakerStatus(
             type = status,
             aarsak = null,

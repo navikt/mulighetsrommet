@@ -1,6 +1,9 @@
+@file:UseSerializers(UUIDSerializer::class, LocalDateSerializer::class, LocalDateTimeSerializer::class)
+
 package no.nav.amt.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import no.nav.mulighetsrommet.model.DeltakerStatusAarsakType
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -14,31 +17,26 @@ import java.util.UUID
 
 @Serializable
 data class AmtDeltakerEksternV1Dto(
-    @Serializable(with = UUIDSerializer::class)
     val id: UUID,
-    @Serializable(with = UUIDSerializer::class)
     val gjennomforingId: UUID,
     val personIdent: String,
-    @Serializable(with = LocalDateSerializer::class)
     val startDato: LocalDate?,
-    @Serializable(with = LocalDateSerializer::class)
     val sluttDato: LocalDate?,
     val status: StatusDto,
-    @Serializable(with = LocalDateTimeSerializer::class)
     val registrertTidspunkt: LocalDateTime,
-    @Serializable(with = LocalDateTimeSerializer::class)
     val endretTidspunkt: LocalDateTime,
     val kilde: Kilde,
     val innhold: DeltakelsesinnholdDto?,
     val deltakelsesmengder: List<DeltakelsesmengdeDto>,
     val navVeileder: NavVeileder?,
+    val deltakelsesprosent: Float? = null,
+    val dagerPerUke: Float? = null,
 ) {
     @Serializable
     data class StatusDto(
         val type: DeltakerStatusType,
         val tekst: String,
         val aarsak: AarsakDto,
-        @Serializable(with = LocalDateTimeSerializer::class)
         val opprettetTidspunkt: LocalDateTime,
     )
 
@@ -64,9 +62,7 @@ data class AmtDeltakerEksternV1Dto(
     data class DeltakelsesmengdeDto(
         val deltakelsesprosent: Float?,
         val dagerPerUke: Float?,
-        @Serializable(with = LocalDateSerializer::class)
         val gyldigFraDato: LocalDate,
-        @Serializable(with = LocalDateTimeSerializer::class)
         val opprettetTidspunkt: LocalDateTime,
     )
 

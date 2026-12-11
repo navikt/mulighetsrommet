@@ -149,4 +149,28 @@ class DeltakerQueriesTest : FunSpec({
                 .shouldContainExactly(deltaker2)
         }
     }
+
+    test("gjeldende deltakelsesmengde lagres og kan fjernes uavhengig av deltakelsesmengder") {
+        database.runAndRollback {
+            domain.initialize()
+            val deltaker = DeltakerFixtures.createDeltaker(
+                id = deltaker1.id,
+                gjennomforingId = deltaker1.gjennomforingId,
+                deltakelsesprosent = 62.5f,
+                dagerPerUke = 2.5f,
+            )
+
+            repository.deltaker.save(deltaker)
+
+            val lagret = repository.deltaker.getByGjennomforing(deltaker.gjennomforingId).single()
+            lagret.deltakelsesprosent shouldBe 62.5f
+            lagret.dagerPerUke shouldBe 2.5f
+
+            repository.deltaker.save(deltaker1)
+
+            val oppdatert = repository.deltaker.get(deltaker.id).shouldNotBeNull()
+            oppdatert.deltakelsesprosent shouldBe null
+            oppdatert.dagerPerUke shouldBe null
+        }
+    }
 })

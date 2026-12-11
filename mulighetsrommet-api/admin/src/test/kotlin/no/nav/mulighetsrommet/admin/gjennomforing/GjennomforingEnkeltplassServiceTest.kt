@@ -803,15 +803,29 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         }
 
         context("når tiltakstype er migrert") {
-            test("setter status FEILREGISTRERT når deltaker er FEILREGISTRERT") {
+            test("setter status FEILREGISTRERT og fjerner deltakerens datoer og deltidsprosent") {
                 val deltaker = DeltakerFixtures.createDeltaker(
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
-                    status = DeltakerStatusType.FEILREGISTRERT,
+                    startDato = LocalDate.of(2025, 3, 1),
+                    sluttDato = LocalDate.of(2025, 6, 1),
+                    endretTidspunkt = Instant.parse("2025-03-01T12:00:00Z"),
+                    deltakelsesprosent = 60f,
+                )
+                val service = createService(migrert)
+                service.updateFromDeltaker(deltaker, norskIdent)
+
+                val (gjennomforing) = service.updateFromDeltaker(
+                    deltaker.registrerStatus(
+                        DeltakerStatusType.FEILREGISTRERT,
+                        endretTidspunkt = Instant.parse("2025-03-02T12:00:00Z"),
+                    ),
+                    norskIdent,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
-
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Feilregistrert
+                gjennomforing.startDato.shouldBeNull()
+                gjennomforing.sluttDato.shouldBeNull()
+                gjennomforing.deltidsprosent shouldBe 100.0
             }
 
             test("setter status FULLFORT når deltaker er FULLFORT") {
@@ -825,22 +839,23 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Fullfort
             }
 
-            test("bruker deltakelsesprosent fra siste deltakelsesmengde") {
+            test("bruker gjeldende deltakelsesprosent fremfor siste deltakelsesmengde") {
                 val deltaker = DeltakerFixtures.createDeltakerMedDeltakelsesmengder(
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
                     status = DeltakerStatusType.DELTAR,
+                    deltakelsesprosent = 60.0,
                     deltakelsesmengder = listOf(
-                        Deltakelsesmengde(LocalDate.of(2025, 1, 1), 50f, null, Instant.now()),
-                        Deltakelsesmengde(LocalDate.of(2025, 3, 1), 75f, null, Instant.now()),
+                        Deltakelsesmengde(LocalDate.of(2025, 1, 1), 50f, null, Instant.parse("2025-01-01T00:00:00Z")),
+                        Deltakelsesmengde(LocalDate.of(2025, 3, 1), 75f, null, Instant.parse("2025-01-01T00:00:00Z")),
                     ),
                 )
 
                 val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                gjennomforing.deltidsprosent shouldBe 75.0
+                gjennomforing.deltidsprosent shouldBe 60.0
             }
 
-            test("bruker 100 prosent som standardverdi når deltaker ikke har deltakelsesmengder") {
+            test("bruker 100 prosent som standardverdi når deltaker ikke har gjeldende deltakelsesprosent") {
                 val deltaker = DeltakerFixtures.createDeltaker(
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
                     status = DeltakerStatusType.DELTAR,

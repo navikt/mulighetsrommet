@@ -1015,22 +1015,25 @@ private fun UpsertEnkeltplass.toUpsert(gjennomforing: GjennomforingEnkeltplass? 
 
 private fun Deltaker.toUpsert(
     gjennomforing: GjennomforingEnkeltplass,
-): UpsertArenaEnkeltplass = UpsertArenaEnkeltplass(
-    id = gjennomforing.id,
-    tiltakskode = gjennomforing.tiltakstype.tiltakskode,
-    arrangorId = gjennomforing.arrangor.id,
-    navn = gjennomforing.navn,
-    prismodell = toUpsertPrismodell(gjennomforing.prismodell),
-    ansvarligEnhet = gjennomforing.ansvarligEnhet.enhetsnummer,
-    arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
-    arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
-    antallPlasser = gjennomforing.antallPlasser,
-    startDato = startDato,
-    sluttDato = sluttDato,
-    status = toGjennomforingEnkeltplassStatus(status.type),
-    // TODO: nullable i stedet for default 100
-    deltidsprosent = deltakelsesmengder.lastOrNull()?.deltakelsesprosent?.toDouble() ?: 100.0,
-)
+): UpsertArenaEnkeltplass {
+    val deltakelse = takeUnless { it.erFeilregistrert() }
+    return UpsertArenaEnkeltplass(
+        id = gjennomforing.id,
+        tiltakskode = gjennomforing.tiltakstype.tiltakskode,
+        arrangorId = gjennomforing.arrangor.id,
+        navn = gjennomforing.navn,
+        prismodell = toUpsertPrismodell(gjennomforing.prismodell),
+        ansvarligEnhet = gjennomforing.ansvarligEnhet.enhetsnummer,
+        arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
+        arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
+        antallPlasser = gjennomforing.antallPlasser,
+        startDato = deltakelse?.startDato,
+        sluttDato = deltakelse?.sluttDato,
+        status = toGjennomforingEnkeltplassStatus(status.type),
+        // TODO: nullable i stedet for default 100
+        deltidsprosent = deltakelse?.deltakelsesprosent?.toDouble() ?: 100.0,
+    )
+}
 
 private fun toUpsertPrismodell(prismodell: Prismodell): UpsertEnkeltplass.Prismodell = when (prismodell) {
     is Prismodell.AnskaffetEnkeltplass -> UpsertEnkeltplass.Prismodell.Anskaffelse(prismodell.totalbelop.belop)

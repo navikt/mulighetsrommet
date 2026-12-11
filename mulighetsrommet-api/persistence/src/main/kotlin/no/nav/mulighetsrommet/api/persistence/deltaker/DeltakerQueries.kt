@@ -31,7 +31,9 @@ class DeltakerQueries(private val session: Session) : DeltakerRepository {
                                   status_opprettet_tidspunkt,
                                   innhold_annet,
                                   nav_veileder_nav_ident,
-                                  nav_veileder_enhetsnummer)
+                                  nav_veileder_enhetsnummer,
+                                  deltakelsesprosent,
+                                  dager_per_uke)
             values (:id::uuid,
                     :gjennomforing_id::uuid,
                     :start_dato,
@@ -43,7 +45,9 @@ class DeltakerQueries(private val session: Session) : DeltakerRepository {
                     :status_opprettet_tidspunkt,
                     :innhold_annet,
                     :nav_veileder_nav_ident,
-                    :nav_veileder_enhetsnummer)
+                    :nav_veileder_enhetsnummer,
+                    :deltakelsesprosent,
+                    :dager_per_uke)
             on conflict (id)
                 do update set gjennomforing_id           = excluded.gjennomforing_id,
                               start_dato                 = excluded.start_dato,
@@ -55,7 +59,9 @@ class DeltakerQueries(private val session: Session) : DeltakerRepository {
                               status_opprettet_tidspunkt = excluded.status_opprettet_tidspunkt,
                               innhold_annet              = excluded.innhold_annet,
                               nav_veileder_nav_ident     = excluded.nav_veileder_nav_ident,
-                              nav_veileder_enhetsnummer  = excluded.nav_veileder_enhetsnummer
+                              nav_veileder_enhetsnummer  = excluded.nav_veileder_enhetsnummer,
+                              deltakelsesprosent         = excluded.deltakelsesprosent,
+                              dager_per_uke              = excluded.dager_per_uke
         """.trimIndent()
         val params = mapOf(
             "id" to deltaker.id,
@@ -70,6 +76,8 @@ class DeltakerQueries(private val session: Session) : DeltakerRepository {
             "innhold_annet" to deltaker.innholdAnnet,
             "nav_veileder_nav_ident" to deltaker.navVeileder?.navIdent?.value,
             "nav_veileder_enhetsnummer" to deltaker.navVeileder?.enhetsnummer?.value,
+            "deltakelsesprosent" to deltaker.deltakelsesprosent,
+            "dager_per_uke" to deltaker.dagerPerUke,
         )
         execute(queryOf(query, params))
 
@@ -135,6 +143,8 @@ private fun Row.toDeltaker() = Deltaker.opprett(
     gjennomforingId = uuid("gjennomforing_id"),
     startDato = localDateOrNull("start_dato"),
     sluttDato = localDateOrNull("slutt_dato"),
+    deltakelsesprosent = floatOrNull("deltakelsesprosent"),
+    dagerPerUke = floatOrNull("dager_per_uke"),
     registrertTidspunkt = instant("registrert_tidspunkt"),
     endretTidspunkt = instant("endret_tidspunkt"),
     status = DeltakerStatus(

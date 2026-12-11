@@ -8,10 +8,12 @@ select deltaker.id,
        deltaker.status_type,
        deltaker.status_aarsak,
        deltaker.status_opprettet_tidspunkt,
-       deltakelsesmengder_json,
        deltaker.innhold_annet,
        deltaker.nav_veileder_nav_ident,
-       deltaker.nav_veileder_enhetsnummer
+       deltaker.nav_veileder_enhetsnummer,
+       deltaker.deltakelsesprosent,
+       deltaker.dager_per_uke,
+       deltakelsesmengder_json
 from deltaker
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(
