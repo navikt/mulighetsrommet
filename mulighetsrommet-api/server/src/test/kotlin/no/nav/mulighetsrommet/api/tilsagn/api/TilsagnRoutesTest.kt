@@ -275,8 +275,42 @@ class TilsagnRoutesTest : FunSpec({
                 response.body<TilsagnRequest>().should {
                     it.periodeStart shouldBe "2025-01-01"
                     it.periodeSlutt shouldBe "2025-03-31"
-                    it.kostnadssted shouldBe NavEnhetNummer("0400")
+                    it.kostnadssted.shouldBeNull()
                     it.deltakere shouldBe forventedeDeltakere
+                }
+            }
+        }
+    }
+
+    test("standardverdier bruker ansvarlig enhet som kostnadssted bare når enheten finnes i registeret") {
+        withTestApplication(appConfig("AVVIST_SKJERMING")) {
+            val claims = getAnsattClaims(ansatt, setOf(generellRolle, saksbehandlerRolle))
+            val cases = listOf(
+                NavEnhetNummer("0502") to NavEnhetNummer("0502"),
+                NavEnhetNummer("0400") to null,
+            )
+            val types = listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN, TilsagnType.INVESTERING)
+
+            cases.forEach { (ansvarligEnhet, forventetKostnadssted) ->
+                database.api.session {
+                    queries.gjennomforing.upsert(
+                        GjennomforingDboFixtures.AFT1.copy(ansvarligEnhet = ansvarligEnhet),
+                    )
+                }
+
+                types.forEach { type ->
+                    val request = TilsagnDefaultsRequest(
+                        gjennomforingId = GjennomforingDboFixtures.AFT1.id,
+                        type = type,
+                    )
+                    val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
+                        bearerAuth(oauth.issueToken(claims = claims).serialize())
+                        contentType(ContentType.Application.Json)
+                        setBody(request)
+                    }
+
+                    response.status shouldBe HttpStatusCode.OK
+                    response.body<TilsagnRequest>().kostnadssted shouldBe forventetKostnadssted
                 }
             }
         }
