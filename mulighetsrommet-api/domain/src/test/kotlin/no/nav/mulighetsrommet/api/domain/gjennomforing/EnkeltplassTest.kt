@@ -30,6 +30,99 @@ class EnkeltplassTest : FunSpec({
         aarsaker = emptyList(),
     )
     val godkjentOkonomi = okonomi.copy(status = TotrinnskontrollStatus.GODKJENT, beslutning = beslutning)
+    val tilbaketrukket = Totrinnskontroll.Beslutning(
+        utfortAv = NavAnsattFixture.DonaldDuck.navIdent,
+        tidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
+        begrunnelse = null,
+        aarsaker = emptyList(),
+    )
+
+    context("godkjennOkonomi") {
+        test("godkjenner økonomi som er til beslutning") {
+            forAll(
+                row(okonomi),
+                row(okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)),
+            ) { tilBeslutning ->
+                val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
+
+                val (endret, hendelser) = enkeltplass.godkjennOkonomi(okonomi.id, besluttetAv).shouldBeRight()
+
+                val godkjent = endret.okonomi.shouldNotBeNull()
+                godkjent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03")
+                godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+                godkjent.behandling shouldBe okonomi.behandling
+                godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+                endret.gjennomforing shouldBe gjennomforing
+                endret.prisendring.shouldBeNull()
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiGodkjent(godkjent, gjennomforing.prismodell))
+            }
+        }
+
+        test("godkjent prisendring blir gjeldende økonomi og pris") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass.godkjennOkonomi(prisendring.totrinnskontroll.id, besluttetAv).shouldBeRight()
+
+            val godkjent = endret.okonomi.shouldNotBeNull()
+            godkjent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a05")
+            godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+            godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+            endret.gjennomforing shouldBe gjennomforing.copy(prismodell = prisendring.prismodell)
+            endret.prisendring.shouldBeNull()
+            endret.historikk shouldBe setOf(godkjentOkonomi)
+            hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringGodkjent(godkjent, prisendring.prismodell))
+        }
+
+        test("avviser beslutning når økonomi ikke er sendt til godkjenning") {
+            Enkeltplass(gjennomforing, null).godkjennOkonomi(okonomi.id, besluttetAv)
+                .shouldBeLeft(EnkeltplassError.OkonomiIkkeSendtTilGodkjenning)
+        }
+
+        test("avviser utdatert grunnlag både for økonomi og prisendring") {
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi), prisendring.totrinnskontroll.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring), okonomi.id),
+            ) { enkeltplass, utdatertId ->
+                enkeltplass.godkjennOkonomi(utdatertId, besluttetAv)
+                    .shouldBeLeft(EnkeltplassError.GrunnlagEndret)
+            }
+        }
+
+        test("avviser forslag som er trukket tilbake") {
+            val returnertOkonomi = okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)
+            val returnertPrisendring = prisendring.totrinnskontroll.copy(
+                status = TotrinnskontrollStatus.RETURNERT,
+                beslutning = tilbaketrukket,
+            )
+            val nyPrisendring = prisendring.copy(
+                totrinnskontroll = prisendring.totrinnskontroll.copy(id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a06")),
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, returnertOkonomi), okonomi.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, historikk = setOf(returnertPrisendring)), returnertPrisendring.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, nyPrisendring, setOf(returnertPrisendring)), returnertPrisendring.id),
+            ) { enkeltplass, tilbaketrukketId ->
+                enkeltplass.godkjennOkonomi(tilbaketrukketId, besluttetAv)
+                    .shouldBeLeft(EnkeltplassError.ForslagTrukketTilbake)
+            }
+        }
+
+        test("avviser økonomi som allerede er godkjent") {
+            Enkeltplass(gjennomforing, godkjentOkonomi).godkjennOkonomi(okonomi.id, besluttetAv)
+                .shouldBeLeft(
+                    EnkeltplassError.Totrinnskontroll(
+                        TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.GODKJENT),
+                    ),
+                )
+        }
+
+        test("behandler kan ikke godkjenne egen økonomi") {
+            Enkeltplass(gjennomforing, okonomi).godkjennOkonomi(okonomi.id, NavAnsattFixture.DonaldDuck.navIdent)
+                .shouldBeLeft(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.KanIkkeBesluttesAvBehandler))
+        }
+    }
 
     context("settOkonomiPaVent") {
         test("setter økonomi på vent og returnerer oppdatert enkeltplass") {
@@ -79,10 +172,16 @@ class EnkeltplassTest : FunSpec({
             }
         }
 
+        test("avviser å sette forslag som er trukket tilbake på vent") {
+            val returnertOkonomi = okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)
+
+            Enkeltplass(gjennomforing, returnertOkonomi).settOkonomiPaVent(okonomi.id, besluttetAv, null)
+                .shouldBeLeft(EnkeltplassError.ForslagTrukketTilbake)
+        }
+
         test("beholder totrinnskontrollens regler for allerede besluttet økonomi og prisendring") {
             forAll(
                 row(TotrinnskontrollStatus.GODKJENT),
-                row(TotrinnskontrollStatus.RETURNERT),
                 row(TotrinnskontrollStatus.SATT_PA_VENT),
             ) { status ->
                 val besluttetOkonomi = okonomi.copy(status = status, beslutning = beslutning)

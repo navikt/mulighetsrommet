@@ -376,50 +376,10 @@ class GjennomforingEnkeltplassService(
             val enkeltplass = getAndAcquireLock(id)
             kanBeslutteEnkeltplass(enkeltplass, navIdent)
 
-            val prisendring = enkeltplass.prisendring
-            if (prisendring?.totrinnskontroll?.kanBesluttes() == true) {
-                if (prisendring.totrinnskontroll.id != forventetTotrinnskontrollId) {
-                    ensure(!erPrisendringTrukketTilbake(id, forventetTotrinnskontrollId)) {
-                        EnkeltplassBeslutningError.ForslagTrukketTilbake(
-                            "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes.",
-                        )
-                    }
-                    raise(
-                        EnkeltplassBeslutningError.Valideringsfeil(
-                            FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.").nel(),
-                        ),
-                    )
-                }
-
-                return@either godkjennPrisendring(enkeltplass, navIdent)
-                    .mapLeft(EnkeltplassBeslutningError::Valideringsfeil)
-                    .bind()
-            }
-
-            val okonomi = ensureNotNull(enkeltplass.okonomi) {
-                EnkeltplassBeslutningError.Valideringsfeil(
-                    FieldError.of("Økonomi har ikke blitt sendt til godkjenning").nel(),
-                )
-            }
-
-            if (okonomi.id != forventetTotrinnskontrollId) {
-                ensure(!erPrisendringTrukketTilbake(id, forventetTotrinnskontrollId)) {
-                    EnkeltplassBeslutningError.ForslagTrukketTilbake(
-                        "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes.",
-                    )
-                }
-                raise(
-                    EnkeltplassBeslutningError.Valideringsfeil(
-                        FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.").nel(),
-                    ),
-                )
-            }
-
-            settOkonomiGodkjent(
-                enkeltplass,
-                okonomi,
-                navIdent,
-            ).mapLeft(EnkeltplassBeslutningError::Valideringsfeil).bind()
+            val endring = enkeltplass.godkjennOkonomi(forventetTotrinnskontrollId, navIdent)
+                .mapLeft { it.toBeslutningError() }
+                .bind()
+            lagre(endring, navIdent)
         }
     }
 
@@ -561,16 +521,6 @@ class GjennomforingEnkeltplassService(
             }
         }
         return "$endringer er oppdatert på deltakelsen"
-    }
-
-    private fun QueryContext.erPrisendringTrukketTilbake(
-        gjennomforingId: UUID,
-        totrinnskontrollId: UUID,
-    ): Boolean {
-        val historiskKontroll = queries.totrinnskontroll.findById(totrinnskontrollId) ?: return false
-        return historiskKontroll.entityId == gjennomforingId &&
-            historiskKontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING &&
-            historiskKontroll.status == TotrinnskontrollStatus.RETURNERT
     }
 
     context(errors: Raise<EnkeltplassBeslutningError>)
@@ -776,6 +726,15 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
         when (hendelse) {
+            is EnkeltplassHendelse.OkonomiGodkjent ->
+                publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.PrisendringGodkjent -> {
+                val gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(hendelse.totrinnskontroll.entityId)
+                publishTiltaksgjennomforingV2ToKafka(gjennomforing)
+                publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
+            }
+
             is EnkeltplassHendelse.OkonomiSattPaVent,
             is EnkeltplassHendelse.PrisendringSattPaVent,
             -> publishPrisinformasjonSattPaVent(hendelse.totrinnskontroll, hendelse.prismodell)
@@ -783,7 +742,9 @@ class GjennomforingEnkeltplassService(
     }
 
     private fun EnkeltplassHendelse.endringstekst(): String = when (this) {
+        is EnkeltplassHendelse.OkonomiGodkjent -> "Enkeltplass ble godkjent"
         is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
+        is EnkeltplassHendelse.PrisendringGodkjent -> "Prisendring ble godkjent"
         is EnkeltplassHendelse.PrisendringSattPaVent -> "Prisendring ble satt på vent"
     }
 
@@ -910,18 +871,6 @@ class GjennomforingEnkeltplassService(
         return logEndring(operation, gjennomforing.id, behandling.behandletAv)
     }
 
-    private fun QueryContext.settOkonomiGodkjent(
-        enkeltplass: Enkeltplass,
-        okonomi: Totrinnskontroll,
-        agent: Agent,
-    ): Validated<Enkeltplass> {
-        return okonomi.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            repository.enkeltplass.save(enkeltplass.copy(okonomi = godkjent))
-            publishPrisinformasjonGodkjent(godkjent, enkeltplass.gjennomforing.prismodell)
-            logEndring("Enkeltplass ble godkjent", enkeltplass.gjennomforing.id, agent)
-        }
-    }
-
     private fun QueryContext.opprettOgGodkjennOkonomi(
         gjennomforing: GjennomforingEnkeltplass,
         behandling: TotrinnskontrollBehandling,
@@ -943,29 +892,6 @@ class GjennomforingEnkeltplassService(
             )
             publishPrisinformasjonOpprettet(godkjent, gjennomforing.prismodell)
             logEndring(endring, gjennomforing.id, behandling.behandletAv)
-        }
-    }
-
-    private fun QueryContext.godkjennPrisendring(
-        enkeltplass: Enkeltplass,
-        agent: Agent,
-    ): Validated<Enkeltplass> {
-        val prisendring = requireNotNull(enkeltplass.prisendring)
-        return prisendring.totrinnskontroll.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            val gjennomforingId = godkjent.entityId
-            repository.enkeltplass.save(
-                enkeltplass.copy(
-                    gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
-                    okonomi = godkjent,
-                    prisendring = null,
-                    historikk = enkeltplass.historikk + setOfNotNull(enkeltplass.okonomi),
-                ),
-            )
-
-            val oppdatert = repository.gjennomforing.getGjennomforingEnkeltplassOrError(gjennomforingId)
-            publishTiltaksgjennomforingV2ToKafka(oppdatert)
-            publishPrisinformasjonGodkjent(godkjent, oppdatert.prismodell)
-            logEndring("Prisendring ble godkjent", gjennomforingId, agent)
         }
     }
 

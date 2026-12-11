@@ -1059,7 +1059,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val publiserte = hendelser().shouldHaveSize(3)
 
                 service.settOkonomiGodkjent(soktInn.id, forsteBehandling.id, besluttetAv)
-                    .shouldBeLeft().shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
+                    .shouldBeLeft().shouldBeTypeOf<EnkeltplassBeslutningError.ForslagTrukketTilbake>()
 
                 hendelser() shouldBe publiserte
                 service.get(soktInn.id).shouldNotBeNull().okonomi.shouldNotBeNull().should {
