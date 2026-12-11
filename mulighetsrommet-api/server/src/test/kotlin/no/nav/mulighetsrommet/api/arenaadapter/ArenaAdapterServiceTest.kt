@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.ApplicationConfigTest
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleStatus
+import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
@@ -33,6 +34,8 @@ import no.nav.mulighetsrommet.arena.ArenaGjennomforingDbo
 import no.nav.mulighetsrommet.arena.Avslutningsstatus
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.Arena
+import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
+import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
@@ -78,8 +81,8 @@ class ArenaAdapterServiceTest : FunSpec({
             arenaKode = TiltakstypeFixtures.IPS.arenakode!!,
             tiltaksnummer = "2020#12345",
             arrangorOrganisasjonsnummer = "976663934",
-            startDato = LocalDate.now(),
-            sluttDato = LocalDate.now().plusYears(1),
+            startDato = LocalDate.of(2025, 1, 1),
+            sluttDato = LocalDate.of(2026, 1, 1),
             arenaAnsvarligEnhet = "0400",
             avslutningsstatus = Avslutningsstatus.IKKE_AVSLUTTET,
             apentForPamelding = true,
@@ -174,8 +177,8 @@ class ArenaAdapterServiceTest : FunSpec({
                 arenaKode = TiltakstypeFixtures.Oppfolging.arenakode!!,
                 tiltaksnummer = "2020#12345",
                 arrangorOrganisasjonsnummer = "976663934",
-                startDato = LocalDate.now(),
-                sluttDato = LocalDate.now().plusYears(1),
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2026, 1, 1),
                 arenaAnsvarligEnhet = "0400",
                 avslutningsstatus = Avslutningsstatus.IKKE_AVSLUTTET,
                 apentForPamelding = true,
@@ -184,16 +187,20 @@ class ArenaAdapterServiceTest : FunSpec({
                 deltidsprosent = 100.0,
             )
 
-            val exception = shouldThrowExactly<IllegalArgumentException> {
+            val exception = shouldThrowExactly<IllegalStateException> {
                 service.upsertTiltaksgjennomforing(arenaGjennomforing)
             }
-            exception.message shouldBe "Forventet ikke å motta nye gjennomføringer for tiltakskode=INDOPPFAG fordi alle gruppetiltak skal være migrert"
+            exception.message shouldBe "Forventet at tiltakstype INDOPPFAG skulle vært migrert eller et egen regi-tiltak"
+            database.run {
+                queries.gjennomforing.getGjennomforing(arenaGjennomforing.id).shouldBeNull()
+                queries.kafkaProducerRecord.getRecords(10).shouldBeEmpty()
+            }
         }
 
         test("oppdaterer arena-felter når tiltakstype er migrert") {
             val gjennomforing1 = GjennomforingDboFixtures.Oppfolging1.copy(
-                startDato = LocalDate.now(),
-                sluttDato = LocalDate.now().plusDays(1),
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2026, 1, 1),
             )
 
             MulighetsrommetTestDomain(
@@ -275,8 +282,8 @@ class ArenaAdapterServiceTest : FunSpec({
                 arenaKode = TiltakstypeFixtures.Oppfolging.arenakode!!,
                 tiltaksnummer = "2021#12345",
                 arrangorOrganisasjonsnummer = "976663934",
-                startDato = LocalDate.now(),
-                sluttDato = LocalDate.now().plusYears(1),
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2026, 1, 1),
                 arenaAnsvarligEnhet = "0400",
                 avslutningsstatus = Avslutningsstatus.IKKE_AVSLUTTET,
                 apentForPamelding = true,
@@ -324,7 +331,7 @@ class ArenaAdapterServiceTest : FunSpec({
             arenaKode = TiltakstypeFixtures.EnkelAmo.arenakode!!,
             tiltaksnummer = "2025#1",
             arrangorOrganisasjonsnummer = "976663934",
-            startDato = LocalDate.now(),
+            startDato = LocalDate.of(2025, 1, 1),
             sluttDato = null,
             arenaAnsvarligEnhet = "0400",
             avslutningsstatus = Avslutningsstatus.IKKE_AVSLUTTET,
@@ -334,31 +341,31 @@ class ArenaAdapterServiceTest : FunSpec({
             deltidsprosent = 100.0,
         )
 
-        test("oppretter enkeltplass som Arena-gjennomføring") {
+        test("oppretter ikke enkeltplass fra Arena selv om tiltakstypen ikke er konfigurert som migrert") {
             val service = createArenaAdapterService()
 
-            service.upsertTiltaksgjennomforing(
-                arenaGjennomforing.copy(
-                    startDato = LocalDate.of(2023, 1, 1),
-                    sluttDato = LocalDate.of(2024, 1, 1),
-                    avslutningsstatus = Avslutningsstatus.AVSLUTTET,
-                ),
-            )
+            val exception = shouldThrowExactly<IllegalStateException> {
+                service.upsertTiltaksgjennomforing(arenaGjennomforing)
+            }
+            exception.message shouldBe "Forventet at tiltakstype ENKELAMO skulle vært migrert eller et egen regi-tiltak"
 
             database.run {
-                queries.gjennomforing.getGjennomforingArenaOrError(arenaGjennomforing.id).should {
-                    it.tiltakstype.id shouldBe TiltakstypeFixtures.EnkelAmo.id
-                    it.arrangor.organisasjonsnummer shouldBe Organisasjonsnummer("976663934")
-                    it.navn shouldBe "En enkeltplass"
-                    it.status shouldBe GjennomforingAvtaleStatus.Avsluttet
-                }
+                queries.gjennomforing.getGjennomforing(arenaGjennomforing.id).shouldBeNull()
+                queries.kafkaProducerRecord.getRecords(10).shouldBeEmpty()
             }
         }
 
-        test("skal publisere til kafka kun når det er endringer fra Arena") {
-            val service = createArenaAdapterService()
+        test("publiserer bare endringer i arenadata for migrert enkeltplass") {
+            MulighetsrommetTestDomain(
+                gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo.copy(id = arenaGjennomforing.id)),
+            ).initialize(database.api)
+            val service = createArenaAdapterService(
+                features = mapOf(
+                    Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT),
+                ),
+            )
 
-            service.upsertTiltaksgjennomforing(arenaGjennomforing)
+            service.upsertTiltaksgjennomforing(arenaGjennomforing).shouldBeNull()
 
             database.run {
                 val record = queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1).first()
@@ -371,20 +378,19 @@ class ArenaAdapterServiceTest : FunSpec({
                 decoded.arrangor.organisasjonsnummer shouldBe Organisasjonsnummer("976663934")
             }
 
-            // Ny upsert med samme payload
             service.upsertTiltaksgjennomforing(arenaGjennomforing)
-
-            // Verifiser at ny upsert ikke produserer meldinger når payload er den samme
+            service.upsertTiltaksgjennomforing(arenaGjennomforing.copy(navn = "Nytt navn"))
             database.run {
                 queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1)
+                queries.gjennomforing.getGjennomforingEnkeltplassOrError(arenaGjennomforing.id).navn shouldBe "Enkelamo 1"
             }
 
-            // Ny upsert med ny data
-            service.upsertTiltaksgjennomforing(arenaGjennomforing.copy(navn = "Nytt navn"))
+            service.upsertTiltaksgjennomforing(arenaGjennomforing.copy(tiltaksnummer = "2025#2"))
 
-            // Verifiser at upsert med ny data produserer meldinger
             database.run {
                 queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(2)
+                queries.gjennomforing.getGjennomforingEnkeltplassOrError(arenaGjennomforing.id).arena.shouldNotBeNull()
+                    .tiltaksnummer shouldBe Tiltaksnummer("2025#2")
             }
         }
 
@@ -399,6 +405,10 @@ class ArenaAdapterServiceTest : FunSpec({
                 service.upsertTiltaksgjennomforing(arenaGjennomforing)
             }
             exception.message shouldBe "Tiltakstype tiltakskode=ENKELAMO er migrert, men gjennomføring fra Arena er ukjent"
+            database.run {
+                queries.gjennomforing.getGjennomforing(arenaGjennomforing.id).shouldBeNull()
+                queries.kafkaProducerRecord.getRecords(10).shouldBeEmpty()
+            }
         }
 
         test("oppdaterer bare arenadata når tiltakstype er migrert") {
@@ -416,14 +426,57 @@ class ArenaAdapterServiceTest : FunSpec({
                 ),
             )
 
-            service.upsertTiltaksgjennomforing(arenaGjennomforing)
+            service.upsertTiltaksgjennomforing(
+                arenaGjennomforing.copy(
+                    arrangorOrganisasjonsnummer = ArrangorFixtures.underenhet2.organisasjonsnummer.value,
+                    startDato = LocalDate.of(2024, 1, 1),
+                    sluttDato = LocalDate.of(2024, 12, 31),
+                    avslutningsstatus = Avslutningsstatus.AVSLUTTET,
+                    antallPlasser = 100,
+                    deltidsprosent = 50.0,
+                ),
+            ).shouldBeNull()
 
             database.run {
                 queries.gjennomforing.getGjennomforingEnkeltplassOrError(arenaGjennomforing.id).should {
                     it.navn shouldBe "Gammelt navn"
+                    it.tiltakstype.tiltakskode shouldBe Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING
+                    it.arrangor.organisasjonsnummer shouldBe Organisasjonsnummer("976663934")
+                    it.status shouldBe GjennomforingEnkeltplassStatus.Deltar
+                    it.startDato shouldBe LocalDate.of(2025, 1, 1)
+                    it.sluttDato shouldBe LocalDate.of(2025, 12, 31)
+                    it.antallPlasser shouldBe 1
+                    it.deltidsprosent shouldBe 100.0
+                    it.oppstart shouldBe GjennomforingOppstartstype.ENKELTPLASS
+                    it.pameldingType shouldBe GjennomforingPameldingType.TRENGER_GODKJENNING
                     it.arena?.tiltaksnummer shouldBe Tiltaksnummer("2025#1")
                     it.arena?.ansvarligNavEnhet shouldBe "0400"
                 }
+            }
+        }
+
+        test("oppdaterer bare arenadata for enkeltplass som fortsatt har gjennomføringstype Arena") {
+            MulighetsrommetTestDomain(
+                gjennomforinger = listOf(GjennomforingDboFixtures.ArenaEnkelAmo.copy(id = arenaGjennomforing.id)),
+            ).initialize(database.api)
+            val service = createArenaAdapterService(
+                features = mapOf(
+                    Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT),
+                ),
+            )
+
+            service.upsertTiltaksgjennomforing(arenaGjennomforing).shouldBeNull()
+
+            database.run {
+                queries.gjennomforing.getGjennomforingArenaOrError(arenaGjennomforing.id).should {
+                    it.navn shouldBe "Arena Enkelamo 1"
+                    it.status shouldBe GjennomforingAvtaleStatus.Avsluttet
+                    it.startDato shouldBe LocalDate.of(2025, 1, 1)
+                    it.sluttDato shouldBe LocalDate.of(2025, 2, 1)
+                    it.arena?.tiltaksnummer shouldBe Tiltaksnummer("2025#1")
+                    it.arena?.ansvarligNavEnhet shouldBe "0400"
+                }
+                queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1)
             }
         }
     }

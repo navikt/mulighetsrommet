@@ -33,6 +33,7 @@ import no.nav.tiltak.historikk.TiltakshistorikkArenaGjennomforing
 import no.nav.tiltak.historikk.TiltakshistorikkClient
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
 
 class TiltakgjennomforingEventProcessor(
     private val config: Config,
@@ -143,8 +144,9 @@ class TiltakgjennomforingEventProcessor(
         status: ArenaEntityMapping.Status,
         data: ArenaTiltaksgjennomforing,
     ): Boolean {
-        // TODO: slutte å sende opplæring-enkeltplasser når komet får delt disse deltakelsene i prod (via kafka)
-        return status == Handled && !Tiltakskoder.isGruppetiltak(data.TILTAKSKODE)
+        return status == Handled &&
+            !Tiltakskoder.isGruppetiltak(data.TILTAKSKODE) &&
+            !Tiltakskoder.isEnkeltplassTiltak(data.TILTAKSKODE)
     }
 
     private suspend fun upsertTiltaksgjennomforingToApi(
@@ -268,7 +270,7 @@ suspend fun <T> retry(
             return result
         }
 
-        delay(delayMs)
+        delay(delayMs.milliseconds)
     }
 
     return block()

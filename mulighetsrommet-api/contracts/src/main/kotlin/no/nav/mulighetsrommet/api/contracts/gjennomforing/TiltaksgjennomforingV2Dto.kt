@@ -22,7 +22,7 @@ import java.util.UUID
 @JsonClassDiscriminator("type")
 sealed class TiltaksgjennomforingV2Dto {
     abstract val id: UUID
-    abstract val lopenummer: Tiltaksnummer?
+    abstract val lopenummer: Tiltaksnummer
     abstract val opprettetTidspunkt: Instant
     abstract val oppdatertTidspunkt: Instant
     abstract val tiltakskode: Tiltakskode
@@ -69,7 +69,7 @@ sealed class TiltaksgjennomforingV2Dto {
     data class Enkeltplass(
         @Serializable(with = UUIDSerializer::class)
         override val id: UUID,
-        override val lopenummer: Tiltaksnummer? = null,
+        override val lopenummer: Tiltaksnummer,
         @Serializable(with = InstantSerializer::class)
         override val opprettetTidspunkt: Instant,
         @Serializable(with = InstantSerializer::class)
