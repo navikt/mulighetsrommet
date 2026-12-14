@@ -8,12 +8,14 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
+import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.persistence.AdminTestDomain
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.EnkelAmo
@@ -24,20 +26,31 @@ import java.util.UUID
 
 class SqlEnkeltplassRepositoryTest : FunSpec({
     val database = extension(SqlAdminDatabaseTestListener())
-    val okonomi = EnkeltplassFixtures.okonomi.copy(entityId = EnkelAmo.id)
+    val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
     val besluttetAv = NavAnsattFixture.MikkeMus.navIdent
-    val godkjentOkonomi = okonomi.copy(
-        status = TotrinnskontrollStatus.GODKJENT,
-        beslutning = Totrinnskontroll.Beslutning(
-            utfortAv = besluttetAv,
-            tidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
-            begrunnelse = null,
+    val okonomi = Totrinnskontroll(
+        id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03"),
+        entityId = EnkelAmo.id,
+        type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+        status = TotrinnskontrollStatus.TIL_BEHANDLING,
+        behandling = Totrinnskontroll.Behandling(
+            utfortAv = behandletAv,
+            tidspunkt = Instant.parse("2026-01-01T10:00:00Z"),
+            begrunnelse = "Skolepenger",
             aarsaker = emptyList(),
         ),
+        beslutning = null,
     )
-    val prisendring = EnkeltplassFixtures.prisendring.let {
-        it.copy(totrinnskontroll = it.totrinnskontroll.copy(entityId = EnkelAmo.id))
-    }
+    val godkjentOkonomi = okonomi.godkjenn(besluttetAv).shouldBeRight()
+    val prisendring = Enkeltplass.Prisendring(
+        prismodell = EnkeltplassFixtures.prisendring.prismodell,
+        totrinnskontroll = Totrinnskontroll.opprett(
+            id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a05"),
+            entityId = EnkelAmo.id,
+            type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+            behandletAv = behandletAv,
+        ),
+    )
 
     beforeSpec {
         database.run {
@@ -48,6 +61,12 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
     test("lagrer ny enkeltplass med prismodell og økonomi gjennom samlet repository") {
         database.runAndRollback {
             val id = UUID.randomUUID()
+            val nyOkonomi = Totrinnskontroll.opprett(
+                id = UUID.randomUUID(),
+                entityId = id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = behandletAv,
+            )
             val ny = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
                 gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(EnkelAmo.id).copy(
                     id = id,
@@ -57,7 +76,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                         totalbelop = 3000.NOK,
                     ),
                 ),
-                okonomi = okonomi.copy(entityId = id),
+                okonomi = nyOkonomi,
             )
 
             repository.enkeltplass.save(ny)
@@ -65,7 +84,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             val lagret = repository.enkeltplass.getOrError(id)
             lagret.gjennomforing.navn shouldBe "Ny enkeltplass"
             lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3000.NOK
-            lagret.okonomi shouldBe okonomi.copy(entityId = id)
+            lagret.okonomi shouldBe nyOkonomi
             lagret.prisendring.shouldBeNull()
             lagret.historikk.shouldBeEmpty()
             kafkaProducerRecord.getRecords(10).shouldBeEmpty()
@@ -94,10 +113,12 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
 
     test("lagrer økonomi satt på vent uten å skrive om gjennomføring eller miste historiske kontroller") {
         database.runAndRollback {
-            val tidligere = okonomi.copy(
+            val tidligere = Totrinnskontroll.opprett(
                 id = UUID.randomUUID(),
-                behandling = okonomi.behandling.copy(tidspunkt = Instant.parse("2025-12-01T10:00:00Z")),
-            )
+                entityId = EnkelAmo.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = behandletAv,
+            ).returner(behandletAv).shouldBeRight()
             totrinnskontroll.upsert(tidligere)
             val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(okonomi = okonomi)
             repository.enkeltplass.save(enkeltplass)
@@ -151,11 +172,11 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                     id = UUID.randomUUID(),
                     totalbelop = 4500.NOK,
                 ),
-                totrinnskontroll = prisendring.totrinnskontroll.copy(
+                totrinnskontroll = Totrinnskontroll.opprett(
                     id = UUID.randomUUID(),
-                    behandling = prisendring.totrinnskontroll.behandling.copy(
-                        tidspunkt = Instant.parse("2026-01-03T10:00:00Z"),
-                    ),
+                    entityId = EnkelAmo.id,
+                    type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+                    behandletAv = behandletAv,
                 ),
             )
 
@@ -179,15 +200,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 prisendring = prisendring,
             )
             repository.enkeltplass.save(enkeltplass)
-            val godkjentPrisendring = prisendring.totrinnskontroll.copy(
-                status = TotrinnskontrollStatus.GODKJENT,
-                beslutning = Totrinnskontroll.Beslutning(
-                    utfortAv = besluttetAv,
-                    tidspunkt = Instant.parse("2026-01-03T10:00:00Z"),
-                    begrunnelse = null,
-                    aarsaker = emptyList(),
-                ),
-            )
+            val godkjentPrisendring = prisendring.totrinnskontroll.godkjenn(besluttetAv).shouldBeRight()
             val oppdatert = enkeltplass.copy(
                 gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
                 okonomi = godkjentPrisendring,
@@ -291,10 +304,17 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
 
     test("henter gjeldende økonomi fra referansen og ikke fra nyeste kontroll") {
         database.runAndRollback {
-            val nyereReturnert = okonomi.copy(
+            val nyereReturnert = Totrinnskontroll(
                 id = UUID.randomUUID(),
+                entityId = EnkelAmo.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
                 status = TotrinnskontrollStatus.RETURNERT,
-                behandling = okonomi.behandling.copy(tidspunkt = Instant.parse("2026-02-01T10:00:00Z")),
+                behandling = Totrinnskontroll.Behandling(
+                    utfortAv = behandletAv,
+                    tidspunkt = Instant.parse("2026-02-01T10:00:00Z"),
+                    begrunnelse = null,
+                    aarsaker = emptyList(),
+                ),
                 beslutning = Totrinnskontroll.Beslutning(
                     utfortAv = besluttetAv,
                     tidspunkt = Instant.parse("2026-02-02T10:00:00Z"),

@@ -68,9 +68,18 @@ object EnkeltplassFixtures {
             id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a04"),
             totalbelop = 2000.NOK,
         ),
-        totrinnskontroll = okonomi.copy(
+        totrinnskontroll = Totrinnskontroll(
             id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a05"),
+            entityId = gjennomforing.id,
             type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+            status = TotrinnskontrollStatus.TIL_BEHANDLING,
+            behandling = Totrinnskontroll.Behandling(
+                utfortAv = NavAnsattFixture.DonaldDuck.navIdent,
+                tidspunkt = Instant.parse("2026-01-01T10:00:00Z"),
+                begrunnelse = "Skolepenger",
+                aarsaker = emptyList(),
+            ),
+            beslutning = null,
         ),
     )
 }
