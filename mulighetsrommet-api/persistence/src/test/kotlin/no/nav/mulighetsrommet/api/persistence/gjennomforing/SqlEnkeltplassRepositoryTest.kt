@@ -3,9 +3,12 @@ package no.nav.mulighetsrommet.api.persistence.gjennomforing
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.data.forAll
+import io.kotest.data.row
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
@@ -14,6 +17,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
@@ -21,6 +25,8 @@ import no.nav.mulighetsrommet.api.persistence.AdminTestDomain
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.EnkelAmo
 import no.nav.mulighetsrommet.model.NOK
+import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import no.nav.mulighetsrommet.model.Valuta
 import java.sql.SQLException
 import java.util.UUID
 
@@ -159,36 +165,144 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
         }
     }
 
-    test("erstatter prisendring og rydder gammel pris uten å miste kontrollhistorikken") {
-        database.runAndRollback {
-            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
-                okonomi = godkjentOkonomi,
-                prisendring = prisendring,
-            )
-            repository.enkeltplass.save(enkeltplass)
-            val nyPrisendring = prisendring.copy(
-                prismodell = PrismodellFixtures.AnskaffetEnkeltplass.copy(
-                    id = UUID.randomUUID(),
-                    totalbelop = 4500.NOK,
-                ),
-                totrinnskontroll = Totrinnskontroll.opprett(
-                    id = UUID.randomUUID(),
-                    entityId = EnkelAmo.id,
-                    type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+    test("lagrer erstattet økonomi som returnert historikk ved påfølgende prisendringer") {
+        forAll(
+            row(okonomi),
+            row(okonomi.settPaVent(besluttetAv, "Trenger mer informasjon").shouldBeRight()),
+        ) { tilBeslutning ->
+            database.runAndRollback {
+                val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(okonomi = tilBeslutning)
+                repository.enkeltplass.save(enkeltplass)
+                val andreBehandling = TotrinnskontrollBehandling(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07"),
                     behandletAv = behandletAv,
-                ),
-            )
+                    begrunnelse = "Korrigert pris",
+                )
+                val endring = enkeltplass.endrePrisinformasjon(
+                    PrismodellFixtures.AnskaffetEnkeltplass.copy(totalbelop = 5000.NOK),
+                    andreBehandling,
+                ).shouldBeRight()
 
-            repository.enkeltplass.save(
-                enkeltplass.copy(prisendring = nyPrisendring, historikk = setOf(prisendring.totrinnskontroll)),
+                repository.enkeltplass.save(endring.enkeltplass)
+
+                val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
+                val returnert = lagret.historikk.single()
+                returnert.id shouldBe tilBeslutning.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.behandling shouldBe tilBeslutning.behandling
+                val beslutning = returnert.beslutning.shouldNotBeNull()
+                beslutning.utfortAv shouldBe behandletAv
+                beslutning.begrunnelse.shouldBeNull()
+                val nyOkonomi = lagret.okonomi.shouldNotBeNull()
+                nyOkonomi.id shouldBe andreBehandling.id
+                nyOkonomi.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+
+                val tredjeBehandling = TotrinnskontrollBehandling(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a09"),
+                    behandletAv = behandletAv,
+                )
+                val nesteEndring = lagret.endrePrisinformasjon(
+                    PrismodellFixtures.AnskaffetEnkeltplass.copy(totalbelop = 6000.NOK),
+                    tredjeBehandling,
+                ).shouldBeRight()
+
+                repository.enkeltplass.save(nesteEndring.enkeltplass)
+
+                val oppdatert = repository.enkeltplass.getOrError(EnkelAmo.id)
+                val sisteOkonomi = oppdatert.okonomi.shouldNotBeNull()
+                sisteOkonomi.id shouldBe tredjeBehandling.id
+                sisteOkonomi.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+                val historikk = oppdatert.historikk.associateBy { it.id }
+                historikk.keys shouldBe setOf(tilBeslutning.id, andreBehandling.id)
+                historikk.getValue(tilBeslutning.id) shouldBe returnert
+                historikk.getValue(andreBehandling.id).should {
+                    it.status shouldBe TotrinnskontrollStatus.RETURNERT
+                    it.behandling shouldBe nyOkonomi.behandling
+                    it.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+                }
+            }
+        }
+    }
+
+    test("erstatter prisendring og rydder gammel pris uten å miste kontrollhistorikken") {
+        forAll(
+            row(prisendring),
+            row(
+                prisendring.copy(
+                    totrinnskontroll = prisendring.totrinnskontroll
+                        .settPaVent(besluttetAv, "Trenger mer informasjon").shouldBeRight(),
+                ),
+            ),
+        ) { ventende ->
+            database.runAndRollback {
+                val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
+                    okonomi = godkjentOkonomi,
+                    prisendring = ventende,
+                )
+                repository.enkeltplass.save(enkeltplass)
+                val nyPris = PrismodellFixtures.AnskaffetEnkeltplass.copy(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a08"),
+                    totalbelop = 4500.NOK,
+                )
+                val behandling = TotrinnskontrollBehandling(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07"),
+                    behandletAv = behandletAv,
+                )
+                val endring = enkeltplass.endrePrisinformasjon(nyPris, behandling).shouldBeRight()
+
+                repository.enkeltplass.save(endring.enkeltplass)
+
+                val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
+                val nyPrisendring = lagret.prisendring.shouldNotBeNull()
+                nyPrisendring.prismodell shouldBe nyPris
+                nyPrisendring.totrinnskontroll.id shouldBe behandling.id
+                nyPrisendring.totrinnskontroll.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+                lagret.gjennomforing shouldBe enkeltplass.gjennomforing
+                lagret.okonomi shouldBe godkjentOkonomi
+                val returnert = lagret.historikk.single()
+                returnert.id shouldBe ventende.totrinnskontroll.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.behandling shouldBe ventende.totrinnskontroll.behandling
+                val beslutning = returnert.beslutning.shouldNotBeNull()
+                beslutning.utfortAv shouldBe behandletAv
+                beslutning.begrunnelse.shouldBeNull()
+                shouldThrow<SQLException> { repository.prismodell.getOrError(ventende.prismodell.id) }
+            }
+        }
+    }
+
+    test("lagrer automatisk returnert prisendring uten å endre godkjent økonomi") {
+        database.runAndRollback {
+            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(okonomi = godkjentOkonomi)
+            repository.enkeltplass.save(enkeltplass)
+            val behandling = TotrinnskontrollBehandling(
+                id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07"),
+                behandletAv = behandletAv,
+                begrunnelse = "Endret finansiering",
             )
+            val endring = enkeltplass.endrePrisinformasjon(
+                Prismodell.IngenKostnader(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a08"),
+                    valuta = Valuta.NOK,
+                    prisbetingelser = "Ingen kostnader",
+                ),
+                behandling,
+            ).shouldBeRight()
+
+            repository.enkeltplass.save(endring.enkeltplass)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
-            lagret.prisendring shouldBe nyPrisendring
             lagret.gjennomforing shouldBe enkeltplass.gjennomforing
             lagret.okonomi shouldBe godkjentOkonomi
-            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
-            shouldThrow<SQLException> { repository.prismodell.getOrError(prisendring.prismodell.id) }
+            lagret.prisendring.shouldBeNull()
+            val returnert = lagret.historikk.single()
+            returnert.id shouldBe behandling.id
+            returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+            returnert.behandling.utfortAv shouldBe behandletAv
+            returnert.behandling.begrunnelse shouldBe "Endret finansiering"
+            val beslutning = returnert.beslutning.shouldNotBeNull()
+            beslutning.utfortAv shouldBe Tiltaksadministrasjon
+            beslutning.begrunnelse shouldBe "Kan ikke endre prismodelltype etter at økonomien er godkjent"
         }
     }
 
@@ -199,19 +313,20 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 prisendring = prisendring,
             )
             repository.enkeltplass.save(enkeltplass)
-            val godkjentPrisendring = prisendring.totrinnskontroll.godkjenn(besluttetAv).shouldBeRight()
-            val oppdatert = enkeltplass.copy(
-                gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
-                okonomi = godkjentPrisendring,
-                prisendring = null,
-                historikk = setOf(godkjentOkonomi),
-            )
+            val endring = enkeltplass
+                .godkjennOkonomi(TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv))
+                .shouldBeRight()
 
-            repository.enkeltplass.save(oppdatert)
+            repository.enkeltplass.save(endring.enkeltplass)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             lagret.gjennomforing.prismodell shouldBe prisendring.prismodell
-            lagret.okonomi shouldBe godkjentPrisendring
+            lagret.okonomi.shouldNotBeNull().should {
+                it.id shouldBe prisendring.totrinnskontroll.id
+                it.status shouldBe TotrinnskontrollStatus.GODKJENT
+                it.behandling shouldBe prisendring.totrinnskontroll.behandling
+                it.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+            }
             lagret.prisendring.shouldBeNull()
             lagret.historikk shouldBe setOf(godkjentOkonomi)
             repository.prismodell.getOrError(prisendring.prismodell.id) shouldBe prisendring.prismodell
@@ -266,23 +381,35 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
     }
 
     test("fjerner utgått prisendring og prismodell men beholder kontrollhistorikken") {
-        database.runAndRollback {
-            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
-                okonomi = godkjentOkonomi,
-                prisendring = prisendring,
-            )
-            repository.enkeltplass.save(enkeltplass)
+        forAll(
+            row(prisendring),
+            row(
+                prisendring.copy(
+                    totrinnskontroll = prisendring.totrinnskontroll.settPaVent(besluttetAv).shouldBeRight(),
+                ),
+            ),
+        ) { ventende ->
+            database.runAndRollback {
+                val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
+                    okonomi = godkjentOkonomi,
+                    prisendring = ventende,
+                )
+                repository.enkeltplass.save(enkeltplass)
+                val endring = enkeltplass.tilbakekall(ventende.totrinnskontroll.id, behandletAv).shouldBeRight()
 
-            repository.enkeltplass.save(
-                enkeltplass.copy(prisendring = null, historikk = setOf(prisendring.totrinnskontroll)),
-            )
+                repository.enkeltplass.save(endring.enkeltplass)
 
-            val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
-            lagret.prisendring.shouldBeNull()
-            lagret.okonomi shouldBe godkjentOkonomi
-            lagret.gjennomforing shouldBe enkeltplass.gjennomforing
-            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
-            shouldThrow<SQLException> { repository.prismodell.getOrError(prisendring.prismodell.id) }
+                val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
+                lagret.prisendring.shouldBeNull()
+                lagret.okonomi shouldBe godkjentOkonomi
+                lagret.gjennomforing shouldBe enkeltplass.gjennomforing
+                val returnert = lagret.historikk.single()
+                returnert.id shouldBe ventende.totrinnskontroll.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.behandling shouldBe ventende.totrinnskontroll.behandling
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+                shouldThrow<SQLException> { repository.prismodell.getOrError(ventende.prismodell.id) }
+            }
         }
     }
 

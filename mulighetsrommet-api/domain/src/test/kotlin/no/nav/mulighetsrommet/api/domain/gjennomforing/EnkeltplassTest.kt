@@ -648,7 +648,7 @@ class EnkeltplassTest : FunSpec({
             }
         }
 
-        test("historikken må tilhøre enkeltplassen og ikke inneholde aktive kontroller") {
+        test("historikken må tilhøre enkeltplassen og ikke gjenbruke kontroll-ID-er") {
             forAll(
                 row(
                     Totrinnskontroll.opprett(
