@@ -99,6 +99,10 @@ val ApplicationConfigProd = AppConfig(
                 Tiltakskode.STUDIESPESIALISERING to Periode(LocalDate.of(2026, 1, 1), slutt),
                 Tiltakskode.FAG_OG_YRKESOPPLAERING to Periode(LocalDate.of(2026, 1, 1), slutt),
                 Tiltakskode.HOYERE_YRKESFAGLIG_UTDANNING to Periode(LocalDate.of(2026, 1, 1), slutt),
+
+                Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to Periode(LocalDate.of(2027, 1, 1), slutt),
+                Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING to Periode(LocalDate.of(2027, 1, 1), slutt),
+                Tiltakskode.HOYERE_UTDANNING to Periode(LocalDate.of(2027, 1, 1), slutt),
             ),
             tidligstTidspunktForUtbetaling = tidligstTidspunktForUtbetalingProd,
         )
