@@ -14,14 +14,14 @@
   "dependencies": {
     "@date-fns/tz": "1.5.0",
     "@date-fns/utc": "2.1.1",
-    "@hookform/resolvers": "7.0.10",
+    "@hookform/resolvers": "7.0.12",
     "@portabletext/react": "8.0.2",
-    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-query": "5.108.6",
     "classnames": "2.5.1",
     "date-fns": "4.4.0",
     "date-fns-tz": "^3.2.0",
     "react-error-boundary": "6.1.6",
-    "react-hook-form": "7.92.0",
+    "react-hook-form": "7.93.0",
     "zod": "4.6.7"
   },
   "peerDependencies": {
@@ -40,7 +40,7 @@
     "@navikt/ds-tailwind": "8.23.2",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "eslint": "10.16.0",
     "postcss": "8.5.34",
     "react": "19.2.8",
