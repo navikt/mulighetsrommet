@@ -172,26 +172,36 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
         }
     }
 
-    test("beholder prisendringens prismodell når den blir gjeldende pris") {
+    test("godkjent prisendring blir gjeldende økonomi og pris") {
         database.runAndRollback {
             val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
                 okonomi = godkjentOkonomi,
                 prisendring = prisendring,
             )
             repository.enkeltplass.save(enkeltplass)
+            val godkjentPrisendring = prisendring.totrinnskontroll.copy(
+                status = TotrinnskontrollStatus.GODKJENT,
+                beslutning = Totrinnskontroll.Beslutning(
+                    utfortAv = besluttetAv,
+                    tidspunkt = Instant.parse("2026-01-03T10:00:00Z"),
+                    begrunnelse = null,
+                    aarsaker = emptyList(),
+                ),
+            )
             val oppdatert = enkeltplass.copy(
                 gjennomforing = enkeltplass.gjennomforing.copy(prismodell = prisendring.prismodell),
+                okonomi = godkjentPrisendring,
                 prisendring = null,
-                historikk = setOf(prisendring.totrinnskontroll),
+                historikk = setOf(godkjentOkonomi),
             )
 
             repository.enkeltplass.save(oppdatert)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             lagret.gjennomforing.prismodell shouldBe prisendring.prismodell
-            lagret.okonomi shouldBe godkjentOkonomi
+            lagret.okonomi shouldBe godkjentPrisendring
             lagret.prisendring.shouldBeNull()
-            lagret.historikk shouldBe setOf(prisendring.totrinnskontroll)
+            lagret.historikk shouldBe setOf(godkjentOkonomi)
             repository.prismodell.getOrError(prisendring.prismodell.id) shouldBe prisendring.prismodell
             shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.gjennomforing.prismodell.id) }
         }

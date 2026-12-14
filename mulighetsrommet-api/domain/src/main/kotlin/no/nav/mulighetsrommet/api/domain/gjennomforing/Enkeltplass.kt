@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.NavIdent
 import java.util.UUID
@@ -20,10 +21,9 @@ data class Enkeltplass(
         val kontroller = totrinnskontroller()
         require(kontroller.all { it.entityId == gjennomforing.id })
         require(kontroller.distinctBy { it.id }.size == kontroller.size)
-        okonomi?.let {
-            require(it.type == TotrinnskontrollType.ENKELTPLASS_OKONOMI)
-        }
         prisendring?.let {
+            require(okonomi?.status == TotrinnskontrollStatus.GODKJENT)
+            require(it.totrinnskontroll.kanBesluttes())
             require(it.totrinnskontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING)
             require(it.prismodell.id != gjennomforing.prismodell.id)
         }
@@ -34,9 +34,7 @@ data class Enkeltplass(
         besluttetAv: NavIdent,
         begrunnelse: String?,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
-        // En returnert prisendring skal ikke skygge for opprinnelig økonomi.
-        val prisendringTilBeslutning = prisendring?.takeIf { it.totrinnskontroll.kanBesluttes() }
-        val kontroll = ensureNotNull(prisendringTilBeslutning?.totrinnskontroll ?: okonomi) {
+        val kontroll = ensureNotNull(prisendring?.totrinnskontroll ?: okonomi) {
             EnkeltplassError.OkonomiIkkeSendtTilGodkjenning
         }
         ensure(kontroll.id == forventetTotrinnskontrollId) {
@@ -46,15 +44,15 @@ data class Enkeltplass(
         val paVent = kontroll.settPaVent(besluttetAv, begrunnelse)
             .mapLeft(EnkeltplassError::Totrinnskontroll)
             .bind()
-        when (prisendringTilBeslutning) {
+        when (prisendring) {
             null -> EnkeltplassEndring(
                 enkeltplass = copy(okonomi = paVent),
                 hendelser = listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell)),
             )
 
             else -> EnkeltplassEndring(
-                enkeltplass = copy(prisendring = prisendringTilBeslutning.copy(totrinnskontroll = paVent)),
-                hendelser = listOf(EnkeltplassHendelse.PrisendringSattPaVent(paVent, prisendringTilBeslutning.prismodell)),
+                enkeltplass = copy(prisendring = prisendring.copy(totrinnskontroll = paVent)),
+                hendelser = listOf(EnkeltplassHendelse.PrisendringSattPaVent(paVent, prisendring.prismodell)),
             )
         }
     }
