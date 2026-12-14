@@ -14,6 +14,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.persistence.AdminTestDomain
@@ -114,7 +115,9 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             totrinnskontroll.upsert(tidligere)
             val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(okonomi = okonomi)
             repository.enkeltplass.save(enkeltplass)
-            val endring = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Mangler dokumentasjon").shouldBeRight()
+            val endring = enkeltplass
+                .settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv, "Mangler dokumentasjon"))
+                .shouldBeRight()
 
             repository.enkeltplass.save(endring.enkeltplass)
 
@@ -136,7 +139,11 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             )
             repository.enkeltplass.save(enkeltplass)
             repository.enkeltplass.getOrError(EnkelAmo.id) shouldBe enkeltplass
-            val endring = enkeltplass.settOkonomiPaVent(prisendring.totrinnskontroll.id, besluttetAv, "Feil pris").shouldBeRight()
+            val endring = enkeltplass
+                .settOkonomiPaVent(
+                    TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv, "Feil pris"),
+                )
+                .shouldBeRight()
 
             repository.enkeltplass.save(endring.enkeltplass)
             repository.enkeltplass.save(endring.enkeltplass)

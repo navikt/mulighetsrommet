@@ -59,6 +59,8 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
@@ -373,7 +375,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val soktInn = createRequest()
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            service
+                .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                .shouldBeRight()
             val publiserteHendelser = hendelser()
             val gjennomforinger = publiserteGjennomforinger()
 
@@ -443,11 +447,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn, behandling).shouldBeRight()
             val publiserte = hendelser()
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, utenRolle.navIdent)
+            service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, utenRolle.navIdent))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
             hendelser() shouldBe publiserte
-            service.settOkonomiPaVent(soktInn.id, behandling.id, utenRolle.navIdent, "Feil")
+            service.settOkonomiPaVent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, utenRolle.navIdent, "Feil"))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
             hendelser() shouldBe publiserte
@@ -460,10 +464,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, feilEnhet.navIdent)
+            service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, feilEnhet.navIdent))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
-            service.settOkonomiPaVent(soktInn.id, behandling.id, feilEnhet.navIdent, "Feil")
+            service.settOkonomiPaVent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, feilEnhet.navIdent, "Feil"))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
             service.get(soktInn.id)
@@ -477,7 +481,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn, behandling).shouldBeRight()
             publiserteGjennomforinger().single().prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(1000)
 
-            val (_, okonomi) = service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            val (_, okonomi) = service
+                .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                .shouldBeRight()
 
             publiserteGjennomforinger().shouldHaveSize(2).last().should {
                 it.id shouldBe soktInn.id
@@ -514,7 +520,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            service
+                .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                .shouldBeRight()
 
             hendelser().last().shouldBeTypeOf<PrisinformasjonGodkjent>().payload.prisinformasjon.shouldBe(
                 EnkeltplassPrisinformasjon.Tilskudd(
@@ -532,7 +540,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, opprettetAv)
+            service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, opprettetAv))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                 .errors.first().detail shouldBe "Du kan ikke beslutte noe du selv har behandlet"
@@ -543,12 +551,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv, "Opprinnelig pris")
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            val paVent = service.settOkonomiPaVent(
-                soktInn.id,
-                behandling.id,
-                besluttetAv,
-                begrunnelse = "Feil",
-            ).shouldBeRight()
+            val paVent = service
+                .settOkonomiPaVent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv, "Feil"))
+                .shouldBeRight()
 
             paVent.okonomi.shouldNotBeNull().should {
                 it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
@@ -573,19 +578,21 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn, behandling).shouldBeRight()
             hendelser().single().shouldBeTypeOf<PrisinformasjonTilBehandling>()
 
-            val paVent = service.settOkonomiPaVent(
-                soktInn.id,
-                behandling.id,
-                besluttetAv,
-                begrunnelse = "Feil prisbetingelser",
-            ).shouldBeRight()
+            val paVent = service
+                .settOkonomiPaVent(
+                    soktInn.id,
+                    TotrinnskontrollBeslutning(behandling.id, besluttetAv, "Feil prisbetingelser"),
+                )
+                .shouldBeRight()
 
             val ventendeOkonomi = paVent.okonomi.shouldNotBeNull()
             ventendeOkonomi.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
             val ventHendelse = hendelser().shouldHaveSize(2).last().shouldBeTypeOf<PrisinformasjonSattPaVent>()
             ventHendelse.tidspunkt shouldBe ventendeOkonomi.beslutning.shouldNotBeNull().tidspunkt
 
-            val godkjent = service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            val godkjent = service
+                .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                .shouldBeRight()
 
             val okonomi = godkjent.okonomi.shouldNotBeNull()
             okonomi.status shouldBe TotrinnskontrollStatus.GODKJENT
@@ -601,16 +608,18 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            service
+                .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                .shouldBeRight()
             val publiserte = hendelser().shouldHaveSize(2)
 
-            service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv)
+            service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                 .errors.first().detail shouldBe "Totrinnskontrollen er allerede godkjent"
             hendelser() shouldBe publiserte
 
-            service.settOkonomiPaVent(soktInn.id, behandling.id, besluttetAv, begrunnelse = "Angret")
+            service.settOkonomiPaVent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv, "Angret"))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                 .errors.first().detail shouldBe "Totrinnskontrollen er allerede godkjent"
@@ -622,13 +631,13 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight()
             val publiserte = hendelser().shouldHaveSize(1)
 
-            service.settOkonomiGodkjent(soktInn.id, UUID.randomUUID(), besluttetAv)
+            service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(UUID.randomUUID(), besluttetAv))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                 .errors.first().detail shouldBe "Grunnlaget har endret seg siden det ble hentet. Forsøk igjen."
             hendelser() shouldBe publiserte
 
-            service.settOkonomiPaVent(soktInn.id, UUID.randomUUID(), besluttetAv, begrunnelse = "Angret")
+            service.settOkonomiPaVent(soktInn.id, TotrinnskontrollBeslutning(UUID.randomUUID(), besluttetAv, "Angret"))
                 .shouldBeLeft()
                 .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                 .errors.first().detail shouldBe "Grunnlaget har endret seg siden det ble hentet. Forsøk igjen."
@@ -1042,7 +1051,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
                 val publiserte = hendelser().shouldHaveSize(3)
 
-                service.settOkonomiGodkjent(soktInn.id, forsteBehandling.id, besluttetAv)
+                service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(forsteBehandling.id, besluttetAv))
                     .shouldBeLeft().shouldBeTypeOf<EnkeltplassBeslutningError.ForslagTrukketTilbake>()
 
                 hendelser() shouldBe publiserte
@@ -1051,7 +1060,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
                 }
 
-                service.settOkonomiGodkjent(soktInn.id, andreBehandling.id, opprettetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(andreBehandling.id, opprettetAv))
+                    .shouldBeRight()
                 hendelser().shouldHaveSize(4).last().shouldBeTypeOf<PrisinformasjonGodkjent>().payload.should {
                     it.totrinnskontrollId shouldBe andreBehandling.id
                     it.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
@@ -1064,17 +1075,18 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val forsteBehandling = behandling(opprettetAv)
                 service.soktInn(soktInn, forsteBehandling).shouldBeRight()
 
-                service.settOkonomiPaVent(
-                    soktInn.id,
-                    forsteBehandling.id,
-                    besluttetAv,
-                    "Trenger mer info",
-                ).shouldBeRight().should { enkeltplass ->
-                    enkeltplass.okonomi.shouldNotBeNull().should {
-                        it.id shouldBe forsteBehandling.id
-                        it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+                service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(forsteBehandling.id, besluttetAv, "Trenger mer info"),
+                    )
+                    .shouldBeRight()
+                    .should { enkeltplass ->
+                        enkeltplass.okonomi.shouldNotBeNull().should {
+                            it.id shouldBe forsteBehandling.id
+                            it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+                        }
                     }
-                }
 
                 val andreBehandling = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1155,7 +1167,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1185,7 +1199,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv, "Endret finansiering")
                 service.endrePrisinformasjon(
@@ -1226,7 +1242,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                val godkjent = service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                val godkjent = service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val forsteBehandling = behandling(opprettetAv, "Første pris")
                 service.endrePrisinformasjon(
@@ -1311,7 +1329,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val behandling = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1335,7 +1355,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val behandling = behandling(opprettetAv, begrunnelse = "Ny pris avtalt med arrangør")
                 val enkeltplass = service.endrePrisinformasjon(
@@ -1352,7 +1374,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val forsteBehandling = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1383,7 +1407,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val forsteBehandling = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1392,7 +1418,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     forsteBehandling,
                 ).shouldBeRight()
 
-                service.settOkonomiPaVent(soktInn.id, forsteBehandling.id, besluttetAv, "Trenger mer info")
+                service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(forsteBehandling.id, besluttetAv, "Trenger mer info"),
+                    )
                     .shouldBeRight()
 
                 val andreBehandling = behandling(opprettetAv)
@@ -1442,7 +1472,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val forsteBehandling = behandling(opprettetAv)
                 service.soktInn(soktInn, forsteBehandling).shouldBeRight()
-                service.settOkonomiPaVent(soktInn.id, forsteBehandling.id, besluttetAv, "Trenger mer info")
+                service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(forsteBehandling.id, besluttetAv, "Trenger mer info"),
+                    )
                     .shouldBeRight()
 
                 service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeRight().should {
@@ -1455,7 +1489,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendringBehandling = behandling(opprettetAv, "Ny pris")
                 service.endrePrisinformasjon(
@@ -1481,7 +1517,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val forsteBehandling = behandling(opprettetAv)
                 service.soktInn(soktInn, forsteBehandling).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, forsteBehandling.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(forsteBehandling.id, besluttetAv))
+                    .shouldBeRight()
 
                 service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeLeft(
                     EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.GODKJENT)),
@@ -1519,7 +1557,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1529,11 +1569,15 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
                 val publiserte = hendelser()
 
-                service.settOkonomiGodkjent(soktInn.id, prisendring.id, feilEnhet.navIdent)
+                service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, feilEnhet.navIdent))
                     .shouldBeLeft()
                     .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
                 hendelser() shouldBe publiserte
-                service.settOkonomiPaVent(soktInn.id, prisendring.id, feilEnhet.navIdent, "Feil")
+                service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(prisendring.id, feilEnhet.navIdent, "Feil"),
+                    )
                     .shouldBeLeft()
                     .shouldBeTypeOf<EnkeltplassBeslutningError.ManglerTilgang>()
                 hendelser() shouldBe publiserte
@@ -1545,7 +1589,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                val opprinnelig = service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                val opprinnelig = service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv, "Ny pris")
                 val foreslatt = service.endrePrisinformasjon(
@@ -1557,7 +1603,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 foreslatt.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 publiserteGjennomforinger().shouldHaveSize(2)
 
-                service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
+                    .shouldBeRight()
 
                 val lagret = service.get(soktInn.id).shouldNotBeNull()
                 lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
@@ -1579,7 +1627,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1587,10 +1637,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
                     prisendring,
                 ).shouldBeRight()
-                val godkjent = service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
+                val godkjent = service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
+                    .shouldBeRight()
                 val publiserte = hendelser().shouldHaveSize(4)
 
-                service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv)
+                service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
                     .shouldBeLeft().shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
 
                 service.get(soktInn.id) shouldBe godkjent
@@ -1601,7 +1653,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1609,7 +1663,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
                     prisendring,
                 ).shouldBeRight()
-                val godkjent = service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
+                val godkjent = service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
+                    .shouldBeRight()
                 val publiserte = hendelser().shouldHaveSize(4)
 
                 service.endrePrisinformasjon(
@@ -1626,7 +1682,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1636,7 +1694,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
                 service.tilbakekallPrisinformasjon(soktInn.id, prisendring).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv)
+                service.settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
                     .shouldBeLeft()
                     .shouldBeTypeOf<EnkeltplassBeslutningError.ForslagTrukketTilbake>()
                     .detail shouldBe "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes."
@@ -1653,7 +1711,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val behandling = behandling(opprettetAv)
                 service.endrePrisinformasjon(
@@ -1662,7 +1722,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     behandling,
                 ).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
+                    .shouldBeRight()
 
                 database.run {
                     totrinnskontroll.getById(behandling.id).should {
@@ -1676,7 +1738,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val soktInn = createRequest()
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv, "Ny pris")
                 val foreslatt = service.endrePrisinformasjon(
@@ -1688,12 +1752,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val innsendt = hendelser().shouldHaveSize(3).last().shouldBeTypeOf<PrisinformasjonTilBehandling>()
                 innsendt.tidspunkt shouldBe foreslatt.prisendring.shouldNotBeNull().totrinnskontroll.behandling.tidspunkt
 
-                val paVent = service.settOkonomiPaVent(
-                    soktInn.id,
-                    prisendring.id,
-                    besluttetAv,
-                    "Trenger mer info",
-                ).shouldBeRight()
+                val paVent = service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(prisendring.id, besluttetAv, "Trenger mer info"),
+                    )
+                    .shouldBeRight()
 
                 val ventende = paVent.prisendring.shouldNotBeNull().totrinnskontroll
                 ventende.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
@@ -1701,7 +1765,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val ventHendelse = hendelser().shouldHaveSize(4).last().shouldBeTypeOf<PrisinformasjonSattPaVent>()
                 ventHendelse.tidspunkt shouldBe ventende.beslutning.shouldNotBeNull().tidspunkt
 
-                service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
+                    .shouldBeRight()
 
                 val lagret = service.get(soktInn.id).shouldNotBeNull()
                 lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
@@ -1715,7 +1781,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val opprettelse = behandling(opprettetAv)
                 service.soktInn(soktInn, opprettelse).shouldBeRight()
 
-                service.settOkonomiGodkjent(soktInn.id, opprettelse.id, besluttetAv).shouldBeRight()
+                service
+                    .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(opprettelse.id, besluttetAv))
+                    .shouldBeRight()
 
                 val prisendring = behandling(opprettetAv)
                 val tilBehandling = service.endrePrisinformasjon(
@@ -1727,12 +1795,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
                 }
 
-                val paVent = service.settOkonomiPaVent(
-                    soktInn.id,
-                    prisendring.id,
-                    besluttetAv,
-                    "Trenger mer info",
-                ).shouldBeRight()
+                val paVent = service
+                    .settOkonomiPaVent(
+                        soktInn.id,
+                        TotrinnskontrollBeslutning(prisendring.id, besluttetAv, "Trenger mer info"),
+                    )
+                    .shouldBeRight()
                 paVent.prisendring.shouldNotBeNull().totrinnskontroll.should {
                     it.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
                     it.beslutning.shouldNotBeNull().begrunnelse shouldBe "Trenger mer info"
@@ -1743,7 +1811,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val utkast = createRequest()
                 service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-                service.settOkonomiGodkjent(utkast.id, UUID.randomUUID(), besluttetAv)
+                service.settOkonomiGodkjent(utkast.id, TotrinnskontrollBeslutning(UUID.randomUUID(), besluttetAv))
                     .shouldBeLeft()
                     .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                     .errors.first().detail shouldBe "Økonomi har ikke blitt sendt til godkjenning"
@@ -1753,7 +1821,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val utkast = createRequest()
                 service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-                service.settOkonomiPaVent(utkast.id, UUID.randomUUID(), besluttetAv, begrunnelse = null)
+                service.settOkonomiPaVent(utkast.id, TotrinnskontrollBeslutning(UUID.randomUUID(), besluttetAv))
                     .shouldBeLeft()
                     .shouldBeTypeOf<EnkeltplassBeslutningError.Valideringsfeil>()
                     .errors.first().detail shouldBe "Økonomi har ikke blitt sendt til godkjenning"
@@ -1858,12 +1926,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     val behandling = behandling(opprettetAv)
 
                     service.soktInn(soktInn, behandling).shouldBeRight().okonomi.shouldNotBeNull()
-                    service.settOkonomiPaVent(
-                        soktInn.id,
-                        behandling.id,
-                        besluttetAv,
-                        "Trenger mer informasjon",
-                    ).shouldBeRight()
+                    service
+                        .settOkonomiPaVent(
+                            soktInn.id,
+                            TotrinnskontrollBeslutning(behandling.id, besluttetAv, "Trenger mer informasjon"),
+                        )
+                        .shouldBeRight()
 
                     val deltaker = DeltakerFixtures.createDeltaker(
                         gjennomforingId = soktInn.id,
@@ -1892,11 +1960,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     val okonomiBehandling = behandling(opprettetAv)
 
                     service.soktInn(soktInn, okonomiBehandling).shouldBeRight()
-                    val godkjent = service.settOkonomiGodkjent(
-                        soktInn.id,
-                        okonomiBehandling.id,
-                        besluttetAv,
-                    ).shouldBeRight()
+                    val godkjent = service
+                        .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(okonomiBehandling.id, besluttetAv))
+                        .shouldBeRight()
 
                     val prisendringBehandling = behandling(opprettetAv)
                     service.endrePrisinformasjon(
@@ -1934,11 +2000,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     val okonomiBehandling = behandling(opprettetAv)
 
                     service.soktInn(soktInn, okonomiBehandling).shouldBeRight()
-                    val godkjent = service.settOkonomiGodkjent(
-                        soktInn.id,
-                        okonomiBehandling.id,
-                        besluttetAv,
-                    ).shouldBeRight()
+                    val godkjent = service
+                        .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(okonomiBehandling.id, besluttetAv))
+                        .shouldBeRight()
 
                     val prisendringBehandling = behandling(opprettetAv)
                     service.endrePrisinformasjon(
@@ -1947,12 +2011,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         prisendringBehandling,
                     ).shouldBeRight()
 
-                    val paVent = service.settOkonomiPaVent(
-                        soktInn.id,
-                        prisendringBehandling.id,
-                        besluttetAv,
-                        "Trenger mer informasjon",
-                    ).shouldBeRight()
+                    val paVent = service
+                        .settOkonomiPaVent(
+                            soktInn.id,
+                            TotrinnskontrollBeslutning(prisendringBehandling.id, besluttetAv, "Trenger mer informasjon"),
+                        )
+                        .shouldBeRight()
 
                     paVent.prisendring.shouldNotBeNull().totrinnskontroll.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
 

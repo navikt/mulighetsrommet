@@ -8,11 +8,12 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
-import no.nav.mulighetsrommet.model.NavIdent
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import java.util.UUID
 
@@ -35,25 +36,17 @@ data class Enkeltplass(
     }
 
     fun sendOkonomiTilGodkjenning(
-        totrinnskontrollId: UUID,
-        behandletAv: Agent,
-        begrunnelse: String?,
+        behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         // Samme innsending kan bli behandlet flere ganger
-        if (totrinnskontroller().any { it.id == totrinnskontrollId }) {
+        if (totrinnskontroller().any { it.id == behandling.id }) {
             return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
         }
         ensure(okonomi == null) {
             EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning
         }
 
-        val tilGodkjenning = Totrinnskontroll.opprett(
-            id = totrinnskontrollId,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandletAv,
-            behandletBegrunnelse = begrunnelse,
-        )
+        val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_OKONOMI, behandling)
         EnkeltplassEndring(
             enkeltplass = copy(okonomi = tilGodkjenning),
             hendelser = listOf(
@@ -63,13 +56,11 @@ data class Enkeltplass(
     }
 
     fun endrePrisinformasjon(
-        totrinnskontrollId: UUID,
         prisinformasjon: Prismodell,
-        behandletAv: Agent,
-        begrunnelse: String?,
+        behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         // Samme endring kan bli behandlet flere ganger
-        if (totrinnskontroller().any { it.id == totrinnskontrollId }) {
+        if (totrinnskontroller().any { it.id == behandling.id }) {
             return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
         }
 
@@ -80,10 +71,10 @@ data class Enkeltplass(
             TotrinnskontrollStatus.TIL_BEHANDLING,
             TotrinnskontrollStatus.SATT_PA_VENT,
             TotrinnskontrollStatus.RETURNERT,
-            -> endreOkonomi(gjeldende, totrinnskontrollId, prisinformasjon, behandletAv, begrunnelse)
+            -> endreOkonomi(gjeldende, prisinformasjon, behandling)
 
             TotrinnskontrollStatus.GODKJENT,
-            -> sendPrisendringTilGodkjenning(totrinnskontrollId, prisinformasjon, behandletAv, begrunnelse)
+            -> sendPrisendringTilGodkjenning(prisinformasjon, behandling)
         }.bind()
     }
 
@@ -120,12 +111,11 @@ data class Enkeltplass(
     }
 
     fun godkjennOkonomi(
-        forventetTotrinnskontrollId: UUID,
-        besluttetAv: NavIdent,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
-        val kontroll = kontrollTilBeslutning(forventetTotrinnskontrollId).bind()
+        val kontroll = kontrollTilBeslutning(beslutning.id).bind()
 
-        val godkjent = kontroll.godkjenn(besluttetAv)
+        val godkjent = kontroll.godkjenn(beslutning.besluttetAv)
             .mapLeft(EnkeltplassError::Totrinnskontroll)
             .bind()
         when (prisendring) {
@@ -147,13 +137,11 @@ data class Enkeltplass(
     }
 
     fun settOkonomiPaVent(
-        forventetTotrinnskontrollId: UUID,
-        besluttetAv: NavIdent,
-        begrunnelse: String?,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
-        val kontroll = kontrollTilBeslutning(forventetTotrinnskontrollId).bind()
+        val kontroll = kontrollTilBeslutning(beslutning.id).bind()
 
-        val paVent = kontroll.settPaVent(besluttetAv, begrunnelse)
+        val paVent = kontroll.settPaVent(beslutning.besluttetAv, beslutning.begrunnelse)
             .mapLeft(EnkeltplassError::Totrinnskontroll)
             .bind()
         when (prisendring) {
@@ -170,22 +158,14 @@ data class Enkeltplass(
     }
 
     fun opprettGodkjentOkonomi(
-        totrinnskontrollId: UUID,
-        behandletAv: Agent,
-        begrunnelse: String?,
+        behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         ensure(okonomi == null) {
             EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning
         }
 
         val godkjent = Totrinnskontroll
-            .opprett(
-                id = totrinnskontrollId,
-                entityId = gjennomforing.id,
-                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-                behandletAv = behandletAv,
-                behandletBegrunnelse = begrunnelse,
-            )
+            .opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_OKONOMI, behandling)
             .godkjenn(Tiltaksadministrasjon)
             .mapLeft(EnkeltplassError::Totrinnskontroll)
             .bind()
@@ -233,21 +213,13 @@ data class Enkeltplass(
 
     private fun endreOkonomi(
         gjeldende: Totrinnskontroll,
-        totrinnskontrollId: UUID,
         prismodell: Prismodell,
-        behandletAv: Agent,
-        begrunnelse: String?,
+        behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         val returnert = gjeldende.takeIf { it.kanBesluttes() }?.let { ventende ->
-            ventende.returner(behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
+            ventende.returner(behandling.behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
         }
-        val tilGodkjenning = Totrinnskontroll.opprett(
-            id = totrinnskontrollId,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandletAv,
-            behandletBegrunnelse = begrunnelse,
-        )
+        val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_OKONOMI, behandling)
         EnkeltplassEndring(
             enkeltplass = copy(
                 gjennomforing = gjennomforing.copy(prismodell = prismodell),
@@ -262,18 +234,10 @@ data class Enkeltplass(
     }
 
     private fun sendPrisendringTilGodkjenning(
-        totrinnskontrollId: UUID,
         prisinformasjon: Prismodell,
-        behandletAv: Agent,
-        begrunnelse: String?,
+        behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
-        val tilGodkjenning = Totrinnskontroll.opprett(
-            id = totrinnskontrollId,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
-            behandletAv = behandletAv,
-            behandletBegrunnelse = begrunnelse,
-        )
+        val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_PRISENDRING, behandling)
         if (prisinformasjon.type != gjennomforing.prismodell.type) {
             val avvist = tilGodkjenning
                 .returner(Tiltaksadministrasjon, "Kan ikke endre prismodelltype etter at økonomien er godkjent")
@@ -286,7 +250,7 @@ data class Enkeltplass(
         }
 
         val returnert = prisendring?.let { ventende ->
-            ventende.totrinnskontroll.returner(behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
+            ventende.totrinnskontroll.returner(behandling.behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
         }
         EnkeltplassEndring(
             enkeltplass = copy(

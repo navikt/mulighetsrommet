@@ -37,6 +37,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures
@@ -472,7 +473,11 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
         }
 
         test("ignorerer tilbakekalling uten å kaste feil når totrinnskontroll allerede er godkjent") {
-            service.settOkonomiGodkjent(gjennomforingId, totrinnskontroll.id, NavAnsattFixture.MikkeMus.navIdent)
+            service
+                .settOkonomiGodkjent(
+                    gjennomforingId,
+                    TotrinnskontrollBeslutning(totrinnskontroll.id, NavAnsattFixture.MikkeMus.navIdent),
+                )
                 .shouldBeRight()
 
             val request = GjennomforingRequest.EnkeltplassTilbakekallPrisinformasjon(

@@ -43,6 +43,8 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
@@ -105,12 +107,6 @@ data class UpsertArenaEnkeltplass(
     val arenaAnsvarligEnhet: String? = null,
 )
 
-data class TotrinnskontrollBehandling(
-    val id: UUID,
-    val behandletAv: NavIdent,
-    val begrunnelse: String?,
-)
-
 class GjennomforingEnkeltplassService(
     private val db: AdminDatabase,
     private val personaliaPort: PersonaliaPort,
@@ -145,7 +141,7 @@ class GjennomforingEnkeltplassService(
         }
 
         getEnkeltplassOrError(soktInn.id)
-            .sendOkonomiTilGodkjenning(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+            .sendOkonomiTilGodkjenning(behandling)
             .mapLeft { it.toFieldErrors() }
             .map { lagre(it, behandling.behandletAv) { "Deltaker søkt inn" } }
     }
@@ -176,12 +172,7 @@ class GjennomforingEnkeltplassService(
             enkeltplass.gjennomforing.tiltakstype.tiltakskode,
         ).flatMap { prismodell ->
             enkeltplass
-                .endrePrisinformasjon(
-                    behandling.id,
-                    toPrismodell(UUID.randomUUID(), prismodell),
-                    behandling.behandletAv,
-                    behandling.begrunnelse,
-                )
+                .endrePrisinformasjon(toPrismodell(UUID.randomUUID(), prismodell), behandling)
                 .mapLeft { it.toFieldErrors() }
         }.map { lagre(it, behandling.behandletAv) }
     }
@@ -217,7 +208,7 @@ class GjennomforingEnkeltplassService(
             migrerFraArena(command.id, command.prismodell, norskIdent)
                 .flatMap { gjennomforing ->
                     getEnkeltplassOrError(gjennomforing.id)
-                        .opprettGodkjentOkonomi(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+                        .opprettGodkjentOkonomi(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
                 .map { lagre(it, behandling.behandletAv) }
@@ -237,7 +228,7 @@ class GjennomforingEnkeltplassService(
             migrerFraArena(gjennomforingId, prismodell, norskIdent)
                 .flatMap { gjennomforing ->
                     getEnkeltplassOrError(gjennomforing.id)
-                        .sendOkonomiTilGodkjenning(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+                        .sendOkonomiTilGodkjenning(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
                 .map { lagre(it, behandling.behandletAv) { "Overført fra Arena" } }
@@ -323,34 +314,31 @@ class GjennomforingEnkeltplassService(
 
     fun settOkonomiGodkjent(
         id: UUID,
-        forventetTotrinnskontrollId: UUID,
-        navIdent: NavIdent,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassBeslutningError, Enkeltplass> = db.transaction {
         either {
             val enkeltplass = getAndAcquireLock(id)
-            kanBeslutteEnkeltplass(enkeltplass, navIdent)
+            kanBeslutteEnkeltplass(enkeltplass, beslutning.besluttetAv)
 
-            val endring = enkeltplass.godkjennOkonomi(forventetTotrinnskontrollId, navIdent)
+            val endring = enkeltplass.godkjennOkonomi(beslutning)
                 .mapLeft { it.toBeslutningError() }
                 .bind()
-            lagre(endring, navIdent)
+            lagre(endring, beslutning.besluttetAv)
         }
     }
 
     fun settOkonomiPaVent(
         id: UUID,
-        forventetTotrinnskontrollId: UUID,
-        navIdent: NavIdent,
-        begrunnelse: String?,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassBeslutningError, Enkeltplass> = db.transaction {
         either {
             val enkeltplass = getAndAcquireLock(id)
-            kanBeslutteEnkeltplass(enkeltplass, navIdent)
+            kanBeslutteEnkeltplass(enkeltplass, beslutning.besluttetAv)
 
-            val endring = enkeltplass.settOkonomiPaVent(forventetTotrinnskontrollId, navIdent, begrunnelse)
+            val endring = enkeltplass.settOkonomiPaVent(beslutning)
                 .mapLeft { it.toBeslutningError() }
                 .bind()
-            lagre(endring, navIdent)
+            lagre(endring, beslutning.besluttetAv)
         }
     }
 
