@@ -52,7 +52,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@mr/eslint-config-react-app": "workspace:*",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
     "@types/node": "26.6.11",
@@ -63,7 +63,7 @@
     "cross-env": "10.1.0",
     "eslint": "10.16.0",
     "msw": "3.0.9",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
