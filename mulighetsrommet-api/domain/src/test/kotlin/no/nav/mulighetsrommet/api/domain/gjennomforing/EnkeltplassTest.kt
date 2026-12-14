@@ -522,6 +522,92 @@ class EnkeltplassTest : FunSpec({
         }
     }
 
+    context("avbrytGodkjenningHvisNodvendig") {
+        val ventendeOkonomi = okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)
+        val ventendePrisendring = prisendring.copy(
+            totrinnskontroll = prisendring.totrinnskontroll.copy(
+                status = TotrinnskontrollStatus.SATT_PA_VENT,
+                beslutning = beslutning,
+            ),
+        )
+
+        test("returnerer økonomi til godkjenning når enkeltplassen avbrytes") {
+            forAll(
+                row(GjennomforingEnkeltplassStatus.IkkeAktuell, okonomi),
+                row(GjennomforingEnkeltplassStatus.AvbruttUtkast, okonomi),
+                row(GjennomforingEnkeltplassStatus.Feilregistrert, okonomi),
+                row(GjennomforingEnkeltplassStatus.IkkeAktuell, ventendeOkonomi),
+            ) { status, ventende ->
+                val avbrutt = gjennomforing.copy(status = status)
+                val enkeltplass = Enkeltplass(avbrutt, ventende)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                val returnert = endret.okonomi.shouldNotBeNull()
+                returnert.id shouldBe okonomi.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+                endret.gjennomforing shouldBe avbrutt
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiReturnert(returnert, gjennomforing.prismodell))
+            }
+        }
+
+        test("returnerer prisendring og beholder godkjent økonomi når enkeltplassen avbrytes") {
+            forAll(
+                row(prisendring),
+                row(ventendePrisendring),
+            ) { ventende ->
+                val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
+                val enkeltplass = Enkeltplass(avbrutt, godkjentOkonomi, ventende)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                val returnert = endret.historikk.single()
+                returnert.id shouldBe prisendring.totrinnskontroll.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+                endret.okonomi shouldBe godkjentOkonomi
+                endret.prisendring.shouldBeNull()
+                endret.gjennomforing shouldBe avbrutt
+                hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringReturnert(returnert, prisendring.prismodell))
+            }
+        }
+
+        test("gjør ingenting når enkeltplassen ikke avbrytes") {
+            forAll(
+                row(GjennomforingEnkeltplassStatus.UtkastTilPamelding),
+                row(GjennomforingEnkeltplassStatus.SoktInn),
+                row(GjennomforingEnkeltplassStatus.VenterPaOppstart),
+                row(GjennomforingEnkeltplassStatus.Deltar),
+                row(GjennomforingEnkeltplassStatus.Fullfort),
+                row(GjennomforingEnkeltplassStatus.Avbrutt),
+            ) { status ->
+                val enkeltplass = Enkeltplass(gjennomforing.copy(status = status), okonomi)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("gjør ingenting når ingen godkjenning venter") {
+            val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
+
+            forAll(
+                row(Enkeltplass(avbrutt, null)),
+                row(Enkeltplass(avbrutt, godkjentOkonomi)),
+                row(Enkeltplass(avbrutt, okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket))),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+    }
+
     context("eierskap") {
         test("økonomi og prisendring må tilhøre enkeltplassen og ha riktig kontrolltype") {
             forAll(

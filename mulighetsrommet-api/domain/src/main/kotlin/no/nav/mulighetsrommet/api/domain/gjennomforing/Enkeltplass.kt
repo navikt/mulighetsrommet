@@ -189,6 +189,38 @@ data class Enkeltplass(
         )
     }
 
+    // TODO: Flytt deltakerstyrte oppdateringer inn i en aggregatkommando som også avbryter godkjenning ved behov.
+    // Inntil da må tjenesten kalle denne etter statusoppdateringer, selv når ingen godkjenning skal avbrytes.
+    fun avbrytGodkjenningHvisNodvendig(): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        if (!gjennomforing.status.avbryterGodkjenning()) {
+            return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
+        }
+
+        when {
+            prisendring != null -> {
+                val returnert = prisendring.totrinnskontroll.returner(Tiltaksadministrasjon)
+                    .mapLeft(EnkeltplassError::Totrinnskontroll)
+                    .bind()
+                EnkeltplassEndring(
+                    enkeltplass = copy(prisendring = null, historikk = historikk + returnert),
+                    hendelser = listOf(EnkeltplassHendelse.PrisendringReturnert(returnert, prisendring.prismodell)),
+                )
+            }
+
+            okonomi != null && okonomi.kanBesluttes() -> {
+                val returnert = okonomi.returner(Tiltaksadministrasjon)
+                    .mapLeft(EnkeltplassError::Totrinnskontroll)
+                    .bind()
+                EnkeltplassEndring(
+                    enkeltplass = copy(okonomi = returnert),
+                    hendelser = listOf(EnkeltplassHendelse.OkonomiReturnert(returnert, gjennomforing.prismodell)),
+                )
+            }
+
+            else -> EnkeltplassEndring(this@Enkeltplass, emptyList())
+        }
+    }
+
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }
@@ -291,4 +323,19 @@ data class Enkeltplass(
         val prismodell: Prismodell,
         val totrinnskontroll: Totrinnskontroll,
     )
+}
+
+private fun GjennomforingEnkeltplassStatus.avbryterGodkjenning(): Boolean = when (this) {
+    GjennomforingEnkeltplassStatus.IkkeAktuell,
+    GjennomforingEnkeltplassStatus.Feilregistrert,
+    GjennomforingEnkeltplassStatus.AvbruttUtkast,
+    -> true
+
+    GjennomforingEnkeltplassStatus.UtkastTilPamelding,
+    GjennomforingEnkeltplassStatus.SoktInn,
+    GjennomforingEnkeltplassStatus.VenterPaOppstart,
+    GjennomforingEnkeltplassStatus.Deltar,
+    GjennomforingEnkeltplassStatus.Fullfort,
+    GjennomforingEnkeltplassStatus.Avbrutt,
+    -> false
 }

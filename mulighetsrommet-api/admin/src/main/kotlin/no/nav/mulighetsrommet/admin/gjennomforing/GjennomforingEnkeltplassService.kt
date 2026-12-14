@@ -20,7 +20,6 @@ import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.admin.personalia.PersonaliaPort
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
-import no.nav.mulighetsrommet.admin.totrinnskontroll.toFieldErrors
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
@@ -304,12 +303,12 @@ class GjennomforingEnkeltplassService(
             return@transaction enkeltplass
         }
 
-        upsert(upsert)
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
-            .also { haandterAvbrytendeStatus(it.id, deltaker.status.type) }
-            .let {
-                logEndring(endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing), it.id, Tiltaksadministrasjon)
-            }
+        publishTiltaksgjennomforingV2ToKafka(upsert(upsert))
+        getEnkeltplassOrError(deltaker.gjennomforingId)
+            .avbrytGodkjenningHvisNodvendig()
+            .map { lagre(it, Tiltaksadministrasjon) }
+            .getOrElse { error("Klarte ikke avbryte godkjenning av økonomi for enkeltplass: $it") }
+        logEndring(endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing), deltaker.gjennomforingId, Tiltaksadministrasjon)
     }
 
     fun get(id: UUID): Enkeltplass? = db.session {
@@ -542,64 +541,6 @@ class GjennomforingEnkeltplassService(
         }
 
         commands.gjennomforing.setFreeTextSearch(gjennomforing.id, fts)
-    }
-
-    private fun QueryContext.haandterAvbrytendeStatus(
-        gjennomforingId: UUID,
-        status: DeltakerStatusType,
-    ) {
-        when (status) {
-            DeltakerStatusType.DELTAR,
-            DeltakerStatusType.FULLFORT,
-            DeltakerStatusType.HAR_SLUTTET,
-            DeltakerStatusType.KLADD,
-            DeltakerStatusType.PABEGYNT_REGISTRERING,
-            DeltakerStatusType.SOKT_INN,
-            DeltakerStatusType.UTKAST_TIL_PAMELDING,
-            DeltakerStatusType.VENTELISTE,
-            DeltakerStatusType.VENTER_PA_OPPSTART,
-            DeltakerStatusType.VURDERES,
-            DeltakerStatusType.AVBRUTT,
-            -> return
-
-            DeltakerStatusType.IKKE_AKTUELL,
-            DeltakerStatusType.FEILREGISTRERT,
-            DeltakerStatusType.AVBRUTT_UTKAST,
-            -> {
-                val enkeltplass = getEnkeltplassOrError(gjennomforingId)
-                val okonomi = enkeltplass.okonomi
-                    ?.takeIf { it.kanBesluttes() }
-                    ?.let { okonomi ->
-                        okonomi.returner(Tiltaksadministrasjon).fold(
-                            { error("Systemet klarte ikke returnere enkeltplass okonomi") },
-                            { returnert ->
-                                publishPrisinformasjonReturnert(returnert, enkeltplass.gjennomforing.prismodell)
-                                returnert
-                            },
-                        )
-                    }
-                    ?: enkeltplass.okonomi
-
-                val prisendring = enkeltplass.prisendring?.takeIf { it.totrinnskontroll.kanBesluttes() }
-                val avsluttet = prisendring?.let { returnerPrisendring(it) }
-
-                repository.enkeltplass.save(
-                    enkeltplass.copy(
-                        okonomi = okonomi,
-                        prisendring = enkeltplass.prisendring.takeIf { prisendring == null },
-                        historikk = enkeltplass.historikk + setOfNotNull(avsluttet),
-                    ),
-                )
-            }
-        }
-    }
-
-    private fun QueryContext.returnerPrisendring(prisendring: Enkeltplass.Prisendring): Totrinnskontroll {
-        val returnert = prisendring.totrinnskontroll.returner(Tiltaksadministrasjon).getOrElse {
-            error("Klarte ikke returnere prisendring")
-        }
-        publishPrisinformasjonReturnert(returnert, prisendring.prismodell)
-        return returnert
     }
 
     private fun QueryContext.lagre(
