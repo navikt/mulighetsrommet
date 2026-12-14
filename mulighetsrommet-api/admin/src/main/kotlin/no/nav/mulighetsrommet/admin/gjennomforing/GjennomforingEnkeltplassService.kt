@@ -134,22 +134,21 @@ class GjennomforingEnkeltplassService(
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
         val enkeltplass = getEnkeltplass(soktInn.id)
 
-        if (enkeltplass?.okonomi?.status == TotrinnskontrollStatus.GODKJENT) {
-            return@transaction enkeltplass.right()
-        }
-
-        val gjennomforing = when (enkeltplass) {
-            null -> upsert(soktInn.toUpsert())
+        when {
+            enkeltplass == null -> upsert(soktInn.toUpsert())
                 .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
                 .also { updateFreeTextSearch(it, norskIdent = null) }
                 .also { publishTiltaksgjennomforingV2ToKafka(it) }
 
-            else -> upsert(soktInn.toUpsert(enkeltplass.gjennomforing))
+            enkeltplass.okonomi == null -> upsert(soktInn.toUpsert(enkeltplass.gjennomforing))
                 .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
                 .also { publishTiltaksgjennomforingV2ToKafka(it) }
         }
 
-        settOkonomiTilGodkjenning(gjennomforing, behandling, operation = "Deltaker søkt inn").right()
+        getEnkeltplassOrError(soktInn.id)
+            .sendOkonomiTilGodkjenning(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+            .mapLeft { it.toFieldErrors() }
+            .map { lagre(it, behandling.behandletAv) { "Deltaker søkt inn" } }
     }
 
     fun endreInnhold(
@@ -288,9 +287,12 @@ class GjennomforingEnkeltplassService(
         return db.transaction {
             commands.gjennomforing.acquireLock(gjennomforingId)
             migrerFraArena(gjennomforingId, prismodell, norskIdent)
-                .map { gjennomforing ->
-                    settOkonomiTilGodkjenning(gjennomforing, behandling, operation = "Overført fra Arena")
+                .flatMap { gjennomforing ->
+                    getEnkeltplassOrError(gjennomforing.id)
+                        .sendOkonomiTilGodkjenning(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+                        .mapLeft { it.toFieldErrors() }
                 }
+                .map { lagre(it, behandling.behandletAv) { "Overført fra Arena" } }
                 .mapLeft { MigrerEnkeltplassError.Valideringsfeil(it) }
         }
     }
@@ -712,13 +714,17 @@ class GjennomforingEnkeltplassService(
         ),
     )
 
-    private fun QueryContext.lagre(endring: EnkeltplassEndring, endretAv: Agent): Enkeltplass {
+    private fun QueryContext.lagre(
+        endring: EnkeltplassEndring,
+        endretAv: Agent,
+        endringstekst: (EnkeltplassHendelse) -> String = { it.endringstekst() },
+    ): Enkeltplass {
         repository.enkeltplass.save(endring.enkeltplass)
         val gjennomforingId = endring.enkeltplass.gjennomforing.id
         return endring.hendelser
             .map { hendelse ->
                 publiser(hendelse)
-                logEndring(hendelse.endringstekst(), gjennomforingId, endretAv)
+                logEndring(endringstekst(hendelse), gjennomforingId, endretAv)
             }
             .lastOrNull()
             ?: endring.enkeltplass
@@ -726,6 +732,9 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
         when (hendelse) {
+            is EnkeltplassHendelse.OkonomiSendtTilGodkjenning,
+            -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
+
             is EnkeltplassHendelse.OkonomiGodkjent,
             -> publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
 
@@ -742,6 +751,7 @@ class GjennomforingEnkeltplassService(
     }
 
     private fun EnkeltplassHendelse.endringstekst(): String = when (this) {
+        is EnkeltplassHendelse.OkonomiSendtTilGodkjenning -> "Økonomi sendt til godkjenning"
         is EnkeltplassHendelse.OkonomiGodkjent -> "Enkeltplass ble godkjent"
         is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
         is EnkeltplassHendelse.PrisendringGodkjent -> "Prisendring ble godkjent"
@@ -846,29 +856,6 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(gjennomforing: GjennomforingEnkeltplass) {
         outbox.publish(gjennomforing.id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(gjennomforing))
-    }
-
-    private fun QueryContext.settOkonomiTilGodkjenning(
-        gjennomforing: GjennomforingEnkeltplass,
-        behandling: TotrinnskontrollBehandling,
-        operation: String,
-    ): Enkeltplass {
-        val enkeltplass = getEnkeltplassOrError(gjennomforing.id)
-        val totrinnskontroll = Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        )
-        repository.enkeltplass.save(
-            enkeltplass.copy(
-                okonomi = totrinnskontroll,
-                historikk = enkeltplass.historikk + setOfNotNull(enkeltplass.okonomi),
-            ),
-        )
-        publishSendtTilBehandling(totrinnskontroll, gjennomforing.prismodell)
-        return logEndring(operation, gjennomforing.id, behandling.behandletAv)
     }
 
     private fun QueryContext.opprettOgGodkjennOkonomi(

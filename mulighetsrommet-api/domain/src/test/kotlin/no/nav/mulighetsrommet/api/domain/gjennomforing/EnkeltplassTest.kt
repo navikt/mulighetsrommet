@@ -37,6 +37,64 @@ class EnkeltplassTest : FunSpec({
         aarsaker = emptyList(),
     )
 
+    context("sendOkonomiTilGodkjenning") {
+        val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+
+        test("sender økonomi til godkjenning for ny enkeltplass") {
+            val enkeltplass = Enkeltplass(gjennomforing, null)
+
+            val (endret, hendelser) = enkeltplass.sendOkonomiTilGodkjenning(nyKontrollId, behandletAv, "Skolepenger")
+                .shouldBeRight()
+
+            val tilGodkjenning = endret.okonomi.shouldNotBeNull()
+            tilGodkjenning.id shouldBe nyKontrollId
+            tilGodkjenning.entityId shouldBe gjennomforing.id
+            tilGodkjenning.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+            tilGodkjenning.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            tilGodkjenning.behandling.utfortAv shouldBe behandletAv
+            tilGodkjenning.behandling.begrunnelse shouldBe "Skolepenger"
+            tilGodkjenning.beslutning.shouldBeNull()
+            endret.gjennomforing shouldBe gjennomforing
+            endret.prisendring.shouldBeNull()
+            endret.historikk shouldBe emptySet()
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.OkonomiSendtTilGodkjenning(tilGodkjenning, gjennomforing.prismodell),
+            )
+        }
+
+        test("gjør ingenting når samme innsending behandles på nytt") {
+            val ventende = okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)
+            val returnert = okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)
+
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi)),
+                row(Enkeltplass(gjennomforing, ventende)),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
+                row(Enkeltplass(gjennomforing, okonomi.copy(id = nyKontrollId), historikk = setOf(returnert))),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass.sendOkonomiTilGodkjenning(okonomi.id, behandletAv, null)
+                    .shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("avviser ny innsending når økonomi allerede er sendt til godkjenning") {
+            forAll(
+                row(okonomi),
+                row(okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)),
+                row(okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)),
+                row(godkjentOkonomi),
+            ) { eksisterende ->
+                Enkeltplass(gjennomforing, eksisterende)
+                    .sendOkonomiTilGodkjenning(nyKontrollId, behandletAv, null)
+                    .shouldBeLeft(EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning)
+            }
+        }
+    }
+
     context("godkjennOkonomi") {
         test("godkjenner økonomi som er til beslutning") {
             forAll(

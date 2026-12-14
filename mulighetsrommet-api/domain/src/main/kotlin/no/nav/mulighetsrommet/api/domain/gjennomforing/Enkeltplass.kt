@@ -8,6 +8,7 @@ import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
+import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.NavIdent
 import java.util.UUID
 
@@ -27,6 +28,32 @@ data class Enkeltplass(
             require(it.totrinnskontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING)
             require(it.prismodell.id != gjennomforing.prismodell.id)
         }
+    }
+
+    fun sendOkonomiTilGodkjenning(
+        totrinnskontrollId: UUID,
+        behandletAv: Agent,
+        begrunnelse: String?,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        // Samme innsending kan bli behandlet flere ganger
+        if (totrinnskontroller().any { it.id == totrinnskontrollId }) {
+            return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
+        }
+        ensure(okonomi == null) {
+            EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning
+        }
+
+        val tilGodkjenning = Totrinnskontroll.opprett(
+            id = totrinnskontrollId,
+            entityId = gjennomforing.id,
+            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+            behandletAv = behandletAv,
+            behandletBegrunnelse = begrunnelse,
+        )
+        EnkeltplassEndring(
+            enkeltplass = copy(okonomi = tilGodkjenning),
+            hendelser = listOf(EnkeltplassHendelse.OkonomiSendtTilGodkjenning(tilGodkjenning, gjennomforing.prismodell)),
+        )
     }
 
     fun godkjennOkonomi(

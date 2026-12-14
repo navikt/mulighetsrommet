@@ -345,77 +345,52 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
         }
 
-        test("beholder referanse til samme prismodell ved oppdatering av økonomi") {
-            val soktInn = createRequest()
-
-            val enkeltplass1 = service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight()
-
-            enkeltplass1.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>()
-
-            val prismodell = UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
-                tilskudd = mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100),
-                prisbetingelser = null,
-            )
-            val enkeltplass2 = service
-                .soktInn(soktInn.copy(prismodell = prismodell), behandling(opprettetAv))
-                .shouldBeRight()
-
-            enkeltplass2.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.TilskuddTilOpplaering>().should {
-                it.id shouldBe enkeltplass1.gjennomforing.prismodell.id
-            }
-        }
-
-        test("sender økonomi til godkjenning på nytt etter at økonomi er satt på vent") {
+        test("gjør ingenting når samme innsending behandles på nytt") {
             val soktInn = createRequest()
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
-            service.settOkonomiPaVent(
-                soktInn.id,
-                behandling.id,
-                besluttetAv,
-                begrunnelse = "Feil prisbetingelser",
-            ).shouldBeRight()
 
-            val prismodell = UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
+            val tilskudd = UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
                 tilskudd = mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100),
                 prisbetingelser = null,
             )
             val (gjennomforing, okonomi) = service
-                .soktInn(soktInn.copy(prismodell = prismodell), behandling(opprettetAv))
+                .soktInn(soktInn.copy(prismodell = tilskudd), behandling)
                 .shouldBeRight()
 
-            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.TilskuddTilOpplaering>().should {
-                it.tilskudd shouldBe mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100.NOK)
-            }
-
+            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             okonomi.shouldNotBeNull().should {
+                it.id shouldBe behandling.id
                 it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
-                it.beslutning.shouldBeNull()
             }
+            hendelser().single().shouldBeTypeOf<PrisinformasjonTilBehandling>()
+            publiserteGjennomforinger() shouldHaveSize 1
+            endringshistorikk(soktInn.id) shouldBe listOf("Deltaker søkt inn")
         }
 
-        test("gjør ingenting dersom økonomi allerede er GODKJENT") {
+        test("avviser ny innsending uten å endre gjennomføring eller økonomi") {
             val soktInn = createRequest()
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
             service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
+            val publiserteHendelser = hendelser()
+            val gjennomforinger = publiserteGjennomforinger()
 
-            val prismodell = UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
+            val tilskudd = UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
                 tilskudd = mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100),
                 prisbetingelser = null,
             )
-            val (gjennomforing, okonomi) = service
-                .soktInn(soktInn.copy(prismodell = prismodell), behandling(opprettetAv))
-                .shouldBeRight()
+            service.soktInn(soktInn.copy(prismodell = tilskudd), behandling(opprettetAv))
+                .shouldBeLeft(listOf(FieldError.of("Økonomi er allerede sendt til godkjenning")))
 
-            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().should {
-                it.totalbelop shouldBe 1000.NOK
-            }
-
+            val (gjennomforing, okonomi) = service.get(soktInn.id).shouldNotBeNull()
+            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             okonomi.shouldNotBeNull().should {
+                it.id shouldBe behandling.id
                 it.status shouldBe TotrinnskontrollStatus.GODKJENT
-                it.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
             }
+            hendelser() shouldBe publiserteHendelser
+            publiserteGjennomforinger() shouldBe gjennomforinger
         }
 
         test("publiseres til kafka når gjennomføring opprettes") {
@@ -430,7 +405,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val service = createService(migrert)
             val soktInn = createRequest()
 
-            service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight()
+            service.opprettUtkast(soktInn, opprettetAv).shouldBeRight()
                 .should { (gjennomforing) ->
                     gjennomforing.startDato shouldBe null
                     gjennomforing.sluttDato shouldBe null

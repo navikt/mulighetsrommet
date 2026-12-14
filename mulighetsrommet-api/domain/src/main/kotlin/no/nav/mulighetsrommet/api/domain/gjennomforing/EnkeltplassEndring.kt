@@ -12,6 +12,11 @@ sealed interface EnkeltplassHendelse {
     val totrinnskontroll: Totrinnskontroll
     val prismodell: Prismodell
 
+    data class OkonomiSendtTilGodkjenning(
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
     data class OkonomiGodkjent(
         override val totrinnskontroll: Totrinnskontroll,
         override val prismodell: Prismodell,
