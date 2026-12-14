@@ -12,6 +12,7 @@ import no.nav.mulighetsrommet.admin.gjennomforing.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
@@ -145,14 +146,12 @@ class GjennomforingRequestKafkaConsumer(
         enkeltplasser.tilbakekallPrisinformasjon(
             gjennomforingId = request.gjennomforingId,
             behandling = request.totrinnskontroll.toBehandling(),
-        ).onLeft { error ->
-            when (error) {
-                is TotrinnskontrollError.AlleredeBesluttet,
-                -> log.info("Prisinformasjonen er allerede behandlet: ${error.status}")
-
-                TotrinnskontrollError.KanBareTilbakestillesNarSattPaVent,
-                TotrinnskontrollError.KanIkkeBesluttesAvBehandler,
-                -> error("Uventet feilscenario ved tilbakekalling av prisinformasjon: $error")
+        ).onLeft { feil ->
+            val totrinnskontrollFeil = (feil as? EnkeltplassError.Totrinnskontroll)?.error
+            if (totrinnskontrollFeil is TotrinnskontrollError.AlleredeBesluttet) {
+                log.info("Prisinformasjonen er allerede behandlet: ${totrinnskontrollFeil.status}")
+            } else {
+                error("Uventet feilscenario ved tilbakekalling av prisinformasjon: $feil")
             }
         }
     }

@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
@@ -80,6 +81,36 @@ data class Enkeltplass(
             TotrinnskontrollStatus.GODKJENT,
             -> sendPrisendringTilGodkjenning(totrinnskontrollId, prisinformasjon, behandletAv, begrunnelse)
         }.bind()
+    }
+
+    fun tilbakekall(
+        totrinnskontrollId: UUID,
+        behandletAv: Agent,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        when {
+            okonomi != null && okonomi.id == totrinnskontrollId -> {
+                val tilbakekalt = trekkTilbake(okonomi, behandletAv).bind()
+                EnkeltplassEndring(
+                    enkeltplass = copy(okonomi = tilbakekalt),
+                    hendelser = listOf(EnkeltplassHendelse.OkonomiTilbakekalt(tilbakekalt, gjennomforing.prismodell)),
+                )
+            }
+
+            prisendring != null && prisendring.totrinnskontroll.id == totrinnskontrollId -> {
+                val tilbakekalt = trekkTilbake(prisendring.totrinnskontroll, behandletAv).bind()
+                EnkeltplassEndring(
+                    enkeltplass = copy(prisendring = null, historikk = historikk + tilbakekalt),
+                    hendelser = listOf(EnkeltplassHendelse.PrisendringTilbakekalt(tilbakekalt, prisendring.prismodell)),
+                )
+            }
+
+            else -> {
+                historikk.find { it.id == totrinnskontrollId }?.let { avsluttet ->
+                    raise(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(avsluttet.status)))
+                }
+                EnkeltplassEndring(this@Enkeltplass, emptyList())
+            }
+        }
     }
 
     fun godkjennOkonomi(
@@ -203,6 +234,16 @@ data class Enkeltplass(
                 EnkeltplassHendelse.PrisendringSendtTilGodkjenning(tilGodkjenning, prisinformasjon),
             ),
         )
+    }
+
+    private fun trekkTilbake(
+        kontroll: Totrinnskontroll,
+        behandletAv: Agent,
+    ): Either<EnkeltplassError, Totrinnskontroll> = either {
+        ensure(kontroll.kanBesluttes()) {
+            EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(kontroll.status))
+        }
+        kontroll.returner(behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
     }
 
     private fun kontrollTilBeslutning(

@@ -25,6 +25,7 @@ import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassEndring
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
@@ -41,7 +42,6 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
@@ -189,32 +189,10 @@ class GjennomforingEnkeltplassService(
     fun tilbakekallPrisinformasjon(
         gjennomforingId: UUID,
         behandling: TotrinnskontrollBehandling,
-    ): Either<TotrinnskontrollError, Enkeltplass> = db.transaction {
-        either {
-            val enkeltplass = getAndAcquireLock(gjennomforingId)
-
-            val totrinnskontroll = enkeltplass.totrinnskontroller().find { it.id == behandling.id }
-                ?: return@either enkeltplass
-
-            val returnert = totrinnskontroll.returner(behandling.behandletAv).bind()
-            val prisendring = enkeltplass.prisendring
-            val oppdatert = when (returnert.id) {
-                enkeltplass.okonomi?.id -> enkeltplass.copy(okonomi = returnert)
-
-                prisendring?.totrinnskontroll?.id -> enkeltplass.copy(
-                    prisendring = null,
-                    historikk = enkeltplass.historikk + returnert,
-                )
-
-                else -> enkeltplass.copy(historikk = enkeltplass.historikk - totrinnskontroll + returnert)
-            }
-            repository.enkeltplass.save(oppdatert)
-            val prismodell = prisendring?.takeIf { it.totrinnskontroll.id == returnert.id }?.prismodell
-                ?: enkeltplass.gjennomforing.prismodell
-            publishPrisinformasjonReturnert(returnert, prismodell)
-
-            logEndring("Prisendring tilbakekalt", gjennomforingId, behandling.behandletAv)
-        }
+    ): Either<EnkeltplassError, Enkeltplass> = db.transaction {
+        getAndAcquireLock(gjennomforingId)
+            .tilbakekall(behandling.id, behandling.behandletAv)
+            .map { lagre(it, behandling.behandletAv) }
     }
 
     suspend fun migrerEnkeltplass(
@@ -652,7 +630,9 @@ class GjennomforingEnkeltplassService(
             -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.OkonomiReturnert,
+            is EnkeltplassHendelse.OkonomiTilbakekalt,
             is EnkeltplassHendelse.PrisendringReturnert,
+            is EnkeltplassHendelse.PrisendringTilbakekalt,
             -> publishPrisinformasjonReturnert(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.OkonomiGodkjent,
@@ -673,6 +653,8 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiSendtTilGodkjenning -> "Økonomi sendt til godkjenning"
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
         is EnkeltplassHendelse.PrisendringSendtTilGodkjenning -> "Prisendring sendt til godkjenning"
+        is EnkeltplassHendelse.OkonomiTilbakekalt -> "Økonomi tilbakekalt"
+        is EnkeltplassHendelse.PrisendringTilbakekalt -> "Prisendring tilbakekalt"
         is EnkeltplassHendelse.OkonomiReturnert, is EnkeltplassHendelse.PrisendringReturnert -> null
         is EnkeltplassHendelse.OkonomiGodkjent -> "Enkeltplass ble godkjent"
         is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"

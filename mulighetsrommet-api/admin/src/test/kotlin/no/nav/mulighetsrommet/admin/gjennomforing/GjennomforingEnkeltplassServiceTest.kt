@@ -34,6 +34,7 @@ import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto.EnkeltplassPrisinformasjon
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltakelsesmengde
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
@@ -1429,6 +1430,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     besluttetAv = HendelseAgent.NavAnsatt(opprettetAv),
                     besluttetBegrunnelse = null,
                 )
+                endringshistorikk(soktInn.id) shouldBe listOf("Økonomi tilbakekalt", "Deltaker søkt inn")
             }
 
             test("setter status RETURNERT når økonomi er SATT_PA_VENT") {
@@ -1467,6 +1469,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 database.run {
                     totrinnskontroll.getById(prisendringBehandling.id).status shouldBe TotrinnskontrollStatus.RETURNERT
                 }
+                endringshistorikk(soktInn.id).first() shouldBe "Prisendring tilbakekalt"
             }
 
             test("returnerer feil når totrinnskontroll allerede er GODKJENT") {
@@ -1476,7 +1479,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 service.settOkonomiGodkjent(soktInn.id, forsteBehandling.id, besluttetAv).shouldBeRight()
 
                 service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeLeft(
-                    TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.GODKJENT),
+                    EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.GODKJENT)),
                 )
             }
 
@@ -1489,7 +1492,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val publiserte = hendelser().shouldHaveSize(2)
                 publiserte.last().shouldBeTypeOf<PrisinformasjonReturnert>()
                 service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeLeft(
-                    TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.RETURNERT),
+                    EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.RETURNERT)),
                 )
                 hendelser() shouldBe publiserte
             }

@@ -240,6 +240,82 @@ class EnkeltplassTest : FunSpec({
         }
     }
 
+    context("tilbakekall") {
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+
+        test("trekker tilbake økonomi som er til beslutning") {
+            forAll(
+                row(okonomi),
+                row(okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)),
+            ) { tilBeslutning ->
+                val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
+
+                val (endret, hendelser) = enkeltplass.tilbakekall(okonomi.id, behandletAv).shouldBeRight()
+
+                val tilbakekalt = endret.okonomi.shouldNotBeNull()
+                tilbakekalt.id shouldBe tilBeslutning.id
+                tilbakekalt.status shouldBe TotrinnskontrollStatus.RETURNERT
+                tilbakekalt.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+                endret.gjennomforing shouldBe gjennomforing
+                endret.prisendring.shouldBeNull()
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiTilbakekalt(tilbakekalt, gjennomforing.prismodell))
+            }
+        }
+
+        test("trekker tilbake ventende prisendring") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass.tilbakekall(prisendring.totrinnskontroll.id, behandletAv)
+                .shouldBeRight()
+
+            val tilbakekalt = endret.historikk.single()
+            tilbakekalt.id shouldBe prisendring.totrinnskontroll.id
+            tilbakekalt.status shouldBe TotrinnskontrollStatus.RETURNERT
+            tilbakekalt.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+            endret.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.prisendring.shouldBeNull()
+            hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringTilbakekalt(tilbakekalt, prisendring.prismodell))
+        }
+
+        test("avviser tilbaketrekking av avsluttet totrinnskontroll") {
+            val returnertOkonomi = okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)
+            val returnertPrisendring = prisendring.totrinnskontroll.copy(
+                status = TotrinnskontrollStatus.RETURNERT,
+                beslutning = tilbaketrukket,
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, godkjentOkonomi), okonomi.id, TotrinnskontrollStatus.GODKJENT),
+                row(Enkeltplass(gjennomforing, returnertOkonomi), okonomi.id, TotrinnskontrollStatus.RETURNERT),
+                row(
+                    Enkeltplass(gjennomforing, godkjentOkonomi, historikk = setOf(returnertPrisendring)),
+                    returnertPrisendring.id,
+                    TotrinnskontrollStatus.RETURNERT,
+                ),
+            ) { enkeltplass, kontrollId, status ->
+                enkeltplass.tilbakekall(kontrollId, Tiltaksadministrasjon)
+                    .shouldBeLeft(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(status)))
+            }
+        }
+
+        test("gjør ingenting når totrinnskontrollen er ukjent") {
+            val ukjentId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+
+            forAll(
+                row(Enkeltplass(gjennomforing, null)),
+                row(Enkeltplass(gjennomforing, okonomi)),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass.tilbakekall(ukjentId, behandletAv).shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+    }
+
     context("godkjennOkonomi") {
         test("godkjenner økonomi som er til beslutning") {
             forAll(
@@ -251,7 +327,7 @@ class EnkeltplassTest : FunSpec({
                 val (endret, hendelser) = enkeltplass.godkjennOkonomi(okonomi.id, besluttetAv).shouldBeRight()
 
                 val godkjent = endret.okonomi.shouldNotBeNull()
-                godkjent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03")
+                godkjent.id shouldBe tilBeslutning.id
                 godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
                 godkjent.behandling shouldBe okonomi.behandling
                 godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
@@ -268,7 +344,7 @@ class EnkeltplassTest : FunSpec({
             val (endret, hendelser) = enkeltplass.godkjennOkonomi(prisendring.totrinnskontroll.id, besluttetAv).shouldBeRight()
 
             val godkjent = endret.okonomi.shouldNotBeNull()
-            godkjent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a05")
+            godkjent.id shouldBe prisendring.totrinnskontroll.id
             godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
             godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
             endret.gjennomforing shouldBe gjennomforing.copy(prismodell = prisendring.prismodell)
@@ -334,7 +410,7 @@ class EnkeltplassTest : FunSpec({
             val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Trenger mer informasjon").shouldBeRight()
 
             val paVent = endret.okonomi.shouldNotBeNull()
-            paVent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03")
+            paVent.id shouldBe okonomi.id
             paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
             paVent.behandling shouldBe okonomi.behandling
             paVent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
