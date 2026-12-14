@@ -1,9 +1,9 @@
 {
   "collection": "(à la carte)",
-  "version": "2026.12.07-004646-53a5159",
+  "version": "2026.12.10-183808-0a27824",
   "scope": "repo",
   "source_repo": "navikt/copilot",
-  "source_sha": "53a5159b2d741caf9c82a66778bc70b73a1fc1c4",
+  "source_sha": "ce46ca8c8bf87899e8c325d9f855f531efe5548a",
   "installed_at": "2026-10-15T12:59:17Z",
   "files": [
     {
@@ -25,18 +25,18 @@
     },
     {
       "path": ".github/skills/nais/",
-      "hash": "a07fc8a1f4a82567",
-      "revision": "53a5159b2d741caf9c82a66778bc70b73a1fc1c4"
+      "hash": "92142c4816194511",
+      "revision": "ce46ca8c8bf87899e8c325d9f855f531efe5548a"
     },
     {
       "path": ".github/skills/nav-auth/",
-      "hash": "a7fd72a6050b5b61",
-      "revision": "53a5159b2d741caf9c82a66778bc70b73a1fc1c4"
+      "hash": "16881d19d833eea8",
+      "revision": "ce46ca8c8bf87899e8c325d9f855f531efe5548a"
     },
     {
       "path": ".github/skills/security-owasp/",
-      "hash": "804d4c31b02f12c7",
-      "revision": "53a5159b2d741caf9c82a66778bc70b73a1fc1c4"
+      "hash": "bd88806300f07f20",
+      "revision": "ce46ca8c8bf87899e8c325d9f855f531efe5548a"
     }
   ]
 }
