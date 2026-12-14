@@ -51,6 +51,21 @@ class EndringshistorikkQueries(private val session: Session) : Endringshistorikk
         return EndringshistorikkDto(entries = entries)
     }
 
+    override fun deleteByDocumentId(type: EndringshistorikkType, id: UUID) {
+        @Language("PostgreSQL")
+        val query = """
+            delete from endringshistorikk
+            where document_class = :document_class and document_id = :document_id::uuid
+        """.trimIndent()
+
+        val params = mapOf(
+            "document_class" to type.name,
+            "document_id" to id,
+        )
+
+        session.execute(queryOf(query, params))
+    }
+
     override fun logEndring(
         type: EndringshistorikkType,
         operation: String,

@@ -14,6 +14,7 @@ import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.coEvery
 import io.mockk.mockk
 import no.nav.mulighetsrommet.admin.arrangor.BetalingsinformasjonQuery
+import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
@@ -505,6 +506,10 @@ class GenererUtbetalingServiceTest : FunSpec({
             // Sjekk at utbetalingen er fjernet fra databasen etter at avtalen er endret tilbake til ANNEN_AVTALT_PRIS
             database.run {
                 queries.utbetaling.get(generertUtbetaling.id).shouldBeNull()
+                queries.endringshistorikk.getEndringshistorikk(
+                    EndringshistorikkType.UTBETALING,
+                    generertUtbetaling.id,
+                ).entries.shouldBeEmpty()
             }
         }
     }

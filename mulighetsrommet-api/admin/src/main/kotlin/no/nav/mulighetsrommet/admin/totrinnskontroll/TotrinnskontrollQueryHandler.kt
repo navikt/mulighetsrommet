@@ -19,4 +19,6 @@ interface TotrinnskontrollQueryHandler {
     fun getById(id: UUID): Totrinnskontroll
     fun findById(id: UUID): Totrinnskontroll?
     fun getOrError(entityId: UUID, type: TotrinnskontrollType): Totrinnskontroll
+
+    fun deleteByEntityId(entityId: UUID, types: Set<TotrinnskontrollType>)
 }

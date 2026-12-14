@@ -187,6 +187,15 @@ class TilsagnService(
                 sendNotifikasjonSlettetTilsagn(tilsagn, besluttetAv = navIdent, behandletAv = behandletAv)
             }
 
+            queries.totrinnskontroll.deleteByEntityId(
+                id,
+                setOf(
+                    TotrinnskontrollType.TILSAGN_OPPRETTELSE,
+                    TotrinnskontrollType.TILSAGN_ANNULLERING,
+                    TotrinnskontrollType.TILSAGN_OPPGJOR,
+                ),
+            )
+            queries.endringshistorikk.deleteByDocumentId(EndringshistorikkType.TILSAGN, id)
             queries.tilsagn.delete(id)
         }
     }

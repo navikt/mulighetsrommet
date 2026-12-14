@@ -191,4 +191,32 @@ class EndringshistorikkQueriesTest : FunSpec({
             queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.AVTALE, avtaleId).entries shouldHaveSize 2
         }
     }
+
+    test("slett endringshistorikk for dokument sletter bare riktig type og id") {
+        database.runAndRollback {
+            val id = UUID.randomUUID()
+            val otherId = UUID.randomUUID()
+            val timestamp = LocalDateTime.of(2023, 1, 1, 9, 0, 0)
+
+            listOf(
+                EndringshistorikkType.AVTALE to id,
+                EndringshistorikkType.TILSAGN to id,
+                EndringshistorikkType.AVTALE to otherId,
+            ).forEach { (type, documentId) ->
+                queries.endringshistorikk.logEndring(
+                    type = type,
+                    operation = "OPPRETTET",
+                    agent = Arena,
+                    documentId = documentId,
+                    timestamp = timestamp,
+                ) { JsonNull }
+            }
+
+            queries.endringshistorikk.deleteByDocumentId(EndringshistorikkType.AVTALE, id)
+
+            queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.AVTALE, id).entries shouldHaveSize 0
+            queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.TILSAGN, id).entries shouldHaveSize 1
+            queries.endringshistorikk.getEndringshistorikk(EndringshistorikkType.AVTALE, otherId).entries shouldHaveSize 1
+        }
+    }
 })

@@ -198,6 +198,23 @@ class TotrinnskontrollQueries(val session: Session) : TotrinnskontrollQueryHandl
         return session.list(queryOf(query, params)) { it.toTotrinnskontroll() }
     }
 
+    override fun deleteByEntityId(entityId: UUID, types: Set<TotrinnskontrollType>) {
+        if (types.isEmpty()) return
+
+        @Language("PostgreSQL")
+        val query = """
+            delete from totrinnskontroll
+            where entity_id = :entity_id::uuid and type = any(:types)
+        """.trimIndent()
+
+        val params = mapOf(
+            "entity_id" to entityId,
+            "types" to session.createTextArray(types.map { it.name }),
+        )
+
+        session.execute(queryOf(query, params))
+    }
+
     fun Row.toTotrinnskontroll(): Totrinnskontroll {
         return Totrinnskontroll(
             id = uuid("id"),
