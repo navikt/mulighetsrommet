@@ -26,7 +26,7 @@ export const gjennomforingDetaljerSchema = z
       .min(1, "Du må velge ansvarlig enhet"),
     arrangorKontaktpersoner: z.string().array(),
     oppmoteSted: z.string().nullable(),
-    deltidsprosent: z.number(),
+    deltidsprosent: z.number({ error: "Du må velge en deltidsprosent mellom 0 og 100" }).nullable(),
     tilgjengeligForArrangorDato: z.string().nullable(),
   })
   .loose();

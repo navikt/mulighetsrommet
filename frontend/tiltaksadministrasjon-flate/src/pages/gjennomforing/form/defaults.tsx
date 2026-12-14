@@ -62,7 +62,7 @@ export function defaultGjennomforingData(
       faneinnhold: veilederinfo?.faneinnhold ?? avtale.faneinnhold,
       kontaktpersoner: veilederinfo?.kontaktpersoner ?? [],
     },
-    deltidsprosent: gjennomforing?.deltidsprosent ?? 100,
+    deltidsprosent: gjennomforing?.deltidsprosent ?? null,
     tilgjengeligForArrangorDato: gjennomforing?.tilgjengeligForArrangorDato ?? null,
     amoKategorisering: toAmoKategoriseringRequest(effectiveOpplaring),
     utdanningslop: effectiveOpplaring?.utdanningslop

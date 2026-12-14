@@ -23,7 +23,7 @@ export function kreverDirekteVedtak(tiltakstype: TiltakstypeKompaktDto) {
 }
 
 export function kreverDeltidsprosent(tiltakstype: TiltakstypeKompaktDto) {
-  return harEgenskap(tiltakstype, TiltakstypeEgenskap.KREVER_DELTIDSPROSENT);
+  return harEgenskap(tiltakstype, TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER);
 }
 
 export function kreverUtdanningslop(tiltakskode: Tiltakskode): boolean {

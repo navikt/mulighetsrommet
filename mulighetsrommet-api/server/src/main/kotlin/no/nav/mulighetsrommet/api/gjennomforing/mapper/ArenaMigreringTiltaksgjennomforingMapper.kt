@@ -47,7 +47,8 @@ object ArenaMigreringTiltaksgjennomforingMapper {
                 is GjennomforingAvtale -> gjennomforing.apentForPamelding
                 is GjennomforingEnkeltplass, is GjennomforingArena -> false
             },
-            deltidsprosent = gjennomforing.deltidsprosent,
+            // Arena krever at deltidsprosent er satt
+            deltidsprosent = gjennomforing.deltidsprosent ?: 100.0,
         )
     }
 

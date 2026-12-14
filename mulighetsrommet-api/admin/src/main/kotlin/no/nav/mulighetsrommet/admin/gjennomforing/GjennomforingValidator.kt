@@ -230,13 +230,15 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::antallPlasser,
             )
         }
-        if (ctx.harEgenskap(TiltakstypeEgenskap.KREVER_DELTIDSPROSENT)) {
-            validate(detaljer.deltidsprosent > 0 && detaljer.deltidsprosent <= 100) {
+        if (ctx.harEgenskap(TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER)) {
+            validate(detaljer.deltidsprosent != null && detaljer.deltidsprosent > 0 && detaljer.deltidsprosent <= 100) {
                 FieldError.of(
                     "Du må velge en deltidsprosent mellom 0 og 100",
                     GjennomforingDetaljerRequest::deltidsprosent,
                 )
             }
+        } else {
+            detaljer = detaljer.copy(deltidsprosent = null)
         }
         validateNotNull(detaljer.oppstart) {
             FieldError.of(

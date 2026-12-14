@@ -376,7 +376,9 @@ components:
           type: integer
           format: int32
         deltidsprosent:
-          type: number
+          type:
+          - "null"
+          - number
           format: double
         oppmoteSted:
           type:

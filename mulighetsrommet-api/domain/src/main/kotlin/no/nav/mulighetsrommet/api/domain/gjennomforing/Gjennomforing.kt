@@ -30,7 +30,7 @@ sealed class Gjennomforing {
     abstract val navn: String
     abstract val startDato: LocalDate?
     abstract val sluttDato: LocalDate?
-    abstract val deltidsprosent: Double
+    abstract val deltidsprosent: Double?
     abstract val antallPlasser: Int
     abstract val opprettetTidspunkt: Instant
     abstract val oppdatertTidspunkt: Instant
@@ -130,7 +130,7 @@ data class GjennomforingAvtale(
     override val startDato: LocalDate,
     @Serializable(with = LocalDateSerializer::class)
     override val sluttDato: LocalDate?,
-    override val deltidsprosent: Double,
+    override val deltidsprosent: Double?,
     override val antallPlasser: Int,
     @Serializable(with = InstantSerializer::class)
     override val opprettetTidspunkt: Instant,
@@ -172,7 +172,7 @@ data class GjennomforingEnkeltplass(
     override val startDato: LocalDate?,
     @Serializable(with = LocalDateSerializer::class)
     override val sluttDato: LocalDate?,
-    override val deltidsprosent: Double,
+    override val deltidsprosent: Double?,
     override val antallPlasser: Int,
     @Serializable(with = InstantSerializer::class)
     override val opprettetTidspunkt: Instant,

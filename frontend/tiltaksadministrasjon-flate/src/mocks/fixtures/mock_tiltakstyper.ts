@@ -78,7 +78,10 @@ export const mockTiltakstyper: Record<string, TiltakstypeDto> = {
     gruppe: "Opplæringstiltak",
     sanityId: "eadeb22c-bd89-4298-a5c2-145f112f8e7d",
     features: [TiltakstypeFeature.VISES_I_TILTAKSADMINISTRASJON, TiltakstypeFeature.MIGRERT],
-    egenskaper: [TiltakstypeEgenskap.STOTTER_AVTALER, TiltakstypeEgenskap.KREVER_DELTIDSPROSENT],
+    egenskaper: [
+      TiltakstypeEgenskap.STOTTER_AVTALER,
+      TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
+    ],
     deltakerinfo: null,
     veilederinfo: {
       beskrivelse: null,
@@ -94,7 +97,10 @@ export const mockTiltakstyper: Record<string, TiltakstypeDto> = {
     gruppe: "Opplæringstiltak",
     sanityId: "7f353dcd-37c2-42f8-bab6-ac2a60669839",
     features: [TiltakstypeFeature.VISES_I_TILTAKSADMINISTRASJON, TiltakstypeFeature.MIGRERT],
-    egenskaper: [TiltakstypeEgenskap.STOTTER_AVTALER, TiltakstypeEgenskap.KREVER_DELTIDSPROSENT],
+    egenskaper: [
+      TiltakstypeEgenskap.STOTTER_AVTALER,
+      TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
+    ],
     deltakerinfo: null,
     veilederinfo: {
       beskrivelse: null,
@@ -110,7 +116,10 @@ export const mockTiltakstyper: Record<string, TiltakstypeDto> = {
     gruppe: null,
     sanityId: "31e72dd8-ad05-4e81-a7f9-fd4c8f295864",
     features: [TiltakstypeFeature.VISES_I_TILTAKSADMINISTRASJON, TiltakstypeFeature.MIGRERT],
-    egenskaper: [TiltakstypeEgenskap.STOTTER_AVTALER, TiltakstypeEgenskap.KREVER_DELTIDSPROSENT],
+    egenskaper: [
+      TiltakstypeEgenskap.STOTTER_AVTALER,
+      TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
+    ],
     deltakerinfo: null,
     veilederinfo: {
       beskrivelse: null,
