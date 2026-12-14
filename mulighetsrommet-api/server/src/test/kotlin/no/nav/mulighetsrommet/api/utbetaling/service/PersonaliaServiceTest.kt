@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.api.utbetaling.service
 
+import arrow.core.left
 import arrow.core.right
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.should
@@ -10,6 +11,7 @@ import io.mockk.mockk
 import no.nav.mulighetsrommet.admin.navenhet.GetNavEnhet
 import no.nav.mulighetsrommet.admin.navenhet.NavEnhetDtoQuery
 import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerClient
+import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerError
 import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerPersonalia
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2Client
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2EnhetDto
@@ -560,6 +562,14 @@ class PersonaliaServiceTest : FunSpec({
                     it.region() shouldBe oppfolgingEnhet.toDto()
                 }
             }
+        }
+    }
+
+    context("oppfølgingsenheter") {
+        test("gir feil når kallet mot amt-deltaker kaster exception") {
+            coEvery { amtDeltakerClient.hentPersonalia(listOf(deltakerId)) } throws IllegalStateException("timeout")
+
+            createPersonaliaService().getOppfolgingsenheter(listOf(deltakerId)) shouldBe AmtDeltakerError.Error.left()
         }
     }
 })

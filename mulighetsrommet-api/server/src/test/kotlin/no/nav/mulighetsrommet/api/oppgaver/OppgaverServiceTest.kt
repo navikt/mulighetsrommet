@@ -1,5 +1,7 @@
 package no.nav.mulighetsrommet.api.oppgaver
 
+import arrow.core.left
+import arrow.core.right
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.data.forAll
@@ -10,9 +12,17 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldEndWith
+import io.mockk.clearMocks
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerError
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures.underenhet1
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
@@ -43,6 +53,7 @@ import no.nav.mulighetsrommet.api.tilskuddbehandling.db.TilskuddBehandlingStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.Utbetaling
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
+import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -50,6 +61,7 @@ import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.oppgaver.Oppgave
+import no.nav.mulighetsrommet.oppgaver.OppgaveEnhet
 import no.nav.mulighetsrommet.oppgaver.OppgaveType
 import no.nav.mulighetsrommet.oppgaver.OppgaverService
 import java.time.Instant
@@ -58,9 +70,15 @@ import java.util.UUID
 
 class OppgaverServiceTest : FunSpec({
     val database = extension(ApiDatabaseTestListener())
+    val personaliaService = mockk<PersonaliaService>()
+
+    beforeEach {
+        coEvery { personaliaService.getOppfolgingsenheter(any()) } returns emptyMap<UUID, NavEnhetDto>().right()
+    }
 
     afterEach {
         database.truncateAll()
+        clearMocks(personaliaService)
     }
 
     context("tilsagn") {
@@ -74,7 +92,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(tilsagn, TilsagnStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.TILSAGN_TIL_GODKJENNING),
                 tiltakskoder = setOf(),
@@ -115,7 +133,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val roller = setOf(NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK))
 
             service.oppgaver(
@@ -146,7 +164,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilBehandling(tilsagn.id, TotrinnskontrollType.TILSAGN_OPPGJOR, NavAnsattFixture.DonaldDuck.navIdent)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val roller = setOf(NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK))
 
             service.oppgaver(
@@ -167,7 +185,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal hente oppgaver for tilsagn med filter") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
@@ -196,7 +214,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal ikke se oppgaver som ansatt selv har sendt til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
                 avtaler = listOf(AvtaleFixtures.AFT),
@@ -246,7 +264,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(tilsagn4, TilsagnStatus.TIL_OPPGJOR)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             service.oppgaver(
                 oppgavetyper = setOf(),
                 tiltakskoder = setOf(),
@@ -276,7 +294,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(tilsagn3, TilsagnStatus.RETURNERT)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             service.oppgaver(
                 oppgavetyper = setOf(),
                 tiltakskoder = setOf(),
@@ -309,7 +327,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(tilsagn3, TilsagnStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(),
@@ -326,7 +344,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal se oppgaver for returnert tilsagn når ansatt selv har sendt tilsagn til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
                 avtaler = listOf(AvtaleFixtures.AFT),
@@ -374,7 +392,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(tilsagn3, TilsagnStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(),
@@ -395,7 +413,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Arrangor data kommer med") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
@@ -457,7 +475,7 @@ class OppgaverServiceTest : FunSpec({
                 setUtbetalingLinjeStatus(enkeltplassLinje, UtbetalingLinjeStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_GODKJENNING),
@@ -481,7 +499,7 @@ class OppgaverServiceTest : FunSpec({
                 setUtbetalingLinjeStatus(enkeltplassLinje, UtbetalingLinjeStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_GODKJENNING),
@@ -510,7 +528,7 @@ class OppgaverServiceTest : FunSpec({
                 setUtbetalingLinjeStatus(enkeltplassLinje, UtbetalingLinjeStatus.TIL_GODKJENNING)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_GODKJENNING),
@@ -537,7 +555,7 @@ class OppgaverServiceTest : FunSpec({
                 setUtbetalingLinjeStatus(enkeltplassLinje, UtbetalingLinjeStatus.RETURNERT)
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_RETURNERT),
@@ -557,7 +575,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal hente oppgaver for utbetalingslinjer med filter") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 navEnheter = listOf(
@@ -644,7 +662,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal ikke hente oppgaver som ansatt selv har sendt til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
@@ -678,7 +696,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal hente oppgaver selv om ansatt selv har besluttet tilsagnet") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
@@ -732,7 +750,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("Skal bare se oppgaver for kostandssteder som overlapper med ansattes roller") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
@@ -792,7 +810,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("skal ikke se utbetalingslinje oppgaver for avbrutte utbetalinger") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 navEnheter = listOf(
@@ -854,7 +872,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val ansatt = NavAnsattFixture.MikkeMus.medRoller(
                 setOf(
                     NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK),
@@ -907,7 +925,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("filter for utbetaling til avbrytelse er tilgjengelig for attestant, ikke beslutter eller saksbehandler") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             forAll(
                 row(Rolle.OKONOMI_ATTESTANT_GRUPPETILTAK, listOf(OppgaveType.UTBETALING_TIL_AVBRYTELSE)),
                 row(Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK, emptyList()),
@@ -936,7 +954,7 @@ class OppgaverServiceTest : FunSpec({
                 utbetalinger = listOf(utbetaling),
             ).initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
@@ -1021,7 +1039,7 @@ class OppgaverServiceTest : FunSpec({
                 ).map { queries.utbetaling.save(it) }.shouldBeRight()
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             val oppgaver = service.oppgaver(
                 oppgavetyper = setOf(),
@@ -1114,7 +1132,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             forAll(
                 row(
                     NavAnsattFixture.MikkeMus,
@@ -1161,7 +1179,7 @@ class OppgaverServiceTest : FunSpec({
                 },
             ).initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
@@ -1231,7 +1249,7 @@ class OppgaverServiceTest : FunSpec({
                 },
             ).initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             // Skal se oppgave for begge blokkerte utbetalinger, men ikke for utbetaling2 som ikke er blokkert og u4 som ikke har riktig status
             service.oppgaver(
@@ -1299,7 +1317,7 @@ class OppgaverServiceTest : FunSpec({
                 setTilsagnStatus(ekstratilsagn, TilsagnStatus.GODKJENT)
             }.initialize(database.api)
 
-            val oppgaver = OppgaverService(database.api).oppgaver(
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
                 oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
                 tiltakskoder = setOf(),
                 navEnheter = setOf(),
@@ -1313,7 +1331,137 @@ class OppgaverServiceTest : FunSpec({
                 PartialOppgave(deltakerMedEkstratilsagn.id, OppgaveType.DELTAKER_MANGLER_TILSAGN),
             )
             oppgaver.single().link.link shouldBe "/gjennomforinger/${gjennomforing.id}/tilsagn/opprett-tilsagn" +
-                "?type=TILSAGN&periodeStart=2025-01-01&periodeSlutt=2025-03-31&deltakerId=${deltakerMedEkstratilsagn.id}"
+                "?type=TILSAGN&periodeStart=2025-01-01&periodeSlutt=2025-03-31&deltakerId=${deltakerMedEkstratilsagn.id}" +
+                "&kostnadssted=0400"
+        }
+
+        test("bruker oppfølgingsenhet for filtrering når prismodell er tilsagn per deltaker") {
+            val prismodell = Prismodell.TilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(
+                prismodellId = prismodell.id,
+                ansvarligEnhet = NavEnhetFixtures.Innlandet.enhetsnummer,
+            )
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+            val ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+            )
+
+            coEvery {
+                personaliaService.getOppfolgingsenheter(listOf(deltaker.id))
+            } returns mapOf(deltaker.id to NavEnhetFixtures.Gjovik.toDto()).right()
+            val service = OppgaverService(database.api, personaliaService)
+
+            val oppgaver = service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(NavEnhetNummer("0502")),
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            )
+
+            oppgaver shouldHaveSize 1
+            oppgaver.single().enhet shouldBe OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik")
+            oppgaver.single().link.link shouldEndWith "&kostnadssted=0502"
+
+            service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(NavEnhetNummer("0400")),
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            ).shouldBeEmpty()
+        }
+
+        test("bruker ansvarlig enhet når oppfølgingsenhet ikke kan hentes") {
+            val prismodell = Prismodell.TilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(
+                prismodellId = prismodell.id,
+                ansvarligEnhet = NavEnhetFixtures.Innlandet.enhetsnummer,
+            )
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+            val ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+            )
+
+            coEvery {
+                personaliaService.getOppfolgingsenheter(listOf(deltaker.id))
+            } returns AmtDeltakerError.Error.left()
+            val service = OppgaverService(database.api, personaliaService)
+
+            val oppgaver = service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(NavEnhetNummer("0400")),
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            )
+
+            oppgaver shouldHaveSize 1
+            oppgaver.single().enhet?.nummer shouldBe NavEnhetNummer("0400")
+        }
+
+        test("henter ikke oppfølgingsenhet når oppgavetypen ikke er valgt") {
+            val prismodell = Prismodell.TilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(
+                prismodellId = prismodell.id,
+                ansvarligEnhet = NavEnhetFixtures.Innlandet.enhetsnummer,
+            )
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+            val ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+            )
+
+            OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.TILSAGN_TIL_GODKJENNING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = ansatt,
+            )
+
+            coVerify(exactly = 0) { personaliaService.getOppfolgingsenheter(any()) }
         }
 
         test("ordinær annen avtalt pris gir ikke oppgave per deltaker") {
@@ -1332,7 +1480,7 @@ class OppgaverServiceTest : FunSpec({
                 deltakere = listOf(deltaker),
             ).initialize(database.api)
 
-            val oppgaver = OppgaverService(database.api).oppgaver(
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
                 oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
                 tiltakskoder = setOf(),
                 navEnheter = setOf(),
@@ -1353,7 +1501,7 @@ class OppgaverServiceTest : FunSpec({
                 deltakere = listOf(DeltakerFixtures.createDeltaker(gjennomforingId = enkeltplass.id)),
             ).initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val saksbehandlerEnkeltplass = NavAnsattFixture.DonaldDuck.medRoller(
                 setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)),
             )
@@ -1369,6 +1517,24 @@ class OppgaverServiceTest : FunSpec({
                 PartialOppgave(enkeltplass.id, OppgaveType.DELTAKER_MANGLER_TILSAGN),
             )
             oppgaver.single().link.link shouldBe "/gjennomforinger/${enkeltplass.id}/tilsagn/opprett-tilsagn?type=TILSAGN"
+
+            val oppgaverForAnsvarligEnhet = service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(NavEnhetNummer("0400")),
+                arrangorer = setOf(),
+                ansatt = saksbehandlerEnkeltplass,
+            )
+            oppgaverForAnsvarligEnhet shouldHaveSize 1
+
+            val oppgaverForAnnenEnhet = service.oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(NavEnhetFixtures.Gjovik.enhetsnummer),
+                arrangorer = setOf(),
+                ansatt = saksbehandlerEnkeltplass,
+            )
+            oppgaverForAnnenEnhet.shouldBeEmpty()
 
             database.run {
                 val tilsagn = TilsagnFixtures.createTilsagn(gjennomforingId = enkeltplass.id, lopenummer = 1)
@@ -1399,7 +1565,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            OppgaverService(database.api).oppgaver(
+            OppgaverService(database.api, personaliaService).oppgaver(
                 oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
                 tiltakskoder = setOf(),
                 navEnheter = setOf(),
@@ -1429,7 +1595,7 @@ class OppgaverServiceTest : FunSpec({
                 ),
             ).initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.AVTALE_MANGLER_ADMINISTRATOR),
@@ -1466,7 +1632,7 @@ class OppgaverServiceTest : FunSpec({
         val saksbehandlerEnkeltplass = NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)
 
         test("oppgavetyper følger rollene for enkeltplass") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.getOppgavetyper(
                 NavAnsattFixture.DonaldDuck.medRoller(setOf(saksbehandlerEnkeltplass)),
@@ -1492,7 +1658,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter som ikke har opprettet enkeltplass ser oppgave for enkeltplass til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1521,7 +1687,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("enkeltplass til godkjenning vises ikke når deltaker mangler") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1543,7 +1709,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter som har opprettet enkeltplass ser ikke oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1567,7 +1733,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("ansatt uten beslutter-rolle ser ikke oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1591,7 +1757,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter uten tilgang til ansvarlig enhet ser ikke enkeltplass til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1620,7 +1786,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("allerede godkjent enkeltplass gir ikke oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1645,7 +1811,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter ser oppgave når enkeltplass er satt på vent") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1672,7 +1838,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("ansatt uten beslutter-rolle ser ikke satt-på-vent oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1695,7 +1861,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("satt-på-vent enkeltplass vises ikke som til-godkjenning oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1718,7 +1884,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter ser oppgave for prisendring til godkjenning på enkeltplass") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1754,7 +1920,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter ser oppgave for prisendring som er satt på vent") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1787,7 +1953,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("region-filter begrenser enkeltplass oppgaver til riktig region") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             val enkeltplassInnlandet = GjennomforingDboFixtures.EnkelAmo.copy(
                 ansvarligEnhet = NavEnhetFixtures.Innlandet.enhetsnummer,
@@ -1839,7 +2005,7 @@ class OppgaverServiceTest : FunSpec({
         val saksbehandlerEnkeltplass = NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)
 
         test("beslutter som ikke har opprettet behandling ser oppgave til godkjenning") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1864,7 +2030,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter må ha tilgang til alle kostnadssteder for å se tilskuddsbehandling") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val behandling = TilskuddFixtures.Behandling.copy(
                 tilskudd = listOf(
                     TilskuddFixtures.TilskuddVedtakInnvilgelse.copy(
@@ -1888,7 +2054,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            fun oppgaverFor(roller: Set<NavAnsattRolle>) = service.oppgaver(
+            suspend fun oppgaverFor(roller: Set<NavAnsattRolle>) = service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.TILSKUDDBEHANDLING_TIL_GODKJENNING),
                 tiltakskoder = setOf(),
                 navEnheter = setOf(),
@@ -1938,7 +2104,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
             val ansatt = NavAnsattFixture.MikkeMus.medRoller(
                 setOf(
                     NavAnsattRolle.kontorspesifikk(
@@ -1966,7 +2132,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("beslutter som selv har opprettet behandling ser ikke oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -1989,7 +2155,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("saksbehandler for enkeltplasser ser returnert tilskuddsbehandling") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -2027,7 +2193,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("ferdig behandlet tilskuddsbehandling gir ingen oppgave") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             MulighetsrommetTestDomain(
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
@@ -2056,7 +2222,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("region-filter begrenser tilskuddsbehandling oppgaver") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             val behandlingOslo = TilskuddFixtures.Behandling.copy(
                 id = UUID.randomUUID(),
@@ -2098,7 +2264,7 @@ class OppgaverServiceTest : FunSpec({
         }
 
         test("arrangor-filter begrenser tilskuddsbehandling oppgaver") {
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             val behandlingOslo = TilskuddFixtures.Behandling.copy(
                 gjennomforingId = GjennomforingDboFixtures.EnkelFagOgYrke.id,
@@ -2153,7 +2319,7 @@ class OppgaverServiceTest : FunSpec({
                 )
             }.initialize(database.api)
 
-            val service = OppgaverService(database.api)
+            val service = OppgaverService(database.api, personaliaService)
 
             service.oppgaver(
                 oppgavetyper = setOf(OppgaveType.GJENNOMFORING_MANGLER_ADMINISTRATOR),

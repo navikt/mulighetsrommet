@@ -7,6 +7,7 @@ import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.persistence.avtale.createArrayOfAvtaleStatus
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.tilskuddbehandling.db.TilskuddBehandlingStatus
@@ -532,7 +533,6 @@ class OppgaveQueries(private val session: Session) {
     fun getDeltakerManglerTilsagnOppgaveData(
         tiltakskoder: Set<Tiltakskode>?,
         arrangorer: Set<UUID>?,
-        navEnheter: Set<NavEnhetNummer>?,
     ): List<DeltakerManglerTilsagnOppgaveData> {
         @Language("PostgreSQL")
         val query = """
@@ -562,7 +562,6 @@ class OppgaveQueries(private val session: Session) {
                     prismodell.prismodell_type in ('ANSKAFFET_ENKELTPLASS', 'TILSAGN_PER_DELTAKER')
                     and (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
                     and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
-                    and (:nav_enheter::text[] is null or gjennomforing.ansvarlig_enhet = any(:nav_enheter))
             ),
             aktiv_deltaker as not materialized (
                 select deltaker.id, deltaker.gjennomforing_id, deltaker.endret_tidspunkt, deltaker.start_dato, deltaker.slutt_dato
@@ -635,14 +634,14 @@ class OppgaveQueries(private val session: Session) {
         val params = mapOf(
             "tiltakskoder" to tiltakskoder?.let { session.createTextArray(it) },
             "arrangorer" to arrangorer?.let { session.createUuidArray(it) },
-            "nav_enheter" to navEnheter?.let { session.createArrayOfValue(it) { it.value } },
         )
 
         return session.list(queryOf(query, params)) { row ->
             DeltakerManglerTilsagnOppgaveData(
                 id = row.uuid("id"),
                 createdAt = row.localDateTime("created_at"),
-                ansvarligEnhet = OppgaveEnhet(
+                prismodellType = PrismodellType.valueOf(row.string("prismodell_type")),
+                oppgaveEnhet = OppgaveEnhet(
                     nummer = NavEnhetNummer(row.string("ansvarlig_enhet_enhetsnummer")),
                     navn = row.string("ansvarlig_enhet_navn"),
                 ),
@@ -886,7 +885,8 @@ data class DeltakerManglerTilsagnOppgaveData(
     val id: UUID,
     val createdAt: LocalDateTime,
     val periode: Periode,
-    val ansvarligEnhet: OppgaveEnhet,
+    val prismodellType: PrismodellType,
+    val oppgaveEnhet: OppgaveEnhet,
     val gjennomforing: OppgaveGjennomforing,
     val tiltakstype: OppgaveTiltakstype,
     val arrangor: OppgaveArrangor,

@@ -146,6 +146,7 @@ fun Route.tilsagnRoutesBeregning() {
                         defaults.copy(
                             periodeStart = request.periodeStart,
                             periodeSlutt = request.periodeSlutt,
+                            kostnadssted = request.kostnadssted ?: defaults.kostnadssted,
                         )
                     } else {
                         defaults

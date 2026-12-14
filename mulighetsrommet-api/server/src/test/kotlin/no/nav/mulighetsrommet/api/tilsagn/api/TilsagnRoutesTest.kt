@@ -282,7 +282,7 @@ class TilsagnRoutesTest : FunSpec({
         }
     }
 
-    test("standardverdier bruker ansvarlig enhet som kostnadssted bare når enheten finnes i registeret") {
+    test("standardverdier bruker oppgitt enhet som kostnadssted bare når enheten finnes i registeret") {
         withTestApplication(appConfig("AVVIST_SKJERMING")) {
             val claims = getAnsattClaims(ansatt, setOf(generellRolle, saksbehandlerRolle))
             val cases = listOf(
@@ -312,6 +312,32 @@ class TilsagnRoutesTest : FunSpec({
                     response.status shouldBe HttpStatusCode.OK
                     response.body<TilsagnRequest>().kostnadssted shouldBe forventetKostnadssted
                 }
+            }
+
+            klargjorTilsagnPerDeltaker()
+
+            val kostnadsstedCases = listOf(
+                NavEnhetNummer("0502") to NavEnhetNummer("0502"),
+                NavEnhetNummer("0400") to null,
+                NavEnhetNummer("9999") to null,
+                null to null,
+            )
+
+            kostnadsstedCases.forEach { (kostnadssted, forventetKostnadssted) ->
+                val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
+                    bearerAuth(oauth.issueToken(claims = claims).serialize())
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        TilsagnDefaultsRequest(
+                            gjennomforingId = GjennomforingDboFixtures.AFT1.id,
+                            type = TilsagnType.TILSAGN,
+                            kostnadssted = kostnadssted,
+                        ),
+                    )
+                }
+
+                response.status shouldBe HttpStatusCode.OK
+                response.body<TilsagnRequest>().kostnadssted shouldBe forventetKostnadssted
             }
         }
     }

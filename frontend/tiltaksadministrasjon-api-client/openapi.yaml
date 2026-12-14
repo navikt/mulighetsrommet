@@ -8507,9 +8507,14 @@ components:
           - "null"
           - string
           format: uuid
+        kostnadssted:
+          type:
+          - "null"
+          - string
       required:
       - deltaker
       - gjennomforingId
+      - kostnadssted
       - periodeSlutt
       - periodeStart
       - type
