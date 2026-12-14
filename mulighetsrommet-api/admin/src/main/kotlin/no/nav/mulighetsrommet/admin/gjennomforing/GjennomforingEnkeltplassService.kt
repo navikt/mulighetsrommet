@@ -42,7 +42,6 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
@@ -216,8 +215,11 @@ class GjennomforingEnkeltplassService(
             commands.gjennomforing.acquireLock(command.id)
             migrerFraArena(command.id, command.prismodell, norskIdent)
                 .flatMap { gjennomforing ->
-                    opprettOgGodkjennOkonomi(gjennomforing, behandling, endring = "Overført fra Arena")
+                    getEnkeltplassOrError(gjennomforing.id)
+                        .opprettGodkjentOkonomi(behandling.id, behandling.behandletAv, behandling.begrunnelse)
+                        .mapLeft { it.toFieldErrors() }
                 }
+                .map { lagre(it, behandling.behandletAv) }
                 .mapLeft { MigrerEnkeltplassError.Valideringsfeil(it) }
         }
     }
@@ -646,6 +648,9 @@ class GjennomforingEnkeltplassService(
             is EnkeltplassHendelse.OkonomiSattPaVent,
             is EnkeltplassHendelse.PrisendringSattPaVent,
             -> publishPrisinformasjonSattPaVent(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.OkonomiOpprettet,
+            -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
         }
     }
 
@@ -660,6 +665,7 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
         is EnkeltplassHendelse.PrisendringGodkjent -> "Prisendring ble godkjent"
         is EnkeltplassHendelse.PrisendringSattPaVent -> "Prisendring ble satt på vent"
+        is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
     }
 
     private fun QueryContext.getEnkeltplass(id: UUID): Enkeltplass? {
@@ -765,30 +771,6 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(gjennomforing: GjennomforingEnkeltplass) {
         outbox.publish(gjennomforing.id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(gjennomforing))
-    }
-
-    private fun QueryContext.opprettOgGodkjennOkonomi(
-        gjennomforing: GjennomforingEnkeltplass,
-        behandling: TotrinnskontrollBehandling,
-        endring: String,
-    ): Validated<Enkeltplass> {
-        val enkeltplass = getEnkeltplassOrError(gjennomforing.id)
-        return Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        ).godkjenn(Tiltaksadministrasjon).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            repository.enkeltplass.save(
-                enkeltplass.copy(
-                    okonomi = godkjent,
-                    historikk = enkeltplass.historikk + setOfNotNull(enkeltplass.okonomi),
-                ),
-            )
-            publishPrisinformasjonOpprettet(godkjent, gjennomforing.prismodell)
-            logEndring(endring, gjennomforing.id, behandling.behandletAv)
-        }
     }
 
     private fun QueryContext.publishSendtTilBehandling(tilBehandling: Totrinnskontroll, prismodell: Prismodell) {

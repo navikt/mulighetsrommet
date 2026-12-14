@@ -484,6 +484,44 @@ class EnkeltplassTest : FunSpec({
         }
     }
 
+    context("opprettGodkjentOkonomi") {
+        val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+
+        test("oppretter økonomi som godkjennes av systemet") {
+            val enkeltplass = Enkeltplass(gjennomforing, null)
+
+            val (endret, hendelser) = enkeltplass.opprettGodkjentOkonomi(nyKontrollId, behandletAv, "Overført")
+                .shouldBeRight()
+
+            val godkjent = endret.okonomi.shouldNotBeNull()
+            godkjent.id shouldBe nyKontrollId
+            godkjent.entityId shouldBe gjennomforing.id
+            godkjent.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+            godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+            godkjent.behandling.utfortAv shouldBe behandletAv
+            godkjent.behandling.begrunnelse shouldBe "Overført"
+            godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+            endret.gjennomforing shouldBe gjennomforing
+            endret.prisendring.shouldBeNull()
+            endret.historikk shouldBe emptySet()
+            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiOpprettet(godkjent, gjennomforing.prismodell))
+        }
+
+        test("avviser opprettelse når økonomi allerede finnes") {
+            forAll(
+                row(okonomi),
+                row(okonomi.copy(status = TotrinnskontrollStatus.SATT_PA_VENT, beslutning = beslutning)),
+                row(okonomi.copy(status = TotrinnskontrollStatus.RETURNERT, beslutning = tilbaketrukket)),
+                row(godkjentOkonomi),
+            ) { eksisterende ->
+                Enkeltplass(gjennomforing, eksisterende)
+                    .opprettGodkjentOkonomi(nyKontrollId, behandletAv, null)
+                    .shouldBeLeft(EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning)
+            }
+        }
+    }
+
     context("eierskap") {
         test("økonomi og prisendring må tilhøre enkeltplassen og ha riktig kontrolltype") {
             forAll(

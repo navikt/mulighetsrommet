@@ -2169,6 +2169,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         opprettetBegrunnelse = "Utgifter til opplæring er vurdert",
                     )
                 }
+                endringshistorikk(arena.id) shouldBe listOf("Overført fra Arena")
             }
 
             test("migrering krever Navs begrunnelse og endrer ikke gjennomføringen ved blank begrunnelse") {

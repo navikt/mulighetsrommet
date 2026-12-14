@@ -163,6 +163,32 @@ data class Enkeltplass(
         }
     }
 
+    fun opprettGodkjentOkonomi(
+        totrinnskontrollId: UUID,
+        behandletAv: Agent,
+        begrunnelse: String?,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        ensure(okonomi == null) {
+            EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning
+        }
+
+        val godkjent = Totrinnskontroll
+            .opprett(
+                id = totrinnskontrollId,
+                entityId = gjennomforing.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = behandletAv,
+                behandletBegrunnelse = begrunnelse,
+            )
+            .godkjenn(Tiltaksadministrasjon)
+            .mapLeft(EnkeltplassError::Totrinnskontroll)
+            .bind()
+        EnkeltplassEndring(
+            enkeltplass = copy(okonomi = godkjent),
+            hendelser = listOf(EnkeltplassHendelse.OkonomiOpprettet(godkjent, gjennomforing.prismodell)),
+        )
+    }
+
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }
