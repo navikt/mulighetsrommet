@@ -19,5 +19,9 @@ internal fun EnkeltplassError.toBeslutningError(): EnkeltplassBeslutningError = 
         listOf(FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.")),
     )
 
+    EnkeltplassError.ForslagTrukketTilbake -> EnkeltplassBeslutningError.ForslagTrukketTilbake(
+        "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes.",
+    )
+
     is EnkeltplassError.Totrinnskontroll -> EnkeltplassBeslutningError.Valideringsfeil(error.toFieldErrors())
 }

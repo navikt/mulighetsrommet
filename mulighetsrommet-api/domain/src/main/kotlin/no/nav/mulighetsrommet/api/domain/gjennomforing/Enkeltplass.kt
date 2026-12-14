@@ -29,17 +29,39 @@ data class Enkeltplass(
         }
     }
 
+    fun godkjennOkonomi(
+        forventetTotrinnskontrollId: UUID,
+        besluttetAv: NavIdent,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        val kontroll = kontrollTilBeslutning(forventetTotrinnskontrollId).bind()
+
+        val godkjent = kontroll.godkjenn(besluttetAv)
+            .mapLeft(EnkeltplassError::Totrinnskontroll)
+            .bind()
+        when (prisendring) {
+            null -> EnkeltplassEndring(
+                enkeltplass = copy(okonomi = godkjent),
+                hendelser = listOf(EnkeltplassHendelse.OkonomiGodkjent(godkjent, gjennomforing.prismodell)),
+            )
+
+            else -> EnkeltplassEndring(
+                enkeltplass = copy(
+                    gjennomforing = gjennomforing.copy(prismodell = prisendring.prismodell),
+                    okonomi = godkjent,
+                    prisendring = null,
+                    historikk = historikk + setOfNotNull(okonomi),
+                ),
+                hendelser = listOf(EnkeltplassHendelse.PrisendringGodkjent(godkjent, prisendring.prismodell)),
+            )
+        }
+    }
+
     fun settOkonomiPaVent(
         forventetTotrinnskontrollId: UUID,
         besluttetAv: NavIdent,
         begrunnelse: String?,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
-        val kontroll = ensureNotNull(prisendring?.totrinnskontroll ?: okonomi) {
-            EnkeltplassError.OkonomiIkkeSendtTilGodkjenning
-        }
-        ensure(kontroll.id == forventetTotrinnskontrollId) {
-            EnkeltplassError.GrunnlagEndret
-        }
+        val kontroll = kontrollTilBeslutning(forventetTotrinnskontrollId).bind()
 
         val paVent = kontroll.settPaVent(besluttetAv, begrunnelse)
             .mapLeft(EnkeltplassError::Totrinnskontroll)
@@ -59,6 +81,21 @@ data class Enkeltplass(
 
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
+    }
+
+    private fun kontrollTilBeslutning(
+        forventetTotrinnskontrollId: UUID,
+    ): Either<EnkeltplassError, Totrinnskontroll> = either {
+        val kontroll = ensureNotNull(prisendring?.totrinnskontroll ?: okonomi) {
+            EnkeltplassError.OkonomiIkkeSendtTilGodkjenning
+        }
+        ensure(totrinnskontroller().none { it.id == forventetTotrinnskontrollId && it.status == TotrinnskontrollStatus.RETURNERT }) {
+            EnkeltplassError.ForslagTrukketTilbake
+        }
+        ensure(kontroll.id == forventetTotrinnskontrollId) {
+            EnkeltplassError.GrunnlagEndret
+        }
+        kontroll
     }
 
     data class Prisendring(
