@@ -4,6 +4,7 @@ import com.github.kagkarlsson.scheduler.serializer.Serializer
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
+import kotlinx.serialization.serializerOrNull
 import java.nio.charset.StandardCharsets
 
 /**
@@ -15,7 +16,7 @@ import java.nio.charset.StandardCharsets
 class DbSchedulerKotlinSerializer : Serializer {
     override fun serialize(data: Any?): ByteArray? {
         if (data == null) return null
-        val serializer = serializer(data.javaClass)
+        val serializer = findSealedSerializer(data.javaClass) ?: serializer(data.javaClass)
         return Json.encodeToString(serializer, data).toByteArray(StandardCharsets.UTF_8)
     }
 
@@ -25,7 +26,15 @@ class DbSchedulerKotlinSerializer : Serializer {
         // https://stackoverflow.com/questions/64284767/replace-jackson-with-kotlinx-serialization-in-javalin-framework/64285478#64285478
 
         @Suppress("UNCHECKED_CAST")
-        val deserializer = serializer(clazz) as KSerializer<T>
+        val deserializer = (findSealedSerializer(clazz) ?: serializer(clazz)) as KSerializer<T>
         return Json.decodeFromString(deserializer, String(serializedData, StandardCharsets.UTF_8))
+    }
+
+    private fun findSealedSerializer(type: Class<*>): KSerializer<Any>? {
+        if (type.isSealed) {
+            serializerOrNull(type)?.let { return it }
+        }
+        return type.superclass?.let(::findSealedSerializer)
+            ?: type.interfaces.firstNotNullOfOrNull(::findSealedSerializer)
     }
 }

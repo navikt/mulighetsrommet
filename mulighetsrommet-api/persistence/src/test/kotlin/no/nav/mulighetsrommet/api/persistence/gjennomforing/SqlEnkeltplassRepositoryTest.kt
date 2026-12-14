@@ -102,7 +102,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             repository.enkeltplass.save(enkeltplass)
             val endring = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Mangler dokumentasjon").shouldBeRight()
 
-            repository.enkeltplass.save(endring)
+            repository.enkeltplass.save(endring.enkeltplass)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             val paVent = lagret.okonomi.shouldNotBeNull()
@@ -124,8 +124,8 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             repository.enkeltplass.getOrError(EnkelAmo.id) shouldBe enkeltplass
             val endring = enkeltplass.settOkonomiPaVent(prisendring.totrinnskontroll.id, besluttetAv, "Feil pris").shouldBeRight()
 
-            repository.enkeltplass.save(endring)
-            repository.enkeltplass.save(endring)
+            repository.enkeltplass.save(endring.enkeltplass)
+            repository.enkeltplass.save(endring.enkeltplass)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
             lagret.okonomi shouldBe godkjentOkonomi

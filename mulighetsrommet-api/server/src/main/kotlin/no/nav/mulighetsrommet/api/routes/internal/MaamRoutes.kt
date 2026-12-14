@@ -63,11 +63,11 @@ fun Route.maamRoutes() {
                 task<StartInitialLoadTiltaksgjennomforingRequest>("initial-load-gjennomforinger") { request ->
                     val taskId = if (request.id != null) {
                         val ids = request.id.split(",").map { UUID.fromString(it.trim()) }
-                        initialLoadGjennomforinger.schedule(InitialLoadGjennomforinger.Input(ids = ids))
+                        initialLoadGjennomforinger.schedule(InitialLoadGjennomforinger.Input.ByIds(ids))
                     } else if (request.tiltakstyper != null) {
                         request.tiltakstyper
                             .map { tiltakskode ->
-                                val input = InitialLoadGjennomforinger.Input(tiltakskode = tiltakskode)
+                                val input = InitialLoadGjennomforinger.Input.ByTiltakskode(tiltakskode)
                                 initialLoadGjennomforinger.schedule(input)
                             }
                             .first()
