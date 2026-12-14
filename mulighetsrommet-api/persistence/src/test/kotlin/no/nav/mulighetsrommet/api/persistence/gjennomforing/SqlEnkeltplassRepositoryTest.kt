@@ -21,25 +21,17 @@ import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.EnkelAmo
 import no.nav.mulighetsrommet.model.NOK
 import java.sql.SQLException
-import java.time.Instant
 import java.util.UUID
 
 class SqlEnkeltplassRepositoryTest : FunSpec({
     val database = extension(SqlAdminDatabaseTestListener())
     val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
     val besluttetAv = NavAnsattFixture.MikkeMus.navIdent
-    val okonomi = Totrinnskontroll(
+    val okonomi = Totrinnskontroll.opprett(
         id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03"),
         entityId = EnkelAmo.id,
         type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-        status = TotrinnskontrollStatus.TIL_BEHANDLING,
-        behandling = Totrinnskontroll.Behandling(
-            utfortAv = behandletAv,
-            tidspunkt = Instant.parse("2026-01-01T10:00:00Z"),
-            begrunnelse = "Skolepenger",
-            aarsaker = emptyList(),
-        ),
-        beslutning = null,
+        behandletAv = behandletAv,
     )
     val godkjentOkonomi = okonomi.godkjenn(besluttetAv).shouldBeRight()
     val prisendring = Enkeltplass.Prisendring(
@@ -304,24 +296,12 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
 
     test("henter gjeldende økonomi fra referansen og ikke fra nyeste kontroll") {
         database.runAndRollback {
-            val nyereReturnert = Totrinnskontroll(
+            val nyereReturnert = Totrinnskontroll.opprett(
                 id = UUID.randomUUID(),
                 entityId = EnkelAmo.id,
                 type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-                status = TotrinnskontrollStatus.RETURNERT,
-                behandling = Totrinnskontroll.Behandling(
-                    utfortAv = behandletAv,
-                    tidspunkt = Instant.parse("2026-02-01T10:00:00Z"),
-                    begrunnelse = null,
-                    aarsaker = emptyList(),
-                ),
-                beslutning = Totrinnskontroll.Beslutning(
-                    utfortAv = besluttetAv,
-                    tidspunkt = Instant.parse("2026-02-02T10:00:00Z"),
-                    begrunnelse = null,
-                    aarsaker = emptyList(),
-                ),
-            )
+                behandletAv = behandletAv,
+            ).returner(besluttetAv).shouldBeRight()
             val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
                 okonomi = godkjentOkonomi,
                 historikk = setOf(nyereReturnert),

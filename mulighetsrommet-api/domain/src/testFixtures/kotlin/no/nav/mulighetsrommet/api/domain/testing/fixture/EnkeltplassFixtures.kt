@@ -6,7 +6,6 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
@@ -49,18 +48,12 @@ object EnkeltplassFixtures {
         ansvarligEnhet = AnsvarligEnhet(NavEnhetFixtures.Innlandet.enhetsnummer, NavEnhetFixtures.Innlandet.navn),
     )
 
-    val okonomi = Totrinnskontroll(
+    val okonomi = Totrinnskontroll.opprett(
         id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03"),
         entityId = gjennomforing.id,
         type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-        status = TotrinnskontrollStatus.TIL_BEHANDLING,
-        behandling = Totrinnskontroll.Behandling(
-            utfortAv = NavAnsattFixture.DonaldDuck.navIdent,
-            tidspunkt = Instant.parse("2026-01-01T10:00:00Z"),
-            begrunnelse = "Skolepenger",
-            aarsaker = emptyList(),
-        ),
-        beslutning = null,
+        behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+        behandletBegrunnelse = "Skolepenger",
     )
 
     val prisendring = Enkeltplass.Prisendring(
@@ -68,18 +61,12 @@ object EnkeltplassFixtures {
             id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a04"),
             totalbelop = 2000.NOK,
         ),
-        totrinnskontroll = Totrinnskontroll(
+        totrinnskontroll = Totrinnskontroll.opprett(
             id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a05"),
             entityId = gjennomforing.id,
             type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
-            status = TotrinnskontrollStatus.TIL_BEHANDLING,
-            behandling = Totrinnskontroll.Behandling(
-                utfortAv = NavAnsattFixture.DonaldDuck.navIdent,
-                tidspunkt = Instant.parse("2026-01-01T10:00:00Z"),
-                begrunnelse = "Skolepenger",
-                aarsaker = emptyList(),
-            ),
-            beslutning = null,
+            behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+            behandletBegrunnelse = "Skolepenger",
         ),
     )
 }
