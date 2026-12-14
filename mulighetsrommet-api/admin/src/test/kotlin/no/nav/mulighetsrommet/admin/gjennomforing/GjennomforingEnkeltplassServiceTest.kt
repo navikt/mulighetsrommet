@@ -1014,10 +1014,13 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val returnert = publiserte[1].shouldBeTypeOf<PrisinformasjonReturnert>()
                 returnert.gjennomforingId shouldBe soktInn.id
                 returnert.payload.totrinnskontrollId shouldBe forsteBehandling.id
+                returnert.payload.besluttetAv shouldBe HendelseAgent.NavAnsatt(besluttetAv)
 
                 val tilBehandling = publiserte[2].shouldBeTypeOf<PrisinformasjonTilBehandling>()
                 tilBehandling.gjennomforingId shouldBe soktInn.id
                 tilBehandling.payload.totrinnskontrollId shouldBe andreBehandling.id
+
+                endringshistorikk(soktInn.id) shouldBe listOf("Pris og betalingsbetingelser endret", "Deltaker søkt inn")
             }
 
             test("bare siste økonomiforslag kan godkjennes etter prisendring") {
@@ -1210,6 +1213,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         it.beslutning?.begrunnelse shouldBe "Kan ikke endre prismodelltype etter at økonomien er godkjent"
                     }
                 }
+                endringshistorikk(soktInn.id) shouldBe listOf("Enkeltplass ble godkjent", "Deltaker søkt inn")
             }
 
             test("avviser eksisterende prisendring ved ny prisendring mens økonomi er GODKJENT") {
@@ -1242,9 +1246,17 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val publiserte = hendelser().shouldHaveSize(5)
                 val returnert = publiserte[3].shouldBeTypeOf<PrisinformasjonReturnert>()
                 returnert.payload.totrinnskontrollId shouldBe forsteBehandling.id
+                returnert.payload.besluttetAv shouldBe HendelseAgent.NavAnsatt(besluttetAv)
 
                 val tilBehandling = publiserte[4].shouldBeTypeOf<PrisinformasjonTilBehandling>()
                 tilBehandling.payload.totrinnskontrollId shouldBe andreBehandling.id
+
+                endringshistorikk(soktInn.id) shouldBe listOf(
+                    "Prisendring sendt til godkjenning",
+                    "Prisendring sendt til godkjenning",
+                    "Enkeltplass ble godkjent",
+                    "Deltaker søkt inn",
+                )
             }
 
             test("oppretter ny økonomi til godkjenning etter tilbakekalling av første prisinformasjon") {
@@ -1285,7 +1297,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     utkast.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
                     behandling(opprettetAv),
-                ) shouldBeLeft listOf(FieldError.of("Kan ikke endre prismodell før deltaker er søkt inn"))
+                ) shouldBeLeft listOf(FieldError.of("Økonomi har ikke blitt sendt til godkjenning"))
             }
 
             test("oppretter prisendring med status TIL_BEHANDLING når økonomi er GODKJENT") {

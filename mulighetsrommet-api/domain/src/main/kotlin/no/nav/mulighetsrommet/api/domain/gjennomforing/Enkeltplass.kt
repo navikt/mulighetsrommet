@@ -10,6 +10,7 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.NavIdent
+import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import java.util.UUID
 
 data class Enkeltplass(
@@ -54,6 +55,31 @@ data class Enkeltplass(
             enkeltplass = copy(okonomi = tilGodkjenning),
             hendelser = listOf(EnkeltplassHendelse.OkonomiSendtTilGodkjenning(tilGodkjenning, gjennomforing.prismodell)),
         )
+    }
+
+    fun endrePrisinformasjon(
+        totrinnskontrollId: UUID,
+        prisinformasjon: Prismodell,
+        behandletAv: Agent,
+        begrunnelse: String?,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        // Samme endring kan bli behandlet flere ganger
+        if (totrinnskontroller().any { it.id == totrinnskontrollId }) {
+            return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
+        }
+
+        val gjeldende = ensureNotNull(okonomi) {
+            EnkeltplassError.OkonomiIkkeSendtTilGodkjenning
+        }
+        when (gjeldende.status) {
+            TotrinnskontrollStatus.TIL_BEHANDLING,
+            TotrinnskontrollStatus.SATT_PA_VENT,
+            TotrinnskontrollStatus.RETURNERT,
+            -> endreOkonomi(gjeldende, totrinnskontrollId, prisinformasjon, behandletAv, begrunnelse)
+
+            TotrinnskontrollStatus.GODKJENT,
+            -> sendPrisendringTilGodkjenning(totrinnskontrollId, prisinformasjon, behandletAv, begrunnelse)
+        }.bind()
     }
 
     fun godkjennOkonomi(
@@ -108,6 +134,75 @@ data class Enkeltplass(
 
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
+    }
+
+    private fun endreOkonomi(
+        gjeldende: Totrinnskontroll,
+        totrinnskontrollId: UUID,
+        prismodell: Prismodell,
+        behandletAv: Agent,
+        begrunnelse: String?,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        val returnert = gjeldende.takeIf { it.kanBesluttes() }?.let { ventende ->
+            ventende.returner(behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
+        }
+        val tilGodkjenning = Totrinnskontroll.opprett(
+            id = totrinnskontrollId,
+            entityId = gjennomforing.id,
+            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+            behandletAv = behandletAv,
+            behandletBegrunnelse = begrunnelse,
+        )
+        EnkeltplassEndring(
+            enkeltplass = copy(
+                gjennomforing = gjennomforing.copy(prismodell = prismodell),
+                okonomi = tilGodkjenning,
+                historikk = historikk + (returnert ?: gjeldende),
+            ),
+            hendelser = listOfNotNull(
+                returnert?.let { EnkeltplassHendelse.OkonomiReturnert(it, gjennomforing.prismodell) },
+                EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, prismodell),
+            ),
+        )
+    }
+
+    private fun sendPrisendringTilGodkjenning(
+        totrinnskontrollId: UUID,
+        prisinformasjon: Prismodell,
+        behandletAv: Agent,
+        begrunnelse: String?,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        val tilGodkjenning = Totrinnskontroll.opprett(
+            id = totrinnskontrollId,
+            entityId = gjennomforing.id,
+            type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+            behandletAv = behandletAv,
+            behandletBegrunnelse = begrunnelse,
+        )
+        if (prisinformasjon.type != gjennomforing.prismodell.type) {
+            val avvist = tilGodkjenning
+                .returner(Tiltaksadministrasjon, "Kan ikke endre prismodelltype etter at økonomien er godkjent")
+                .mapLeft(EnkeltplassError::Totrinnskontroll)
+                .bind()
+            return@either EnkeltplassEndring(
+                enkeltplass = copy(historikk = historikk + avvist),
+                hendelser = listOf(EnkeltplassHendelse.PrisendringReturnert(avvist, prisinformasjon)),
+            )
+        }
+
+        val returnert = prisendring?.let { ventende ->
+            ventende.totrinnskontroll.returner(behandletAv).mapLeft(EnkeltplassError::Totrinnskontroll).bind()
+        }
+        EnkeltplassEndring(
+            enkeltplass = copy(
+                prisendring = Prisendring(prisinformasjon, tilGodkjenning),
+                historikk = historikk + setOfNotNull(returnert),
+            ),
+            hendelser = listOfNotNull(
+                returnert?.let { EnkeltplassHendelse.PrisendringReturnert(it, prisendring.prismodell) },
+                EnkeltplassHendelse.PrisendringSendtTilGodkjenning(tilGodkjenning, prisinformasjon),
+            ),
+        )
     }
 
     private fun kontrollTilBeslutning(
