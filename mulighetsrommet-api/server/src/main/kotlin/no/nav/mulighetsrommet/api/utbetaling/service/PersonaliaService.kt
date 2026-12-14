@@ -1,12 +1,15 @@
 package no.nav.mulighetsrommet.api.utbetaling.service
 
+import arrow.core.Either
 import arrow.core.getOrElse
+import arrow.core.left
 import arrow.core.toNonEmptySetOrNull
 import io.ktor.http.HttpStatusCode
 import no.nav.mulighetsrommet.admin.navenhet.GetNavEnhet
 import no.nav.mulighetsrommet.admin.navenhet.NavEnhetDtoQuery
 import no.nav.mulighetsrommet.admin.personalia.tilBrukertekst
 import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerClient
+import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerError
 import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerPersonalia
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2Client
 import no.nav.mulighetsrommet.api.clients.norg2.NorgError
@@ -15,6 +18,7 @@ import no.nav.mulighetsrommet.api.clients.pdl.PdlGradering
 import no.nav.mulighetsrommet.api.clients.pdl.PdlIdent
 import no.nav.mulighetsrommet.api.clients.tilgangsmaskin.TilgangsmaskinClient
 import no.nav.mulighetsrommet.api.clients.tilgangsmaskin.TilgangsmaskinResult
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
@@ -25,7 +29,9 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.ProblemDetail
 import no.nav.mulighetsrommet.tokenprovider.AccessType
+import org.slf4j.LoggerFactory
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 
 class PersonaliaService(
     private val hentPersonOgGeografiskTilknytningQuery: HentAdressebeskyttetPersonMedGeografiskTilknytningBolkPdlQuery,
@@ -34,6 +40,8 @@ class PersonaliaService(
     private val tilgangsmaskinClient: TilgangsmaskinClient,
     private val navEnhetDtoQuery: NavEnhetDtoQuery,
 ) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     sealed class OnBehalfOf {
         data object Arrangor : OnBehalfOf()
         data class NavAnsatt(val token: AccessType.OBO.AzureAd) : OnBehalfOf()
@@ -83,6 +91,27 @@ class PersonaliaService(
                 avvistGrunn = avvistGrunn,
                 gradering = Gradering.from(p.adressebeskyttelse, avvistGrunn, p.erSkjermet),
             )
+        }
+    }
+
+    suspend fun getOppfolgingsenheter(deltakerIds: List<UUID>): Either<AmtDeltakerError, Map<UUID, NavEnhetDto>> {
+        val amtPersonalia = try {
+            amtDeltakerClient.hentPersonalia(deltakerIds)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.warn("Kall mot amt-deltaker for oppfølgingsenheter feilet", e)
+            return AmtDeltakerError.Error.left()
+        }
+
+        return amtPersonalia.map { personalia ->
+            personalia
+                .mapNotNull { p ->
+                    p.oppfolgingEnhet
+                        ?.let { navEnhetDtoQuery.execute(GetNavEnhet(it)) }
+                        ?.let { p.deltakerId to it }
+                }
+                .toMap()
         }
     }
 

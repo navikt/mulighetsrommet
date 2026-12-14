@@ -1,5 +1,6 @@
 package no.nav.mulighetsrommet.oppgaver
 
+import arrow.core.getOrElse
 import arrow.core.nonEmptySetOf
 import arrow.core.toNonEmptySetOrThrow
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerService
@@ -12,17 +13,25 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiBeslutningContext
+import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.tilskuddbehandling.db.TilskuddBehandlingStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
+import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskLocalDateTime
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Tiltakskode
+import org.slf4j.LoggerFactory
 import java.util.UUID
 
-class OppgaverService(val db: ApiDatabase) {
+class OppgaverService(
+    val db: ApiDatabase,
+    private val personaliaService: PersonaliaService,
+) {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     fun getOppgavetyper(ansatt: NavAnsatt): List<OppgaveTypeDto> {
         val roller = ansatt.roller.map { it.rolle }.toSet()
 
@@ -31,103 +40,109 @@ class OppgaverService(val db: ApiDatabase) {
             .map { OppgaveTypeDto(navn = it.navn, type = it) }
     }
 
-    fun oppgaver(
+    suspend fun oppgaver(
         oppgavetyper: Set<OppgaveType>,
         tiltakskoder: Set<Tiltakskode>,
         navEnheter: Set<NavEnhetNummer>,
         arrangorer: Set<UUID>,
         ansatt: NavAnsatt,
-    ): List<Oppgave> = db.transaction {
-        val oppgaver = buildList {
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.TILSAGN }) {
-                addAll(
-                    tilsagnOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        kostnadssteder = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-                addAll(
-                    tilsagnManglerOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        arrangorer = arrangorer,
-                        kostnadssteder = navEnheter,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.UTBETALING_LINJE }) {
-                addAll(
-                    utbetalingLinjeOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        kostnadssteder = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.UTBETALING }) {
-                addAll(
-                    utbetalingBehandlingOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        kostnadssteder = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-                addAll(
-                    utbetalingManglerTilsangOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        kostnadssteder = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.AVTALE }) {
-                addAll(
-                    avtaleOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        navEnheter = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.GJENNOMFORING }) {
-                addAll(
-                    gjennomforingOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        navEnheter = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.ENKELTPLASS }) {
-                addAll(
-                    enkeltplassOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        navEnheter = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
-            }
-            if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.TILSKUDDBEHANDLING }) {
-                addAll(
-                    tilskuddBehandlingOppgaver(
-                        tiltakskoder = tiltakskoder,
-                        kostnadssteder = navEnheter,
-                        arrangorer = arrangorer,
-                        ansatt = ansatt,
-                    ),
-                )
+    ): List<Oppgave> {
+        val oppgaver = db.transaction {
+            buildList {
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.TILSAGN }) {
+                    addAll(
+                        tilsagnOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            kostnadssteder = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.UTBETALING_LINJE }) {
+                    addAll(
+                        utbetalingLinjeOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            kostnadssteder = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.UTBETALING }) {
+                    addAll(
+                        utbetalingBehandlingOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            kostnadssteder = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                    addAll(
+                        utbetalingManglerTilsangOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            kostnadssteder = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.AVTALE }) {
+                    addAll(
+                        avtaleOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            navEnheter = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.GJENNOMFORING }) {
+                    addAll(
+                        gjennomforingOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            navEnheter = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.ENKELTPLASS }) {
+                    addAll(
+                        enkeltplassOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            navEnheter = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
+                if (oppgavetyper.isEmpty() || oppgavetyper.any { it.kategori == Kategori.TILSKUDDBEHANDLING }) {
+                    addAll(
+                        tilskuddBehandlingOppgaver(
+                            tiltakskoder = tiltakskoder,
+                            kostnadssteder = navEnheter,
+                            arrangorer = arrangorer,
+                            ansatt = ansatt,
+                        ),
+                    )
+                }
             }
         }
 
-        return oppgaver.filter { oppgavetyper.isEmpty() || it.type in oppgavetyper }
+        val deltakerManglerTilsagnOppgaver = if (oppgavetyper.isEmpty() || OppgaveType.DELTAKER_MANGLER_TILSAGN in oppgavetyper) {
+            deltakerManglerTilsagnOppgaver(
+                tiltakskoder = tiltakskoder,
+                kostnadssteder = navEnheter,
+                arrangorer = arrangorer,
+                ansatt = ansatt,
+            )
+        } else {
+            emptyList()
+        }
+
+        return (oppgaver + deltakerManglerTilsagnOppgaver)
+            .filter { oppgavetyper.isEmpty() || it.type in oppgavetyper }
     }
 
     private fun QueryContext.tilsagnOppgaver(
@@ -164,19 +179,37 @@ class OppgaverService(val db: ApiDatabase) {
             .toList()
     }
 
-    private fun QueryContext.tilsagnManglerOppgaver(
+    private suspend fun deltakerManglerTilsagnOppgaver(
         tiltakskoder: Set<Tiltakskode>,
         kostnadssteder: Set<NavEnhetNummer>,
         arrangorer: Set<UUID>,
         ansatt: NavAnsatt,
     ): List<Oppgave> {
-        return queries.oppgave
-            .getDeltakerManglerTilsagnOppgaveData(
+        val data = db.session {
+            queries.oppgave.getDeltakerManglerTilsagnOppgaveData(
                 tiltakskoder = tiltakskoder.ifEmpty { null },
                 arrangorer = arrangorer.ifEmpty { null },
-                navEnheter = kostnadssteder.ifEmpty { null },
             )
-            .asSequence()
+        }.filter { OkonomiAuthorization.erSaksbehandler(ansatt, it.gjennomforing.type).isRight() }
+
+        val deltakerIds = data
+            .filter { it.prismodellType == PrismodellType.TILSAGN_PER_DELTAKER }
+            .mapNotNull { it.deltakerId }
+            .distinct()
+        val oppfolgingsenheter = personaliaService.getOppfolgingsenheter(deltakerIds).getOrElse {
+            log.warn("Klarte ikke hente oppfølgingsenheter fra amt-deltaker, bruker ansvarlig enhet. Feil: $it")
+            emptyMap()
+        }
+
+        return data.asSequence()
+            .map { oppgave ->
+                val oppfolgingsenhet = oppgave.deltakerId
+                    ?.takeIf { oppgave.prismodellType == PrismodellType.TILSAGN_PER_DELTAKER }
+                    ?.let { oppfolgingsenheter[it] }
+                    ?: return@map oppgave
+                oppgave.copy(oppgaveEnhet = OppgaveEnhet(nummer = oppfolgingsenhet.enhetsnummer, navn = oppfolgingsenhet.navn))
+            }
+            .filter { kostnadssteder.isEmpty() || it.oppgaveEnhet.nummer in kostnadssteder }
             .mapNotNull { toOppgave(it, ansatt) }
             .toList()
     }
@@ -503,7 +536,7 @@ private fun toOppgave(data: DeltakerManglerTilsagnOppgaveData, ansatt: NavAnsatt
     id = data.id,
     type = OppgaveType.DELTAKER_MANGLER_TILSAGN,
     navn = OppgaveType.DELTAKER_MANGLER_TILSAGN.navn,
-    enhet = data.ansvarligEnhet,
+    enhet = data.oppgaveEnhet,
     title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
     description = "Det er ikke opprettet tilsagn for deltaker med periode ${data.periode.formatPeriode()}",
     tiltakstype = data.tiltakstype,
@@ -700,7 +733,8 @@ private fun getTilsagnUrlWithQueryParams(oppgave: DeltakerManglerTilsagnOppgaveD
                 "?type=TILSAGN" +
                 "&periodeStart=${oppgave.periode.start}" +
                 "&periodeSlutt=${oppgave.periode.getLastInclusiveDate()}" +
-                "&deltakerId=${requireNotNull(oppgave.deltakerId) { "Deltaker mangler for oppgave på gruppetiltak" }}"
+                "&deltakerId=${requireNotNull(oppgave.deltakerId) { "Deltaker mangler for oppgave på gruppetiltak" }}" +
+                "&kostnadssted=${oppgave.oppgaveEnhet.nummer}"
 
         is OppgaveGjennomforing.Enkeltplass ->
             "/gjennomforinger/${gjennomforing.id}/tilsagn/opprett-tilsagn" +

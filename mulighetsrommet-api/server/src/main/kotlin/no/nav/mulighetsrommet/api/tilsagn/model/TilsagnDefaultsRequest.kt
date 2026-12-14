@@ -4,6 +4,7 @@ package no.nav.mulighetsrommet.api.tilsagn.model
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.serializers.UUIDSerializer
 import java.util.UUID
 
@@ -14,4 +15,5 @@ data class TilsagnDefaultsRequest(
     val periodeStart: String? = null,
     val periodeSlutt: String? = null,
     val deltaker: UUID? = null,
+    val kostnadssted: NavEnhetNummer? = null,
 )

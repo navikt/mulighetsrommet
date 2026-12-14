@@ -19,6 +19,11 @@ export function getTilsagnDefaultsRequest(
     periodeStart: z.iso.date().nullable().parse(searchParams.get("periodeStart")),
     periodeSlutt: z.iso.date().nullable().parse(searchParams.get("periodeSlutt")),
     deltaker: z.uuid().nullable().parse(searchParams.get("deltakerId")),
+    kostnadssted: z
+      .string()
+      .regex(/^\d{4}$/)
+      .nullable()
+      .parse(searchParams.get("kostnadssted")),
   };
 }
 
