@@ -1108,8 +1108,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 database.run {
                     totrinnskontroll.getById(forsteBehandling.id).status shouldBe TotrinnskontrollStatus.RETURNERT
-                    enkeltplassPrisendring.getByGjennomforingId(soktInn.id).shouldBeNull()
                 }
+                service.get(soktInn.id).shouldNotBeNull().prisendring.shouldBeNull()
             }
 
             test("returnerer ny okonomi TIL_BEHANDLING ved påfølgende endrePrisinformasjon") {
@@ -1193,9 +1193,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     }
                 }
 
-                database.run {
-                    enkeltplassPrisendring.getByGjennomforingId(soktInn.id).shouldNotBeNull()
-                }
+                service.get(soktInn.id).shouldNotBeNull().prisendring.shouldNotBeNull()
+                    .totrinnskontroll.id shouldBe prisendring.id
             }
 
             test("returnerer prisendring med endret prismodelltype når økonomi er GODKJENT") {
@@ -1477,8 +1476,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.payload.totrinnskontrollId shouldBe prisendringBehandling.id
                 }
 
+                service.get(soktInn.id).shouldNotBeNull().prisendring.shouldBeNull()
                 database.run {
-                    enkeltplassPrisendring.getByGjennomforingId(soktInn.id).shouldBeNull()
                     totrinnskontroll.getById(prisendringBehandling.id).status shouldBe TotrinnskontrollStatus.RETURNERT
                 }
             }

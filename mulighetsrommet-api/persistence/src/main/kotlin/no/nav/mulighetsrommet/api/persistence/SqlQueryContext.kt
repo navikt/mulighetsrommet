@@ -5,7 +5,6 @@ import no.nav.mulighetsrommet.admin.QueryContext
 import no.nav.mulighetsrommet.admin.arrangor.ArrangorQueryHandler
 import no.nav.mulighetsrommet.admin.avtale.AvtaleQueryHandler
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHandler
-import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
 import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
@@ -33,9 +32,7 @@ import no.nav.mulighetsrommet.api.persistence.avtale.AvtaleQueries
 import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerForslagQueries
 import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerQueries
 import no.nav.mulighetsrommet.api.persistence.endringshistorikk.EndringshistorikkQueries
-import no.nav.mulighetsrommet.api.persistence.gjennomforing.EnkeltplassPrisendringQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
-import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassRepository
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlGjennomforingWriter
 import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
@@ -78,7 +75,6 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
     val delMedBruker = DelMedBrukerQueries(session)
     val gjennomforing = GjennomforingQueries(session)
     val veilederTiltak = VeilederflateTiltakQueries(session)
-    val enkeltplassPrisendring = EnkeltplassPrisendringQueries(session)
     val kafkaProducerRecord = KafkaProducerRecordQueries(session)
     val notifications = NotificationQueries(session)
 
@@ -113,8 +109,6 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
 
     override val commands = object : Commands() {
         override val gjennomforing: GjennomforingWriter = SqlGjennomforingWriter(this@SqlQueryContext.gjennomforing)
-        override val enkeltplassPrisendring: EnkeltplassPrisendringHandler =
-            SqlEnkeltplassPrisendringHandler(this@SqlQueryContext.enkeltplassPrisendring)
         override val notifications: NotificationWriter = SqlNotificationWriter(this@SqlQueryContext.notifications)
     }
 

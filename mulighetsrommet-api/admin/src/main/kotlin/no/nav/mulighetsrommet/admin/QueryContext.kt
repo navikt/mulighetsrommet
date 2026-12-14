@@ -3,7 +3,6 @@ package no.nav.mulighetsrommet.admin
 import no.nav.mulighetsrommet.admin.arrangor.ArrangorQueryHandler
 import no.nav.mulighetsrommet.admin.avtale.AvtaleQueryHandler
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHandler
-import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
 import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
@@ -69,7 +68,6 @@ abstract class QueryContext {
 
     abstract class Commands {
         abstract val gjennomforing: GjennomforingWriter
-        abstract val enkeltplassPrisendring: EnkeltplassPrisendringHandler
         abstract val notifications: NotificationWriter
     }
 

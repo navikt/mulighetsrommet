@@ -14,14 +14,16 @@ data class Enkeltplass(
     val gjennomforing: GjennomforingEnkeltplass,
     val okonomi: Totrinnskontroll?,
     val prisendring: Prisendring? = null,
+    val historikk: Set<Totrinnskontroll> = emptySet(),
 ) {
     init {
+        val kontroller = totrinnskontroller()
+        require(kontroller.all { it.entityId == gjennomforing.id })
+        require(kontroller.distinctBy { it.id }.size == kontroller.size)
         okonomi?.let {
-            require(it.entityId == gjennomforing.id)
             require(it.type == TotrinnskontrollType.ENKELTPLASS_OKONOMI)
         }
         prisendring?.let {
-            require(it.totrinnskontroll.entityId == gjennomforing.id)
             require(it.totrinnskontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING)
             require(it.prismodell.id != gjennomforing.prismodell.id)
         }
@@ -55,6 +57,10 @@ data class Enkeltplass(
                 hendelser = listOf(EnkeltplassHendelse.PrisendringSattPaVent(paVent, prisendringTilBeslutning.prismodell)),
             )
         }
+    }
+
+    fun totrinnskontroller(): List<Totrinnskontroll> {
+        return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }
 
     data class Prisendring(
