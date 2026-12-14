@@ -26,6 +26,8 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassEndring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
@@ -308,7 +310,11 @@ class GjennomforingEnkeltplassService(
             .avbrytGodkjenningHvisNodvendig()
             .map { lagre(it, Tiltaksadministrasjon) }
             .getOrElse { error("Klarte ikke avbryte godkjenning av økonomi for enkeltplass: $it") }
-        logEndring(endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing), deltaker.gjennomforingId, Tiltaksadministrasjon)
+        logEndring(
+            endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing),
+            deltaker.gjennomforingId,
+            Tiltaksadministrasjon,
+        )
     }
 
     fun get(id: UUID): Enkeltplass? = db.session {
@@ -561,7 +567,7 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
         when (hendelse) {
-            is EnkeltplassHendelse.OkonomiSendtTilGodkjenning,
+            is EnkeltplassHendelse.SendtTilGodkjenning,
             -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.OkonomiEndret -> {
@@ -569,25 +575,16 @@ class GjennomforingEnkeltplassService(
                 publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
             }
 
-            is EnkeltplassHendelse.PrisendringSendtTilGodkjenning,
-            -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
-
-            is EnkeltplassHendelse.OkonomiReturnert,
-            is EnkeltplassHendelse.OkonomiTilbakekalt,
-            is EnkeltplassHendelse.PrisendringReturnert,
-            is EnkeltplassHendelse.PrisendringTilbakekalt,
+            is EnkeltplassHendelse.Returnert,
+            is EnkeltplassHendelse.Tilbakekalt,
             -> publishPrisinformasjonReturnert(hendelse.totrinnskontroll, hendelse.prismodell)
 
-            is EnkeltplassHendelse.OkonomiGodkjent,
-            -> publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
-
-            is EnkeltplassHendelse.PrisendringGodkjent -> {
+            is EnkeltplassHendelse.Godkjent -> {
                 publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
                 publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
             }
 
-            is EnkeltplassHendelse.OkonomiSattPaVent,
-            is EnkeltplassHendelse.PrisendringSattPaVent,
+            is EnkeltplassHendelse.SattPaVent,
             -> publishPrisinformasjonSattPaVent(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.OkonomiOpprettet,
@@ -596,16 +593,30 @@ class GjennomforingEnkeltplassService(
     }
 
     private fun EnkeltplassHendelse.endringstekst(): String? = when (this) {
-        is EnkeltplassHendelse.OkonomiSendtTilGodkjenning -> "Økonomi sendt til godkjenning"
+        is EnkeltplassHendelse.SendtTilGodkjenning -> when (rolle) {
+            OKONOMI -> "Økonomi sendt til godkjenning"
+            PRISENDRING -> "Prisendring sendt til godkjenning"
+        }
+
+        is EnkeltplassHendelse.SattPaVent -> when (rolle) {
+            OKONOMI -> "Godkjenning ble satt på vent"
+            PRISENDRING -> "Prisendring ble satt på vent"
+        }
+
+        is EnkeltplassHendelse.Godkjent -> when (rolle) {
+            OKONOMI -> "Enkeltplass ble godkjent"
+            PRISENDRING -> "Prisendring ble godkjent"
+        }
+
+        is EnkeltplassHendelse.Tilbakekalt -> when (rolle) {
+            OKONOMI -> "Økonomi tilbakekalt"
+            PRISENDRING -> "Prisendring tilbakekalt"
+        }
+
+        is EnkeltplassHendelse.Returnert -> null
+
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
-        is EnkeltplassHendelse.PrisendringSendtTilGodkjenning -> "Prisendring sendt til godkjenning"
-        is EnkeltplassHendelse.OkonomiTilbakekalt -> "Økonomi tilbakekalt"
-        is EnkeltplassHendelse.PrisendringTilbakekalt -> "Prisendring tilbakekalt"
-        is EnkeltplassHendelse.OkonomiReturnert, is EnkeltplassHendelse.PrisendringReturnert -> null
-        is EnkeltplassHendelse.OkonomiGodkjent -> "Enkeltplass ble godkjent"
-        is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
-        is EnkeltplassHendelse.PrisendringGodkjent -> "Prisendring ble godkjent"
-        is EnkeltplassHendelse.PrisendringSattPaVent -> "Prisendring ble satt på vent"
+
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
     }
 

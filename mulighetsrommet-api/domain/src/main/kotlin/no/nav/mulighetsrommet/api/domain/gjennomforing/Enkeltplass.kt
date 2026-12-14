@@ -4,6 +4,8 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
@@ -54,7 +56,9 @@ data class Enkeltplass(
         )
         EnkeltplassEndring(
             enkeltplass = copy(okonomi = tilGodkjenning),
-            hendelser = listOf(EnkeltplassHendelse.OkonomiSendtTilGodkjenning(tilGodkjenning, gjennomforing.prismodell)),
+            hendelser = listOf(
+                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, gjennomforing.prismodell),
+            ),
         )
     }
 
@@ -92,7 +96,7 @@ data class Enkeltplass(
                 val tilbakekalt = trekkTilbake(okonomi, behandletAv).bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(okonomi = tilbakekalt),
-                    hendelser = listOf(EnkeltplassHendelse.OkonomiTilbakekalt(tilbakekalt, gjennomforing.prismodell)),
+                    hendelser = listOf(EnkeltplassHendelse.Tilbakekalt(OKONOMI, tilbakekalt, gjennomforing.prismodell)),
                 )
             }
 
@@ -100,7 +104,9 @@ data class Enkeltplass(
                 val tilbakekalt = trekkTilbake(prisendring.totrinnskontroll, behandletAv).bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(prisendring = null, historikk = historikk + tilbakekalt),
-                    hendelser = listOf(EnkeltplassHendelse.PrisendringTilbakekalt(tilbakekalt, prisendring.prismodell)),
+                    hendelser = listOf(
+                        EnkeltplassHendelse.Tilbakekalt(PRISENDRING, tilbakekalt, prisendring.prismodell),
+                    ),
                 )
             }
 
@@ -125,7 +131,7 @@ data class Enkeltplass(
         when (prisendring) {
             null -> EnkeltplassEndring(
                 enkeltplass = copy(okonomi = godkjent),
-                hendelser = listOf(EnkeltplassHendelse.OkonomiGodkjent(godkjent, gjennomforing.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.Godkjent(OKONOMI, godkjent, gjennomforing.prismodell)),
             )
 
             else -> EnkeltplassEndring(
@@ -135,7 +141,7 @@ data class Enkeltplass(
                     prisendring = null,
                     historikk = historikk + setOfNotNull(okonomi),
                 ),
-                hendelser = listOf(EnkeltplassHendelse.PrisendringGodkjent(godkjent, prisendring.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.Godkjent(PRISENDRING, godkjent, prisendring.prismodell)),
             )
         }
     }
@@ -153,12 +159,12 @@ data class Enkeltplass(
         when (prisendring) {
             null -> EnkeltplassEndring(
                 enkeltplass = copy(okonomi = paVent),
-                hendelser = listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.SattPaVent(OKONOMI, paVent, gjennomforing.prismodell)),
             )
 
             else -> EnkeltplassEndring(
                 enkeltplass = copy(prisendring = prisendring.copy(totrinnskontroll = paVent)),
-                hendelser = listOf(EnkeltplassHendelse.PrisendringSattPaVent(paVent, prisendring.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.SattPaVent(PRISENDRING, paVent, prisendring.prismodell)),
             )
         }
     }
@@ -203,7 +209,7 @@ data class Enkeltplass(
                     .bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(prisendring = null, historikk = historikk + returnert),
-                    hendelser = listOf(EnkeltplassHendelse.PrisendringReturnert(returnert, prisendring.prismodell)),
+                    hendelser = listOf(EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell)),
                 )
             }
 
@@ -213,7 +219,7 @@ data class Enkeltplass(
                     .bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(okonomi = returnert),
-                    hendelser = listOf(EnkeltplassHendelse.OkonomiReturnert(returnert, gjennomforing.prismodell)),
+                    hendelser = listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell)),
                 )
             }
 
@@ -249,7 +255,7 @@ data class Enkeltplass(
                 historikk = historikk + (returnert ?: gjeldende),
             ),
             hendelser = listOfNotNull(
-                returnert?.let { EnkeltplassHendelse.OkonomiReturnert(it, gjennomforing.prismodell) },
+                returnert?.let { EnkeltplassHendelse.Returnert(OKONOMI, it, gjennomforing.prismodell) },
                 EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, prismodell),
             ),
         )
@@ -275,7 +281,7 @@ data class Enkeltplass(
                 .bind()
             return@either EnkeltplassEndring(
                 enkeltplass = copy(historikk = historikk + avvist),
-                hendelser = listOf(EnkeltplassHendelse.PrisendringReturnert(avvist, prisinformasjon)),
+                hendelser = listOf(EnkeltplassHendelse.Returnert(PRISENDRING, avvist, prisinformasjon)),
             )
         }
 
@@ -288,8 +294,8 @@ data class Enkeltplass(
                 historikk = historikk + setOfNotNull(returnert),
             ),
             hendelser = listOfNotNull(
-                returnert?.let { EnkeltplassHendelse.PrisendringReturnert(it, prisendring.prismodell) },
-                EnkeltplassHendelse.PrisendringSendtTilGodkjenning(tilGodkjenning, prisinformasjon),
+                returnert?.let { EnkeltplassHendelse.Returnert(PRISENDRING, it, prisendring.prismodell) },
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, tilGodkjenning, prisinformasjon),
             ),
         )
     }

@@ -470,14 +470,19 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 .shouldNotBeNull().okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
         }
 
-        test("godkjenner økonomi og setter besluttelse til GODKJENT") {
+        test("godkjenner økonomi og publiserer gjennomføring") {
             val soktInn = createRequest()
 
             val behandling = behandling(opprettetAv)
             service.soktInn(soktInn, behandling).shouldBeRight()
+            publiserteGjennomforinger().single().prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(1000)
 
             val (_, okonomi) = service.settOkonomiGodkjent(soktInn.id, behandling.id, besluttetAv).shouldBeRight()
 
+            publiserteGjennomforinger().shouldHaveSize(2).last().should {
+                it.id shouldBe soktInn.id
+                it.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(1000)
+            }
             okonomi.shouldNotBeNull().should {
                 it.status shouldBe TotrinnskontrollStatus.GODKJENT
                 it.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
@@ -1550,7 +1555,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
 
                 foreslatt.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
-                publiserteGjennomforinger().shouldHaveSize(1)
+                publiserteGjennomforinger().shouldHaveSize(2)
 
                 service.settOkonomiGodkjent(soktInn.id, prisendring.id, besluttetAv).shouldBeRight()
 
@@ -1564,7 +1569,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 lagret.historikk shouldBe setOf(opprinnelig.okonomi)
                 val godkjentHendelse = hendelser().shouldHaveSize(4).last().shouldBeTypeOf<PrisinformasjonGodkjent>()
                 godkjentHendelse.payload.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
-                publiserteGjennomforinger().shouldHaveSize(2)
+                publiserteGjennomforinger().shouldHaveSize(3).last().should {
+                    it.id shouldBe soktInn.id
+                    it.prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(5000)
+                }
             }
 
             test("duplikatgodkjenning endrer ikke godkjent pris eller publiserer nye hendelser") {

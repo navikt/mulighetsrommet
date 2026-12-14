@@ -12,7 +12,37 @@ sealed interface EnkeltplassHendelse {
     val totrinnskontroll: Totrinnskontroll
     val prismodell: Prismodell
 
-    data class OkonomiSendtTilGodkjenning(
+    enum class Rolle {
+        OKONOMI,
+        PRISENDRING,
+    }
+
+    data class SendtTilGodkjenning(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class SattPaVent(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Godkjent(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Returnert(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Tilbakekalt(
+        val rolle: Rolle,
         override val totrinnskontroll: Totrinnskontroll,
         override val prismodell: Prismodell,
     ) : EnkeltplassHendelse
@@ -22,52 +52,7 @@ sealed interface EnkeltplassHendelse {
         override val prismodell: Prismodell,
     ) : EnkeltplassHendelse
 
-    data class OkonomiReturnert(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class OkonomiTilbakekalt(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class OkonomiGodkjent(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class OkonomiSattPaVent(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
     data class OkonomiOpprettet(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class PrisendringSendtTilGodkjenning(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class PrisendringReturnert(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class PrisendringTilbakekalt(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class PrisendringGodkjent(
-        override val totrinnskontroll: Totrinnskontroll,
-        override val prismodell: Prismodell,
-    ) : EnkeltplassHendelse
-
-    data class PrisendringSattPaVent(
         override val totrinnskontroll: Totrinnskontroll,
         override val prismodell: Prismodell,
     ) : EnkeltplassHendelse

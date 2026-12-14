@@ -9,6 +9,8 @@ import io.kotest.data.row
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
@@ -57,7 +59,7 @@ class EnkeltplassTest : FunSpec({
             endret.prisendring.shouldBeNull()
             endret.historikk shouldBe emptySet()
             hendelser shouldBe listOf(
-                EnkeltplassHendelse.OkonomiSendtTilGodkjenning(tilGodkjenning, gjennomforing.prismodell),
+                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, gjennomforing.prismodell),
             )
         }
 
@@ -129,7 +131,7 @@ class EnkeltplassTest : FunSpec({
                 endret.gjennomforing shouldBe gjennomforing.copy(prismodell = nyPris)
                 endret.prisendring.shouldBeNull()
                 hendelser shouldBe listOf(
-                    EnkeltplassHendelse.OkonomiReturnert(returnert, gjennomforing.prismodell),
+                    EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell),
                     EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, nyPris),
                 )
             }
@@ -166,7 +168,7 @@ class EnkeltplassTest : FunSpec({
             endret.okonomi shouldBe godkjentOkonomi
             endret.historikk shouldBe emptySet()
             hendelser shouldBe listOf(
-                EnkeltplassHendelse.PrisendringSendtTilGodkjenning(nyPrisendring.totrinnskontroll, nyPris),
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, nyPrisendring.totrinnskontroll, nyPris),
             )
         }
 
@@ -186,8 +188,8 @@ class EnkeltplassTest : FunSpec({
             endret.gjennomforing shouldBe gjennomforing
             endret.okonomi shouldBe godkjentOkonomi
             hendelser shouldBe listOf(
-                EnkeltplassHendelse.PrisendringReturnert(returnert, prisendring.prismodell),
-                EnkeltplassHendelse.PrisendringSendtTilGodkjenning(nyPrisendring.totrinnskontroll, nyPris),
+                EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell),
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, nyPrisendring.totrinnskontroll, nyPris),
             )
         }
 
@@ -212,7 +214,7 @@ class EnkeltplassTest : FunSpec({
             endret.gjennomforing shouldBe gjennomforing
             endret.okonomi shouldBe godkjentOkonomi
             endret.prisendring shouldBe prisendring
-            hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringReturnert(avvist, ingenKostnader))
+            hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(PRISENDRING, avvist, ingenKostnader))
         }
 
         test("gjør ingenting når samme endring behandles på nytt") {
@@ -261,7 +263,7 @@ class EnkeltplassTest : FunSpec({
                 endret.gjennomforing shouldBe gjennomforing
                 endret.prisendring.shouldBeNull()
                 endret.historikk shouldBe emptySet()
-                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiTilbakekalt(tilbakekalt, gjennomforing.prismodell))
+                hendelser shouldBe listOf(EnkeltplassHendelse.Tilbakekalt(OKONOMI, tilbakekalt, gjennomforing.prismodell))
             }
         }
 
@@ -278,7 +280,7 @@ class EnkeltplassTest : FunSpec({
             endret.gjennomforing shouldBe gjennomforing
             endret.okonomi shouldBe godkjentOkonomi
             endret.prisendring.shouldBeNull()
-            hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringTilbakekalt(tilbakekalt, prisendring.prismodell))
+            hendelser shouldBe listOf(EnkeltplassHendelse.Tilbakekalt(PRISENDRING, tilbakekalt, prisendring.prismodell))
         }
 
         test("avviser tilbaketrekking av avsluttet totrinnskontroll") {
@@ -330,7 +332,7 @@ class EnkeltplassTest : FunSpec({
                 endret.gjennomforing shouldBe gjennomforing
                 endret.prisendring.shouldBeNull()
                 endret.historikk shouldBe emptySet()
-                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiGodkjent(godkjent, gjennomforing.prismodell))
+                hendelser shouldBe listOf(EnkeltplassHendelse.Godkjent(OKONOMI, godkjent, gjennomforing.prismodell))
             }
         }
 
@@ -346,7 +348,7 @@ class EnkeltplassTest : FunSpec({
             endret.gjennomforing shouldBe gjennomforing.copy(prismodell = prisendring.prismodell)
             endret.prisendring.shouldBeNull()
             endret.historikk shouldBe setOf(godkjentOkonomi)
-            hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringGodkjent(godkjent, prisendring.prismodell))
+            hendelser shouldBe listOf(EnkeltplassHendelse.Godkjent(PRISENDRING, godkjent, prisendring.prismodell))
         }
 
         test("avviser beslutning når økonomi ikke er sendt til godkjenning") {
@@ -413,7 +415,7 @@ class EnkeltplassTest : FunSpec({
             paVent.beslutning.begrunnelse shouldBe "Trenger mer informasjon"
             endret.gjennomforing shouldBe gjennomforing
             endret.prisendring.shouldBeNull()
-            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
+            hendelser shouldBe listOf(EnkeltplassHendelse.SattPaVent(OKONOMI, paVent, gjennomforing.prismodell))
         }
 
         test("setter prisendring på vent uten å endre godkjent økonomi eller gjeldende pris") {
@@ -428,7 +430,7 @@ class EnkeltplassTest : FunSpec({
             endret.okonomi shouldBe godkjentOkonomi
             endret.gjennomforing shouldBe gjennomforing
             hendelser shouldBe listOf(
-                EnkeltplassHendelse.PrisendringSattPaVent(oppdatertPrisendring.totrinnskontroll, prisendring.prismodell),
+                EnkeltplassHendelse.SattPaVent(PRISENDRING, oppdatertPrisendring.totrinnskontroll, prisendring.prismodell),
             )
         }
 
@@ -528,7 +530,7 @@ class EnkeltplassTest : FunSpec({
                 returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
                 endret.gjennomforing shouldBe avbrutt
                 endret.historikk shouldBe emptySet()
-                hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiReturnert(returnert, gjennomforing.prismodell))
+                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell))
             }
         }
 
@@ -549,7 +551,7 @@ class EnkeltplassTest : FunSpec({
                 endret.okonomi shouldBe godkjentOkonomi
                 endret.prisendring.shouldBeNull()
                 endret.gjennomforing shouldBe avbrutt
-                hendelser shouldBe listOf(EnkeltplassHendelse.PrisendringReturnert(returnert, prisendring.prismodell))
+                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell))
             }
         }
 
