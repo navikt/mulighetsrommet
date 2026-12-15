@@ -3,6 +3,7 @@ import { useGjennomforing } from "@/api/gjennomforing/useGjennomforing";
 import { useTilsagn, useTilsagnRequest } from "../detaljer/tilsagnDetaljerLoader";
 import { TotrinnskontrollReturnert } from "@/components/totrinnskontroll/TotrinnskontrollReturnert";
 import { useRequiredParams } from "@/hooks/useRequiredParams";
+import { VStack } from "@navikt/ds-react/Stack";
 
 function useRedigerTilsagnFormData(gjennomforingId: string, tilsagnId: string) {
   const detaljer = useGjennomforing(gjennomforingId);
@@ -25,13 +26,13 @@ export function RedigerTilsagnFormPage() {
   );
 
   return (
-    <>
+    <VStack gap="space-16">
       <TotrinnskontrollReturnert heading="Tilsagnet ble returnert" opprettelse={opprettelse} />
       <TilsagnFormContainer
         gjennomforing={gjennomforing}
         prismodell={prismodell}
         defaults={defaults}
       />
-    </>
+    </VStack>
   );
 }

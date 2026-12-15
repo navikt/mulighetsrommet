@@ -1,11 +1,11 @@
 import { InformationSquareIcon } from "@navikt/aksel-icons";
 import {
-  Alert,
   Button,
   Checkbox,
   CheckboxGroup,
   HGrid,
   HStack,
+  InfoCard,
   Modal,
   Textarea,
   VStack,
@@ -53,7 +53,7 @@ export function AarsakerOgBegrunnelseModal<T>(props: Props<T>) {
       onClose={onClose}
       portal={true}
       header={{
-        icon: <InformationSquareIcon aria-hidden />,
+        icon: <InformationSquareIcon data-color="info" aria-hidden />,
         heading: header,
       }}
     >
@@ -107,9 +107,11 @@ export function AarsakerOgBegrunnelseModal<T>(props: Props<T>) {
               </Button>
             </HStack>
             {errors.map((error) => (
-              <Alert className="self-end" variant="error" size="small">
-                {error.detail}
-              </Alert>
+              <InfoCard data-color="info" key={error.detail} className="self-end">
+                <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+                  {error.detail}
+                </InfoCard.Message>
+              </InfoCard>
             ))}
           </VStack>
         </Modal.Footer>

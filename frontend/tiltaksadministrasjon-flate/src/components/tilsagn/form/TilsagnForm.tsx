@@ -6,7 +6,6 @@ import {
   ValidationError,
 } from "@tiltaksadministrasjon/api-client";
 import {
-  Box,
   Button,
   Heading,
   HGrid,
@@ -73,58 +72,56 @@ export function TilsagnForm(props: Props) {
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(postData)}>
         <VStack gap="space-8">
-          <Box borderColor="neutral-subtle" padding="space-16" borderWidth="1" borderRadius="8">
-            <Heading className="my-3" size="medium" level="3">
-              Tilsagn
-            </Heading>
-            <TwoColumnGrid separator>
-              <VStack gap="space-24">
-                <TextField
-                  size="small"
-                  readOnly
-                  label={tilsagnTekster.type.label}
-                  value={tilsagnTekster.type.beskrivelse(tilsagnstype)}
+          <Heading size="medium" level="3">
+            Tilsagn
+          </Heading>
+          <TwoColumnGrid separator>
+            <VStack gap="space-24">
+              <TextField
+                size="small"
+                readOnly
+                label={tilsagnTekster.type.label}
+                value={tilsagnTekster.type.beskrivelse(tilsagnstype)}
+              />
+              {tilsagnstype === TilsagnType.INVESTERING && <InfomeldingOmInvesteringsTilsagn />}
+              <Suspense fallback={<Loader size="small" />}>
+                <VelgDeltakere gjennomforingId={gjennomforing.id} />
+              </Suspense>
+              <HGrid gap="space-16" align="start" columns={2}>
+                <FormDateInput<TilsagnRequest>
+                  name="periodeStart"
+                  label={tilsagnTekster.periode.start.label}
+                  fromDate={fromDate}
+                  toDate={toDate}
                 />
-                {tilsagnstype === TilsagnType.INVESTERING && <InfomeldingOmInvesteringsTilsagn />}
-                <Suspense fallback={<Loader size="small" />}>
-                  <VelgDeltakere gjennomforingId={gjennomforing.id} />
-                </Suspense>
-                <HGrid gap="space-16" align="start" columns={2}>
-                  <FormDateInput<TilsagnRequest>
-                    name="periodeStart"
-                    label={tilsagnTekster.periode.start.label}
-                    fromDate={fromDate}
-                    toDate={toDate}
-                  />
-                  <FormDateInput<TilsagnRequest>
-                    name="periodeSlutt"
-                    label={tilsagnTekster.periode.slutt.label}
-                    fromDate={fromDate}
-                    toDate={toDate}
-                  />
-                </HGrid>
-                <VelgKostnadssted name="kostnadssted" />
-                {props.beregningInput}
+                <FormDateInput<TilsagnRequest>
+                  name="periodeSlutt"
+                  label={tilsagnTekster.periode.slutt.label}
+                  fromDate={fromDate}
+                  toDate={toDate}
+                />
+              </HGrid>
+              <VelgKostnadssted name="kostnadssted" />
+              {props.beregningInput}
+              <FormTextarea<TilsagnRequest>
+                name="kommentar"
+                label={tilsagnTekster.kommentar.label}
+                maxLength={500}
+              />
+              {stotterBeskrivelseTilArrangor(gjennomforing.type) && (
                 <FormTextarea<TilsagnRequest>
-                  name="kommentar"
-                  label={tilsagnTekster.kommentar.label}
-                  maxLength={500}
+                  name="beskrivelse"
+                  label={tilsagnTekster.beskrivelse.label}
+                  maxLength={250}
                 />
-                {stotterBeskrivelseTilArrangor(gjennomforing.type) && (
-                  <FormTextarea<TilsagnRequest>
-                    name="beskrivelse"
-                    label={tilsagnTekster.beskrivelse.label}
-                    maxLength={250}
-                  />
-                )}
-              </VStack>
-              <VStack>
-                <PrisOgBetalingsbetingelser prismodell={props.prismodell} />
-                <Separator />
-                <TilsagnBeregningPreview />
-              </VStack>
-            </TwoColumnGrid>
-          </Box>
+              )}
+            </VStack>
+            <VStack>
+              <PrisOgBetalingsbetingelser prismodell={props.prismodell} />
+              <Separator />
+              <TilsagnBeregningPreview />
+            </VStack>
+          </TwoColumnGrid>
           <VStack gap="space-8">
             <HStack gap="space-8" justify={"end"}>
               <ValideringsfeilOppsummering />
