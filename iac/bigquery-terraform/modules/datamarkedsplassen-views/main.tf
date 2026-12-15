@@ -555,6 +555,12 @@ module "mr_api_gjennomforing_enkeltplass_godkjenn_okonomi_view" {
         type        = "TIMESTAMP"
         description = "Totrinnskontroll besluttet tidspunkt"
       },
+      {
+        mode        = "NULLABLE"
+        name        = "totrinnskontroll_besluttet_av"
+        type        = "STRING"
+        description = "Hvem besluttet totrinnskontrollen"
+      }
     ]
   )
   view_query = <<EOF
@@ -563,7 +569,21 @@ with siste_totrinnskontroll as (
         entity_id,
         type,
         status,
+        CASE
+          WHEN behandlet_av IS NULL THEN NULL
+          WHEN behandlet_av = 'Tiltaksadministrasjon' THEN 'Tiltaksadministrasjon'
+          WHEN behandlet_av = 'Arena' THEN 'Arena'
+          WHEN behandlet_av = 'Arrangor' THEN 'Arrangor'
+          ELSE 'NavIdent'
+        END AS behandlet_av,
         behandlet_tidspunkt,
+        CASE
+          WHEN besluttet_av IS NULL THEN NULL
+          WHEN besluttet_av = 'Tiltaksadministrasjon' THEN 'Tiltaksadministrasjon'
+          WHEN besluttet_av = 'Arena' THEN 'Arena'
+          WHEN besluttet_av = 'Arrangor' THEN 'Arrangor'
+          ELSE 'NavIdent'
+        END AS besluttet_av,
         besluttet_tidspunkt
     from `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_totrinnskontroll`
     where type in ('ENKELTPLASS_OKONOMI', 'ENKELTPLASS_PRISENDRING')
@@ -577,7 +597,8 @@ select
     tk.type as totrinnskontroll_type,
     tk.status as totrinnskontroll_status,
     tk.behandlet_tidspunkt as totrinnskontroll_behandlet_tidspunkt,
-    tk.besluttet_tidspunkt as totrinnskontroll_besluttet_tidspunkt
+    tk.besluttet_tidspunkt as totrinnskontroll_besluttet_tidspunkt,
+    tk.besluttet_av as totrinnskontroll_besluttet_av
 from `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_gjennomforing` g
 inner join `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_prismodell` p on p.id = g.prismodell_id
 inner join siste_totrinnskontroll tk on tk.entity_id = g.id
