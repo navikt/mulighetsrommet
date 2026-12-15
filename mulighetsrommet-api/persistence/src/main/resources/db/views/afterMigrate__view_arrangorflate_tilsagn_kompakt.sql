@@ -11,7 +11,9 @@ select tilsagn.id,
        arrangor.organisasjonsnummer as arrangor_organisasjonsnummer,
        arrangor.navn                as arrangor_navn,
        tiltakstype.tiltakskode      as tiltakskode,
-       tiltakstype.navn             as tiltakstype_navn
+       tiltakstype.navn             as tiltakstype_navn,
+       nav_enhet.navn               as kostnadssted_navn,
+       nav_enhet.enhetsnummer       as kostnadssted_enhetsnummer
 from tilsagn
          inner join nav_enhet on nav_enhet.enhetsnummer = tilsagn.kostnadssted
          inner join gjennomforing on gjennomforing.id = tilsagn.gjennomforing_id

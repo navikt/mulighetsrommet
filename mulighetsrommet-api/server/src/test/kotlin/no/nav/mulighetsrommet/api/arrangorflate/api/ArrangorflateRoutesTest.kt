@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
 import no.nav.mulighetsrommet.api.clients.pdl.PdlGradering
 import no.nav.mulighetsrommet.api.mockAmtDeltakerPersonalia
 import no.nav.mulighetsrommet.api.mockPdlEmptyResult
+import no.nav.mulighetsrommet.api.responses.PaginatedResponse
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.utbetaling.db.UtbetalingQueries
 import no.nav.mulighetsrommet.api.utbetaling.model.Utbetaling
@@ -109,6 +110,13 @@ class ArrangorflateRoutesTest : FunSpec({
             }
 
             response.status shouldBe HttpStatusCode.OK
+
+            response.body<PaginatedResponse<ArrangorflateTilsagnRadDto>>().data
+                .single { it.id == tilsagn.id }
+                .should {
+                    it.kostnadssted.navn shouldBe "Nav Innlandet"
+                    it.kostnadssted.enhetsnummer.value shouldBe "0400"
+                }
         }
     }
 

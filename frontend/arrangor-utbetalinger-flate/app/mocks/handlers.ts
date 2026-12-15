@@ -1,6 +1,7 @@
 import { DefaultBodyType, http, HttpResponse, PathParams } from "msw";
 import {
   ArrangorflateUtbetalingDto,
+  ArrangorflateUtbetalingKvittering,
   ArrangorflateUtbetalingRadDto,
   ArrangorflateUtbetalingStatus,
 } from "@arrangor-utbetalinger/api-client";
@@ -62,9 +63,21 @@ export const handlers = [
     "*/api-proxy/api/arrangorflate/utbetaling/:id/godkjenn",
     () => HttpResponse.json({}),
   ),
-  http.get<PathParams, ArrangorflateUtbetalingDto[]>(
-    "*/api-proxy/api/arrangorflate/:orgnr/utbetaling/:id/kvittering",
-    () => HttpResponse.json(undefined, { status: 501 }),
+  http.get<PathParams, ArrangorflateUtbetalingKvittering>(
+    "*/api-proxy/api/arrangorflate/utbetaling/:id/kvittering",
+    ({ params }) => {
+      const utbetaling = arrFlateUtbetaling.find((k) => k.id === params.id);
+      if (!utbetaling) {
+        return new HttpResponse(null, { status: 404 });
+      }
+
+      return HttpResponse.json<ArrangorflateUtbetalingKvittering>({
+        id: utbetaling.id,
+        mottattDato: utbetaling.innsendtAvArrangorDato ?? utbetaling.updatedAt.slice(0, 10),
+        utbetalesTidligstDato: utbetaling.utbetalesTidligstDato,
+        kontonummer: utbetaling.betalingsinformasjon?.kontonummer ?? null,
+      });
+    },
   ),
   http.get<PathParams, ArrangorflateUtbetalingDto[]>(
     "*/api-proxy/api/arrangorflate/utbetaling/:id/tilsagn",

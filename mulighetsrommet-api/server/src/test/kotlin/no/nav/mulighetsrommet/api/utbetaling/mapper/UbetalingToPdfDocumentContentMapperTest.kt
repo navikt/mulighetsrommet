@@ -2,10 +2,12 @@ package no.nav.mulighetsrommet.api.utbetaling.mapper
 
 import com.diffplug.selfie.coroutines.expectSelfie
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinje
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateNavEnhetDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnSummary
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
@@ -15,6 +17,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
+import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
 import no.nav.mulighetsrommet.api.pdfgen.PdfDocumentContent
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
@@ -30,6 +33,7 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningOutputDelt
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningOutputDeltakelse.BeregnetPeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
+import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.Kid
 import no.nav.mulighetsrommet.model.Kontonummer
 import no.nav.mulighetsrommet.model.NOK
@@ -371,6 +375,10 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             tilsagn = ArrangorflateTilsagnSummary(
                 id = UUID.randomUUID(),
                 bestillingsnummer = "A-1-1",
+                kostnadssted = ArrangorflateNavEnhetDto(
+                    navn = NavEnhetFixtures.Sagene.navn,
+                    enhetsnummer = NavEnhetFixtures.Sagene.enhetsnummer,
+                ),
             ),
             status = UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING,
             pris = 99.NOK,
@@ -381,6 +389,10 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             tilsagn = ArrangorflateTilsagnSummary(
                 id = UUID.randomUUID(),
                 bestillingsnummer = "A-1-2",
+                kostnadssted = ArrangorflateNavEnhetDto(
+                    navn = NavEnhetFixtures.Gjovik.navn,
+                    enhetsnummer = NavEnhetFixtures.Gjovik.enhetsnummer,
+                ),
             ),
             status = UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING,
             pris = 1.NOK,
@@ -413,6 +425,25 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             utbetalesTidligstTidspunkt = utbetaling.utbetalesTidligstTidspunkt,
         )
         return mapUtbetalingsdetaljer(arrangorflateUtbetaling, linjer)
+    }
+
+    test("kostnadssted per tilsagn bruker bare navnet") {
+        val tilsagn = utbetalingsdetaljer(utbetalingFastSats).tilsagn
+        val forventetTilsagn = listOf("Tilsagn A-1-1", "Tilsagn A-1-2")
+        tilsagn.map { it.header } shouldBe forventetTilsagn
+
+        listOf(
+            "Tilsagn A-1-1" to "Nav Sagene",
+            "Tilsagn A-1-2" to "Nav Gjøvik",
+        ).forEach { (header, expectedValue) ->
+            val kostnadsstedEntries = tilsagn.single { it.header == header }.entries
+                .filter { it.label == "Kostnadssted" }
+            kostnadsstedEntries.size shouldBe 1
+
+            val kostnadssted = kostnadsstedEntries.single().value.shouldBeInstanceOf<DataElement.Text>()
+            kostnadssted.value shouldBe expectedValue
+            kostnadssted.format shouldBe null
+        }
     }
 
     context("pdf-content for utbetalingsdetaljer til arrangør, uten referanse") {

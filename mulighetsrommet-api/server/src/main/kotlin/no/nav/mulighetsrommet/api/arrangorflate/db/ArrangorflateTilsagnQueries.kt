@@ -16,6 +16,7 @@ import no.nav.mulighetsrommet.database.datatypes.periode
 import no.nav.mulighetsrommet.database.utils.mapPaginated
 import no.nav.mulighetsrommet.database.utils.parameters
 import no.nav.mulighetsrommet.database.utils.toFTSPrefixQuery
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
@@ -38,6 +39,8 @@ class ArrangorflateTilsagnQueries(val session: Session) {
         orderBy: ArrangorflateTilsagnFilter.OrderBy = ArrangorflateTilsagnFilter.OrderBy.SLUTT_DATO,
         direction: ArrangorflateFilterDirection = ArrangorflateFilterDirection.ASC,
     ): PaginatedResult<ArrangorflateTilsagnKompakt> {
+        val normalizedSearch = search?.trim()?.takeIf(String::isNotBlank)
+
         val dir = when (direction) {
             ArrangorflateFilterDirection.ASC -> "asc"
             ArrangorflateFilterDirection.DESC -> "desc"
@@ -49,6 +52,7 @@ class ArrangorflateTilsagnQueries(val session: Session) {
             ArrangorflateTilsagnFilter.OrderBy.START_DATO -> "lower(periode) $dir"
             ArrangorflateTilsagnFilter.OrderBy.SLUTT_DATO -> "upper(periode) $dir"
             ArrangorflateTilsagnFilter.OrderBy.TILSAGN -> "tilsagn_type $dir"
+            ArrangorflateTilsagnFilter.OrderBy.KOSTNADSSTED -> "kostnadssted_navn $dir, kostnadssted_enhetsnummer $dir"
             ArrangorflateTilsagnFilter.OrderBy.STATUS -> "status $dir"
         }
 
@@ -61,6 +65,8 @@ class ArrangorflateTilsagnQueries(val session: Session) {
                     or (
                     fts @@ to_tsquery('norwegian', :search)
                     or gjennomforing_fts @@ to_tsquery('norwegian', :search)
+                    or position(lower(:kostnadssted_search::text) in lower(kostnadssted_navn)) > 0
+                    or starts_with(kostnadssted_enhetsnummer, :kostnadssted_search::text)
                     )
                 )
                 and arrangor_organisasjonsnummer = any (:orgnr_list::text[])
@@ -70,7 +76,8 @@ class ArrangorflateTilsagnQueries(val session: Session) {
             offset :offset
         """.trimIndent()
         val params = mapOf(
-            "search" to search?.toFTSPrefixQuery(),
+            "search" to normalizedSearch?.toFTSPrefixQuery(),
+            "kostnadssted_search" to normalizedSearch,
             "orgnr_list" to session.createArrayOfValue(arrangorer) { it.value },
             "status_list" to session.createTextArray(TILSAGN_STATUS_RELEVANT_FOR_ARRANGOR),
         )
@@ -95,6 +102,10 @@ class ArrangorflateTilsagnQueries(val session: Session) {
         arrangor = ArrangorflateTilsagnKompakt.Arrangor(
             organisasjonsnummer = Organisasjonsnummer(string("arrangor_organisasjonsnummer")),
             navn = string("arrangor_navn"),
+        ),
+        kostnadssted = ArrangorflateTilsagnKompakt.NavEnhet(
+            navn = string("kostnadssted_navn"),
+            enhetsnummer = NavEnhetNummer(string("kostnadssted_enhetsnummer")),
         ),
         status = TilsagnStatus.valueOf(string("status")),
     )
