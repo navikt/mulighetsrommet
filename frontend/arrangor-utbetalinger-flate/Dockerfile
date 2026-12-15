@@ -1,4 +1,4 @@
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:24-slim@sha256:4c031b75e543a83b562c3d52ab430cefac4f94e45cd2871b23e511e566b70ad8 AS base
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:24-slim@sha256:db3d0de2c9a5dc8208997294c0f32383bd277b34070175637bf6388f6772547d AS base
 
 ENV NODE_ENV=production
 ENV PORT="3000"
