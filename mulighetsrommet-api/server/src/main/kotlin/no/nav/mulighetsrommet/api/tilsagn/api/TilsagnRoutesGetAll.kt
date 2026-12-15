@@ -48,6 +48,7 @@ fun Route.tilsagnRoutesGetAll() {
             queryParameter<List<NavEnhetNummer>>("kostnadssteder") {
                 explode = true
             }
+            queryParameter<String>("sort")
         }
         response {
             code(HttpStatusCode.OK) {
@@ -66,6 +67,7 @@ fun Route.tilsagnRoutesGetAll() {
         val kostnadssteder = call.queryParameters.getAll("kostnadssteder")
             ?.map { NavEnhetNummer(it) }
             ?.toSet()
+        val sortering = call.queryParameters["sort"]
         val pagination = getPaginationParams()
 
         val context = NavAnsattContext(getNavIdent(), call.getAccessType().requireAzureAd())
@@ -73,6 +75,7 @@ fun Route.tilsagnRoutesGetAll() {
             gjennomforingId = gjennomforingId,
             statuser = status,
             kostnadssteder = kostnadssteder,
+            sortering = sortering,
             pagination = pagination,
             navAnsattContext = context,
         )

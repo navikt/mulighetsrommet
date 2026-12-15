@@ -9,7 +9,7 @@ import { CheckboxList } from "./CheckboxList";
 import { TILSAGN_STATUS_OPTIONS } from "@/utils/filterUtils";
 import { type FilterKilde } from "@/sporing/useUmami";
 import { useFilterTracking } from "@/sporing/useFilterTracking";
-import { useTilsagnTableData } from "@/pages/gjennomforing/tilsagn/detaljer/tilsagnDetaljerLoader";
+import { useTilsagnKostnadssteder } from "@/pages/gjennomforing/tilsagn/detaljer/tilsagnDetaljerLoader";
 
 interface Props {
   gjennomforingId: string;
@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function TilsagnFilter({ filter, updateFilter, gjennomforingId }: Props) {
-  const { data: tilsagn } = useTilsagnTableData(gjennomforingId, filter);
+  const { data: kostnadssteder = [] } = useTilsagnKostnadssteder(gjennomforingId, filter);
   const [accordionsOpen, setAccordionsOpen] = useAtom(tilsagnFilterAccordionAtom);
   const { logAccordionEndret } = useFilterTracking("tilsagn");
 
@@ -66,7 +66,7 @@ export function TilsagnFilter({ filter, updateFilter, gjennomforingId }: Props) 
       >
         <KostnadsstedFilter
           value={filter.kostnadssteder}
-          tilgjengeligeKostnadssteder={tilsagn.kostnadssteder}
+          tilgjengeligeKostnadssteder={kostnadssteder}
           onChange={handleKostnadsstederChange}
           sporingskontekst="tilsagn"
         />

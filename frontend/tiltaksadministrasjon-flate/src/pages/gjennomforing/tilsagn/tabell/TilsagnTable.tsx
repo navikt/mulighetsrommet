@@ -20,9 +20,28 @@ interface TilsagnTableProps {
 export function TilsagnTable({ emptyStateMessage, gjennomforingId }: TilsagnTableProps) {
   const { filter, updateFilter } = useFilterState(tilsagnFilterStateAtomFamily(gjennomforingId));
   const { data } = useTilsagnTableData(gjennomforingId, filter.values);
+  const sort = filter.values.sortering.tableSort;
+
+  const handleSort = (sortKey: string) => {
+    const direction =
+      sort.orderBy === sortKey
+        ? sort.direction === "descending"
+          ? "ascending"
+          : "descending"
+        : "ascending";
+
+    updateFilter({
+      sortering: {
+        sortString: `${sortKey}-${direction}`,
+        tableSort: { orderBy: sortKey, direction },
+      },
+      page: 1,
+    });
+  };
+
   return data.table.rows.length > 0 ? (
     <>
-      <DataDrivenTable data={data.table} />
+      <DataDrivenTable data={data.table} sort={sort} onSortChange={handleSort} />
       <TilToppenKnapp />
       <PagineringContainer>
         <PagineringsOversikt

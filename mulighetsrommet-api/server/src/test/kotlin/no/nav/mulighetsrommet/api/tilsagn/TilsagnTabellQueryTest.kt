@@ -81,6 +81,7 @@ class TilsagnTabellQueryTest : FunSpec({
         gjennomforingId = GjennomforingDboFixtures.AFT1.id,
         statuser = statuser,
         kostnadssteder = null,
+        sortering = null,
         pagination = Pagination.all(),
         navAnsattContext = NavAnsattContext(
             navIdent = ansatt.navIdent,
