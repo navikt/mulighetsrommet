@@ -869,6 +869,18 @@ module "mr_api_tilskudd_vedtak_view" {
     [
       {
         mode        = "NULLABLE"
+        name        = "gjennomforing_id"
+        type        = "STRING"
+        description = "ID for gjennomføring"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "tiltakstype_id"
+        type        = "STRING"
+        description = "ID for tiltakstype"
+      },
+      {
+        mode        = "NULLABLE"
         name        = "tilskudd_behandling_id"
         type        = "STRING"
         description = "ID for tilskudd behandling"
@@ -925,6 +937,8 @@ module "mr_api_tilskudd_vedtak_view" {
   )
   view_query = <<EOF
 SELECT
+  g.id AS gjennomforing_id,
+  g.tiltakstype_id,
   tv.tilskudd_behandling_id,
   tb.status AS tilskudd_behandling_status,
   tv.id AS tilskudd_vedtak_id,
@@ -941,6 +955,10 @@ INNER JOIN
   `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_tilskudd_behandling`
     tb
   ON tb.id = tv.tilskudd_behandling_id
+INNER JOIN
+  `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_gjennomforing`
+    g
+  ON tb.gjennomforing_id = g.id
 INNER JOIN
   `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_tilskudd`
     t
