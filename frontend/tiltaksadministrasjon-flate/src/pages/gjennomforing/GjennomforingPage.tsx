@@ -1,7 +1,7 @@
 import { Laster } from "@/components/laster/Laster";
 import { Brodsmule, Brodsmuler } from "@/components/navigering/Brodsmuler";
 import { WhitePaddedBox } from "@/layouts/WhitePaddedBox";
-import { Box, Tabs } from "@navikt/ds-react";
+import { Box, HStack, Tabs, Tag } from "@navikt/ds-react";
 import React from "react";
 import { useGjennomforing } from "@/api/gjennomforing/useGjennomforing";
 import { useRequiredParams } from "@/hooks/useRequiredParams";
@@ -58,7 +58,14 @@ export function GjennomforingPage() {
           )
         }
         heading={detaljer.gjennomforing.navn}
-        tag={<DataElementStatusTag {...detaljer.gjennomforing.status} />}
+        tag={
+          <HStack gap="space-8">
+            <Tag data-color="info" variant="strong" size="small">
+              Enkeltplass
+            </Tag>
+            <DataElementStatusTag {...detaljer.gjennomforing.status} />
+          </HStack>
+        }
       />
       {"deltaker" in detaljer && detaljer.deltaker && (
         <GjennomforingEnkeltplassHeader
