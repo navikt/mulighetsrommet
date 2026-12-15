@@ -126,6 +126,44 @@ class GjennomforingDetaljerService(
         filter: AdminTiltaksgjennomforingFilter,
         accessType: AccessType.OBO.AzureAd,
     ): Either<AvvistGrunn, PaginatedResult<GjennomforingKompaktDto>> {
+        return getAllKompakt(pagination, filter, accessType).map { (totalCount, items) ->
+            PaginatedResult(totalCount, items.map { it.toKompaktDto() })
+        }
+    }
+
+    suspend fun exportToExcel(
+        filter: AdminTiltaksgjennomforingFilter,
+        accessType: AccessType.OBO.AzureAd,
+    ): Either<AvvistGrunn, File> {
+        return getAllKompakt(Pagination.all(), filter, accessType)
+            .map { paginated ->
+                val workbook = buildExcelWorkbook {
+                    createGjennomforingerSheet(paginated.items)
+                }
+
+                workbook.use {
+                    val file = createTempFile("gjennomforinger-", ".xlsx")
+                    file.outputStream().use(it::write)
+                    file.toFile()
+                }
+            }
+    }
+
+    fun getHandlinger(navIdent: NavIdent): Set<GjennomforingHandling> = db.session {
+        val ansatt = repository.navAnsatt.get(navIdent) ?: return@session emptySet()
+        setOfNotNull(
+            GjennomforingHandling.MIGRER_ENKELTPLASS.takeIf {
+                OkonomiAuthorization.erSaksbehandlerEnkeltplass(ansatt).isRight() &&
+                    tiltakskoderForArenaMigrering.any(tiltakstypeService::erMigrert)
+            },
+        )
+    }
+
+    private suspend fun getAllKompakt(
+        pagination: Pagination,
+        filter: AdminTiltaksgjennomforingFilter,
+        accessType: AccessType.OBO.AzureAd,
+    ): Either<AvvistGrunn, PaginatedResult<GjennomforingKompakt>> {
         val avvistGrunn = filter.search?.let { NorskIdent.parse(it) }?.let {
             personaliaPort.navAnsattTilgangTilPerson(it, accessType)
         }
@@ -149,38 +187,8 @@ class GjennomforingDetaljerService(
                 koordinatorNavIdent = filter.koordinatorNavIdent,
                 publisert = filter.publisert,
                 typer = listOf(GjennomforingType.AVTALE, GjennomforingType.ENKELTPLASS),
-            ).let { (totalCount, items) ->
-                PaginatedResult(totalCount, items.map { it.toKompaktDto() })
-            }
+            )
         }.right()
-    }
-
-    suspend fun exportToExcel(
-        filter: AdminTiltaksgjennomforingFilter,
-        accessType: AccessType.OBO.AzureAd,
-    ): Either<AvvistGrunn, File> {
-        return getAllKompaktDto(Pagination.all(), filter, accessType)
-            .map { paginated ->
-                val workbook = buildExcelWorkbook {
-                    createGjennomforingerSheet(paginated.items)
-                }
-
-                workbook.use {
-                    val file = createTempFile("gjennomforinger-", ".xlsx")
-                    file.outputStream().use(it::write)
-                    file.toFile()
-                }
-            }
-    }
-
-    fun getHandlinger(navIdent: NavIdent): Set<GjennomforingHandling> = db.session {
-        val ansatt = repository.navAnsatt.get(navIdent) ?: return@session emptySet()
-        setOfNotNull(
-            GjennomforingHandling.MIGRER_ENKELTPLASS.takeIf {
-                OkonomiAuthorization.erSaksbehandlerEnkeltplass(ansatt).isRight() &&
-                    tiltakskoderForArenaMigrering.any(tiltakstypeService::erMigrert)
-            },
-        )
     }
 
     fun getHandlinger(id: UUID, navIdent: NavIdent): Set<GjennomforingHandling> {
@@ -448,7 +456,7 @@ private fun GjennomforingKompakt.toKompaktDto(): GjennomforingKompaktDto = when 
 }
 
 private fun ExcelWorkbookBuilder.createGjennomforingerSheet(
-    result: List<GjennomforingKompaktDto>,
+    result: List<GjennomforingKompakt>,
 ) = table("Gjennomforinger") {
     header(
         "Tiltaksnavn",
@@ -458,10 +466,15 @@ private fun ExcelWorkbookBuilder.createGjennomforingerSheet(
         "Tiltaksarrangør orgnr",
         "Startdato",
         "Sluttdato",
-        "GjennomføringId",
+        "Status",
+        "Type",
+        "Gjennomføring-id",
+        "Avtale-id",
     )
 
-    result.forEach { tiltak ->
+    result.forEach { gjennomforing ->
+        val tiltak = gjennomforing.toKompaktDto()
+        val type = if (tiltak.type === GjennomforingType.AVTALE) "Gruppe" else "Enkeltplass"
         row {
             listOf(
                 tiltak.navn,
@@ -471,7 +484,10 @@ private fun ExcelWorkbookBuilder.createGjennomforingerSheet(
                 tiltak.arrangor.organisasjonsnummer.value,
                 tiltak.startDato?.formaterDatoTilEuropeiskDatoformat(),
                 tiltak.sluttDato?.formaterDatoTilEuropeiskDatoformat(),
+                tiltak.status.value,
+                type,
                 tiltak.id,
+                (gjennomforing as? GjennomforingAvtaleKompakt)?.avtaleId,
             )
         }
     }

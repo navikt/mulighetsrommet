@@ -396,6 +396,7 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         val query = """
             select id,
                    gjennomforing_type,
+                   avtale_id,
                    lopenummer,
                    navn,
                    start_dato,
@@ -764,6 +765,7 @@ private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
         GjennomforingType.AVTALE -> {
             GjennomforingAvtaleKompakt(
                 id = uuid("id"),
+                avtaleId = uuid("avtale_id"),
                 navn = string("navn"),
                 lopenummer = Tiltaksnummer(string("lopenummer")),
                 startDato = localDate("start_dato"),
