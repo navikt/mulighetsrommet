@@ -11,8 +11,6 @@ import {
   ValidationError,
 } from "@tiltaksadministrasjon/api-client";
 import { useNavigate } from "react-router";
-import { useTilsagn } from "./tilsagnDetaljerLoader";
-import { useRequiredParams } from "@/hooks/useRequiredParams";
 import { useState } from "react";
 import { VarselModal } from "@mr/frontend-common/components/varsel/VarselModal";
 import { AarsakerOgBegrunnelseModal } from "@/components/modal/AarsakerOgBegrunnelseModal";
@@ -33,10 +31,13 @@ const tilAnnuleringAarsaker = [
   label: aarsakTilTekst(aarsak),
 }));
 
-export function TilsagnHandlinger() {
-  const { tilsagnId } = useRequiredParams(["tilsagnId"]);
-  const { data: tilsagn } = useTilsagn(tilsagnId);
-
+export function TilsagnHandlinger({
+  tilsagnId,
+  handlinger,
+}: {
+  tilsagnId: string;
+  handlinger: TilsagnHandling[];
+}) {
   const navigate = useNavigate();
   const tilAnnulleringMutation = useTilsagnTilAnnullering();
   const tilOppgjorMutation = useTilsagnTilOppgjor();
@@ -49,7 +50,7 @@ export function TilsagnHandlinger() {
 
   function tilAnnullering(request: AarsakerOgBegrunnelseRequestTilsagnStatusAarsak) {
     tilAnnulleringMutation.mutate(
-      { id: tilsagn.tilsagn.id, request },
+      { id: tilsagnId, request },
       {
         onValidationError: (error: ValidationError) => setErrors(error.errors),
       },
@@ -58,7 +59,7 @@ export function TilsagnHandlinger() {
 
   function upsertTilOppgjor(request: AarsakerOgBegrunnelseRequestTilsagnStatusAarsak) {
     tilOppgjorMutation.mutate(
-      { id: tilsagn.tilsagn.id, request },
+      { id: tilsagnId, request },
       {
         onValidationError: (error: ValidationError) => setErrors(error.errors),
       },
@@ -66,14 +67,14 @@ export function TilsagnHandlinger() {
   }
 
   function slettTilsagn() {
-    slettMutation.mutate({ id: tilsagn.tilsagn.id }, { onSuccess: () => navigate(-1) });
+    slettMutation.mutate({ id: tilsagnId }, { onSuccess: () => navigate(-1) });
   }
 
   return (
     <HStack gap="space-8" justify={"end"}>
       <Endringshistorikk id={tilsagnId} type={EndringshistorikkType.TILSAGN} />
       <Handlinger
-        handlinger={tilsagn.handlinger}
+        handlinger={handlinger}
         grupper={[
           {
             items: [
@@ -114,10 +115,10 @@ export function TilsagnHandlinger() {
         open={slettTilsagnModalOpen}
         handleClose={() => setSlettTilsagnModalOpen(false)}
         body={
-          <p>
-            Er du sikker på at du vil slette tilsagnet?
-            <br /> Denne operasjonen kan ikke angres
-          </p>
+          <>
+            <BodyShort spacing>Er du sikker på at du vil slette tilsagnet?</BodyShort>
+            <BodyShort>Denne operasjonen kan ikke angres.</BodyShort>
+          </>
         }
         primaryButton={
           <Button

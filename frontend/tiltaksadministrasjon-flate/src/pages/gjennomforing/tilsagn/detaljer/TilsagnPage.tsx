@@ -3,7 +3,6 @@ import { Brodsmule, Brodsmuler } from "@/components/navigering/Brodsmuler";
 import { Outlet, useParams } from "react-router";
 import { AktiveTilsagnTable } from "@/pages/gjennomforing/tilsagn/tabell/TilsagnTable";
 import { useRequiredParams } from "@/hooks/useRequiredParams";
-import { VStack } from "@navikt/ds-react";
 import { GjennomforingHeader } from "@/components/gjennomforing/GjennomforingHeader";
 import { HeaderBanner } from "@/layouts/HeaderBanner";
 import { WhitePaddedBox } from "@/layouts/WhitePaddedBox";
@@ -43,9 +42,9 @@ export function TilsagnPage() {
       <WhitePaddedBox>
         <Outlet />
       </WhitePaddedBox>
-      <VStack padding="space-8" className="bg-ax-bg-default overflow-x-scroll">
+      <WhitePaddedBox>
         <AktiveTilsagnTable gjennomforingId={gjennomforingId} />
-      </VStack>
+      </WhitePaddedBox>
     </>
   );
 }
