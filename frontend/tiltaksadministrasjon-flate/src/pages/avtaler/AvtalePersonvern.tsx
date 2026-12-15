@@ -6,8 +6,9 @@ import {
   Personopplysning,
   PersonopplysningType,
 } from "@tiltaksadministrasjon/api-client";
-import { Alert, BodyShort, Box, HelpText, HStack, List, VStack } from "@navikt/ds-react";
+import { BodyShort, Box, HelpText, HStack, InfoCard, List, VStack } from "@navikt/ds-react";
 import { AvtalePageLayout } from "@/pages/avtaler/AvtalePageLayout";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 export function AvtalePersonvern() {
   const avtaleId = useGetAvtaleIdFromUrlOrThrow();
@@ -27,19 +28,26 @@ interface Props {
 }
 
 function AvtalePersonvernDetaljer({ avtale, personopplysninger }: Props) {
-  if (!avtale.personvernBekreftet) {
+  if (!avtale.personvernBekreftet)
     return (
-      <Alert style={{ margin: "1rem" }} variant="info">
-        Hvilke personopplysninger som kan behandles er ikke bekreftet
-      </Alert>
+      <Box marginBlock="space-8">
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            Hvilke personopplysninger som kan behandles er ikke bekreftet
+          </InfoCard.Message>
+        </InfoCard>
+      </Box>
     );
-  }
 
   if (avtale.personopplysninger.length === 0) {
     return (
-      <Alert style={{ margin: "1rem" }} variant="info">
-        Ingen personopplysninger kan behandles i denne avtalen
-      </Alert>
+      <Box marginBlock="space-8">
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            Ingen personopplysninger kan behandles i denne avtalen
+          </InfoCard.Message>
+        </InfoCard>
+      </Box>
     );
   }
 
@@ -48,32 +56,32 @@ function AvtalePersonvernDetaljer({ avtale, personopplysninger }: Props) {
   );
 
   return (
-    <VStack gap="space-4" className="p-6 bg-ax-bg-default max-w-360">
-      <BodyShort>Følgende personopplysninger om deltager kan behandles i denne avtalen</BodyShort>
-      <Box marginBlock="space-12" asChild>
-        <List data-aksel-migrated-v8 size="small" as="ul">
-          {checkedPersonopplysninger.map((p: Personopplysning) => {
-            const beskrivelse =
-              p.type === PersonopplysningType.ANNET
-                ? avtale.personopplysninger.find((ap) => ap.type === PersonopplysningType.ANNET)
-                    ?.beskrivelse
-                : null;
-            return (
-              <ListWithHelpText helpText={p.helpText} key={p.type}>
-                <VStack>
-                  {p.title}
-                  {beskrivelse && (
-                    <BodyShort className="italic mt-1" size="small">
-                      {beskrivelse}
-                    </BodyShort>
-                  )}
-                </VStack>
-              </ListWithHelpText>
-            );
-          })}
-        </List>
-      </Box>
-    </VStack>
+    <>
+      <BodyShort spacing>
+        Følgende personopplysninger om deltaker kan behandles i denne avtalen
+      </BodyShort>
+      <List size="small" as="ul">
+        {checkedPersonopplysninger.map((p: Personopplysning) => {
+          const beskrivelse =
+            p.type === PersonopplysningType.ANNET
+              ? avtale.personopplysninger.find((ap) => ap.type === PersonopplysningType.ANNET)
+                  ?.beskrivelse
+              : null;
+          return (
+            <ListWithHelpText helpText={p.helpText} key={p.type}>
+              <VStack>
+                {p.title}
+                {beskrivelse && (
+                  <BodyShort className="italic mt-1" size="small">
+                    {beskrivelse}
+                  </BodyShort>
+                )}
+              </VStack>
+            </ListWithHelpText>
+          );
+        })}
+      </List>
+    </>
   );
 }
 

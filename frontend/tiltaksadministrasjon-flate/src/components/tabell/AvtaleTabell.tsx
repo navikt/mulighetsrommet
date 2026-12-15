@@ -3,7 +3,7 @@ import { TabellWrapper } from "@/components/tabell/TabellWrapper";
 import { capitalizeEveryWord, formaterNavEnheter } from "@/utils/Utils";
 import { ToolbarContainer } from "@mr/frontend-common/components/toolbar/toolbarContainer/ToolbarContainer";
 import { ToolbarMeny } from "@mr/frontend-common/components/toolbar/toolbarMeny/ToolbarMeny";
-import { Alert, Link, Pagination, Table } from "@navikt/ds-react";
+import { InfoCard, Link, Pagination, Table } from "@navikt/ds-react";
 import { useAvtaler } from "@/api/avtaler/useAvtaler";
 import { PagineringContainer } from "../paginering/PagineringContainer";
 import { PagineringsOversikt } from "../paginering/PagineringOversikt";
@@ -12,6 +12,7 @@ import { AvtaleFilterType } from "@/pages/avtaler/filter";
 import { useDownloadAvtalerAsExcel } from "@/api/avtaler/useDownloadAvtalerAsExcel";
 import { formaterDato } from "@mr/frontend-common/utils/date";
 import { Link as ReactRouterLink } from "react-router";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 interface Props {
   filter: AvtaleFilterType;
@@ -69,7 +70,11 @@ export function AvtaleTabell({ filter, updateFilter, tagsHeight, filterOpen }: P
       </ToolbarContainer>
       <TabellWrapper>
         {avtaler.length === 0 ? (
-          <Alert variant="info">Fant ingen avtaler</Alert>
+          <InfoCard data-color="info">
+            <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+              Fant ingen avtaler
+            </InfoCard.Message>
+          </InfoCard>
         ) : (
           <Table sort={sort} onSortChange={(sortKey) => handleSort(sortKey)}>
             <Table.Header

@@ -1,4 +1,4 @@
-import { Alert, BodyLong, Heading, HStack, VStack } from "@navikt/ds-react";
+import { BodyLong, Box, Heading, HStack, InfoCard } from "@navikt/ds-react";
 import { TiltakstypeDto, TiltakstypeVeilderinfo } from "@tiltaksadministrasjon/api-client";
 import { RedaksjoneltInnholdContainer } from "@/components/redaksjoneltInnhold/RedaksjoneltInnholdContainer";
 import { DescriptionRichtextContainer } from "@/components/redaksjoneltInnhold/DescriptionRichtextContainer";
@@ -12,6 +12,7 @@ import { FormCheckbox } from "@/components/skjema/FormCheckbox";
 import { FormListInput } from "@/components/skjema/FormListInput";
 import { fp } from "@/components/skjema/helpers";
 import { HvitelistingAvLenkerInfo } from "./HvitelistingAvLenkerInfo";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 interface Props {
   path: string;
@@ -23,12 +24,14 @@ export function RedaksjoneltInnholdForm({ path, description, tiltakstype }: Prop
   const veilederinfo = tiltakstype?.veilederinfo;
   return (
     <RedaksjoneltInnholdContainer>
-      <Heading size="medium" spacing level="3">
+      <Heading size="medium" level="3">
         Redaksjonelt innhold
       </Heading>
-      <Alert size="small" variant="info">
-        Ikke del personopplysninger i fritekstfeltene
-      </Alert>
+      <InfoCard data-color="info">
+        <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+          Ikke del personopplysninger i fritekstfeltene
+        </InfoCard.Message>
+      </InfoCard>
       <FormTextarea name={fp(path, "beskrivelse")} description={description} label="Beskrivelse" />
       {veilederinfo?.beskrivelse && (
         <>
@@ -57,11 +60,13 @@ interface TabPanelProps {
 
 function ForHvem({ tiltakstype, path }: TabPanelProps) {
   return (
-    <VStack className="mt-4">
+    <Box paddingBlock="space-16">
       {tiltakstype?.faneinnhold?.forHvemInfoboks && (
-        <Alert style={{ whiteSpace: "pre-wrap" }} variant="info">
-          {tiltakstype.faneinnhold.forHvemInfoboks}
-        </Alert>
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            {tiltakstype.faneinnhold.forHvemInfoboks}
+          </InfoCard.Message>
+        </InfoCard>
       )}
       {tiltakstype?.faneinnhold?.forHvem && (
         <PortableText value={tiltakstype.faneinnhold.forHvem} />
@@ -79,15 +84,19 @@ function ForHvem({ tiltakstype, path }: TabPanelProps) {
           description="Beskrivelse av hvem tiltakstypen passer for. Husk å bruke et kort og konsist språk."
         />
       </DescriptionRichtextContainer>
-    </VStack>
+    </Box>
   );
 }
 
 function DetaljerOgInnhold({ tiltakstype, path }: TabPanelProps) {
   return (
-    <VStack className="mt-4">
+    <Box paddingBlock="space-16">
       {tiltakstype?.faneinnhold?.detaljerOgInnholdInfoboks && (
-        <Alert variant="info">{tiltakstype.faneinnhold.detaljerOgInnholdInfoboks}</Alert>
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            {tiltakstype.faneinnhold.detaljerOgInnholdInfoboks}
+          </InfoCard.Message>
+        </InfoCard>
       )}
       {tiltakstype?.faneinnhold?.detaljerOgInnhold && (
         <PortableText value={tiltakstype.faneinnhold.detaljerOgInnhold} />
@@ -106,15 +115,19 @@ function DetaljerOgInnhold({ tiltakstype, path }: TabPanelProps) {
           description="Beskrivelse av detaljer og innhold for tiltakstypen. Husk å bruke et kort og konsist språk."
         />
       </DescriptionRichtextContainer>
-    </VStack>
+    </Box>
   );
 }
 
 function PameldingOgVarighet({ tiltakstype, path }: TabPanelProps) {
   return (
-    <VStack className="mt-4">
+    <Box paddingBlock="space-16">
       {tiltakstype?.faneinnhold?.pameldingOgVarighetInfoboks && (
-        <Alert variant="info">{tiltakstype.faneinnhold.pameldingOgVarighetInfoboks}</Alert>
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            {tiltakstype.faneinnhold.pameldingOgVarighetInfoboks}
+          </InfoCard.Message>
+        </InfoCard>
       )}
       {tiltakstype?.faneinnhold?.pameldingOgVarighet && (
         <PortableText value={tiltakstype.faneinnhold.pameldingOgVarighet} />
@@ -133,60 +146,60 @@ function PameldingOgVarighet({ tiltakstype, path }: TabPanelProps) {
           description="Beskrivelse av rutiner rundt påmelding og varighet i tiltaket. Husk å bruke et kort og konsist språk."
         />
       </DescriptionRichtextContainer>
-    </VStack>
+    </Box>
   );
 }
 
 function Kontaktinfo({ path }: { path: string }) {
   return (
-    <VStack className="mt-4">
-      <VStack gap="space-20">
-        <FormTextarea
-          name={fp(path, "faneinnhold.kontaktinfoInfoboks")}
-          label="Fremhevet informasjon til veileder som legger seg i blå infoboks i fanen «Kontaktinfo»"
-          description="Bruk denne tekstboksen for informasjon som skal være ekstra fremtredende for veilederne."
-        />
-        <PortableTextFormEditor
-          name={fp(path, "faneinnhold.kontaktinfo")}
-          label="Kontaktinfo"
-          description="Ekstra tekst om kontaktinfo."
-        />
-      </VStack>
-    </VStack>
+    <Box paddingBlock="space-16">
+      <FormTextarea
+        name={fp(path, "faneinnhold.kontaktinfoInfoboks")}
+        label="Fremhevet informasjon til veileder som legger seg i blå infoboks i fanen «Kontaktinfo»"
+        description="Bruk denne tekstboksen for informasjon som skal være ekstra fremtredende for veilederne."
+      />
+      <PortableTextFormEditor
+        name={fp(path, "faneinnhold.kontaktinfo")}
+        label="Kontaktinfo"
+        description="Ekstra tekst om kontaktinfo."
+      />
+    </Box>
   );
 }
 
 function DelMedBruker({ path }: TabPanelProps) {
   return (
-    <VStack className="mt-4">
+    <Box paddingBlock="space-16">
       <FormTextarea
         name={fp(path, "faneinnhold.delMedBruker")}
         label="Del med bruker"
         description='Bruk denne tekstboksen for å redigere teksten som sendes til bruker når man deler et tiltak. Det blir automatisk lagt til en "Hei" og en "Hilsen".'
       />
-    </VStack>
+    </Box>
   );
 }
 
 function RedaksjoneltInnholdLenkerForm({ path }: TabPanelProps) {
   const name = fp(path, "faneinnhold.lenker");
   return (
-    <FormListInput
-      name={name}
-      addButtonLabel="Registrer ny lenke"
-      emptyItem={{ lenke: "", lenkenavn: "", apneINyFane: true, visKunForVeileder: false }}
-      renderItem={(index) => (
-        <HStack gap="space-8">
-          <FormTextField name={fp(name, index, "lenke")} label="URL" />
-          <FormTextField name={fp(name, index, "lenkenavn")} label="Lenketekst" />
+    <Box paddingBlock="space-16">
+      <FormListInput
+        name={name}
+        addButtonLabel="Registrer ny lenke"
+        emptyItem={{ lenke: "", lenkenavn: "", apneINyFane: true, visKunForVeileder: false }}
+        renderItem={(index) => (
           <HStack gap="space-8">
-            <FormCheckbox name={fp(name, index, "apneINyFane")}>Åpne i ny fane</FormCheckbox>
-            <FormCheckbox name={fp(name, index, index, "visKunForVeileder")}>
-              Vis kun i Modia
-            </FormCheckbox>
+            <FormTextField name={fp(name, index, "lenke")} label="URL" />
+            <FormTextField name={fp(name, index, "lenkenavn")} label="Lenketekst" />
+            <HStack gap="space-8">
+              <FormCheckbox name={fp(name, index, "apneINyFane")}>Åpne i ny fane</FormCheckbox>
+              <FormCheckbox name={fp(name, index, index, "visKunForVeileder")}>
+                Vis kun i Modia
+              </FormCheckbox>
+            </HStack>
           </HStack>
-        </HStack>
-      )}
-    />
+        )}
+      />
+    </Box>
   );
 }

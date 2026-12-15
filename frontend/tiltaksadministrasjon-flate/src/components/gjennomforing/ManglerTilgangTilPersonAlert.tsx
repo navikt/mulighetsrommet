@@ -1,4 +1,4 @@
-import { Alert, BodyShort, VStack } from "@navikt/ds-react";
+import { BodyShort, InfoCard } from "@navikt/ds-react";
 import { EyeSlashIcon } from "@navikt/aksel-icons";
 import { ErrorBoundary, FallbackProps } from "react-error-boundary";
 import {
@@ -14,14 +14,15 @@ interface Props {
 
 export function ManglerTilgangTilPersonAlert({ detail, traceId }: Props) {
   return (
-    <Alert variant="warning" role="alert">
-      <VStack gap="space-4">
-        <BodyShort>
-          <EyeSlashIcon title="Mangler tilgang" fontSize="1.25rem" aria-hidden /> {detail}
-        </BodyShort>
+    <InfoCard data-color="warning">
+      <InfoCard.Header icon={<EyeSlashIcon fontSize="1.25rem" aria-hidden />}>
+        <InfoCard.Title>Du har ikke tilgang til å se informasjon om denne personen</InfoCard.Title>
+      </InfoCard.Header>
+      <InfoCard.Content>
+        <BodyShort spacing>{detail}</BodyShort>
         {traceId && <BodyShort>Trace ID: {traceId}</BodyShort>}
-      </VStack>
-    </Alert>
+      </InfoCard.Content>
+    </InfoCard>
   );
 }
 

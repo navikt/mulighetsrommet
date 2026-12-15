@@ -1,9 +1,10 @@
-import { Alert, Select } from "@navikt/ds-react";
+import { InfoCard, Select } from "@navikt/ds-react";
 import { avtaletekster } from "@/components/ledetekster/avtaleLedetekster";
 import { FormComboboxMulti } from "@/components/skjema/FormComboboxMulti";
 import { AvtaleDto } from "@tiltaksadministrasjon/api-client";
 import { kreverUtdanningslop } from "@/utils/tiltakstype";
 import { GjennomforingFormValues } from "@/pages/gjennomforing/form/validation";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   avtale: AvtaleDto;
@@ -16,7 +17,11 @@ export function GjennomforingUtdanningslopForm({ avtale }: Props) {
 
   if (!avtale.opplaring?.utdanningslop) {
     return (
-      <Alert variant="warning">{avtaletekster.utdanning.utdanningsprogramManglerForAvtale}</Alert>
+      <InfoCard data-color="warning">
+        <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+          {avtaletekster.utdanning.utdanningsprogramManglerForAvtale}
+        </InfoCard.Message>
+      </InfoCard>
     );
   }
 

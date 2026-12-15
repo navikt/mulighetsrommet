@@ -1,6 +1,6 @@
 import { useArrangorKontaktpersoner } from "@/api/arrangor/useArrangorKontaktpersoner";
 import { useSyncArrangorFromBrreg } from "@/api/arrangor/useSyncArrangorFromBrreg";
-import { Alert, VStack } from "@navikt/ds-react";
+import { InfoCard, VStack } from "@navikt/ds-react";
 import {
   ArrangorDto,
   ArrangorKontaktperson,
@@ -20,6 +20,7 @@ import { useVirksomhetUnderenheter } from "@/api/virksomhet/useVirksomhetUnderen
 import { LabelWithHelpText } from "@mr/frontend-common/components/label/LabelWithHelpText";
 import { ComboboxOption, FormCombobox } from "@/components/skjema/FormCombobox";
 import { FormComboboxMulti } from "@/components/skjema/FormComboboxMulti";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 export function AvtaleArrangorForm() {
   const arrangorKontaktpersonerModalRef = useRef<HTMLDialogElement>(null);
@@ -63,10 +64,12 @@ export function AvtaleArrangorForm() {
           }}
         />
         {arrangor && underenheter && underenheterIsEmpty && (
-          <Alert variant="warning">
-            Bedriften {arrangor.navn} mangler underenheter i Brønnøysundregistrene og kan derfor
-            ikke velges som tiltaksarrangør.
-          </Alert>
+          <InfoCard data-color="warning">
+            <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+              Bedriften {arrangor.navn} mangler underenheter i Brønnøysundregistrene og kan derfor
+              ikke velges som tiltaksarrangør.
+            </InfoCard.Message>
+          </InfoCard>
         )}
         <FormComboboxMulti<DeepPartial<AvtaleFormValues>>
           id="arrangorUnderenheter"

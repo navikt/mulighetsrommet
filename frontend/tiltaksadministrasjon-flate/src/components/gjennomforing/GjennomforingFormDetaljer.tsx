@@ -11,7 +11,7 @@ import {
   Tiltakskode,
   TiltakstypeDto,
 } from "@tiltaksadministrasjon/api-client";
-import { Alert, DatePicker, HGrid, TextField, VStack } from "@navikt/ds-react";
+import { DatePicker, HGrid, InfoCard, TextField, VStack } from "@navikt/ds-react";
 import { ChangeEvent, useEffect, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { gjennomforingTekster } from "@/components/ledetekster/gjennomforingLedetekster";
@@ -34,6 +34,7 @@ import { FormSelect } from "@/components/skjema/FormSelect";
 import { FormComboboxMulti } from "@/components/skjema/FormComboboxMulti";
 import { NumberInput } from "@/components/skjema/NumberInput";
 import { VelgKostnadssted } from "@/components/tilsagn/form/VelgKostnadssted";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   tiltakstype: TiltakstypeDto;
@@ -99,7 +100,6 @@ export function GjennomforingFormDetaljer(props: Props) {
               />
             ) : null}
           </FormGroup>
-
           <FormGroup>
             <TextField
               size="small"
@@ -110,7 +110,6 @@ export function GjennomforingFormDetaljer(props: Props) {
             <GjennomforingAmoKategoriseringForm avtale={avtale} />
             <GjennomforingUtdanningslopForm avtale={avtale} />
           </FormGroup>
-
           <FormGroup>
             <FormSelect<GjennomforingFormValues>
               label="Oppstartstype"
@@ -235,7 +234,11 @@ export function GjennomforingFormDetaljer(props: Props) {
               <GjennomforingArrangorForm readOnly={false} arrangor={avtale.arrangor} />
             </FormGroup>
           ) : (
-            <Alert variant="warning">{avtaletekster.arrangorManglerVarsel}</Alert>
+            <InfoCard data-color="warning">
+              <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+                {avtaletekster.arrangorManglerVarsel}
+              </InfoCard.Message>
+            </InfoCard>
           )}
           <FormGroup>
             <FormSelect<GjennomforingFormValues> name="prismodellId" label="Prismodell">

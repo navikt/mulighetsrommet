@@ -1,5 +1,5 @@
 import { TabellWrapper } from "@/components/tabell/TabellWrapper";
-import { Alert, BodyShort, SortState, Table, VStack, Link } from "@navikt/ds-react";
+import { BodyShort, SortState, Table, VStack, Link, InfoCard } from "@navikt/ds-react";
 import { formaterPeriode } from "@mr/frontend-common/utils/date";
 import { useGetInnsendinger } from "@/api/utbetaling/useFiltrerteInnsendinger";
 import { InnsendingFilterType } from "./filter";
@@ -9,6 +9,7 @@ import { useInnsendingerSavedFilterState } from "@/filter/useSavedFiltersState";
 import { formaterValutaBelop } from "@mr/frontend-common/utils/utils";
 import { useMemo, useState } from "react";
 import { InnsendingKompaktDto } from "@tiltaksadministrasjon/api-client";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 function sortByStatus(
   a: InnsendingKompaktDto,
@@ -66,14 +67,20 @@ export function InnsendingTable({ skjulKolonner, updateFilter }: Props) {
 
   return (
     <VStack gap="space-24" paddingInline="space-8">
-      <Alert variant="info">
-        Under ser du en oversikt over manglende innsendinger for tiltak med fast sats, avtalt
-        månedspris eller avtalt ukespris. Tiltak med avtalt timespris eller annen avtalt pris
-        mangler foreløpig i oversikten
-      </Alert>
+      <InfoCard data-color="info">
+        <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+          Under ser du en oversikt over manglende innsendinger for tiltak med fast sats, avtalt
+          månedspris eller avtalt ukespris. Tiltak med avtalt timespris eller annen avtalt pris
+          mangler foreløpig i oversikten
+        </InfoCard.Message>
+      </InfoCard>
       <TabellWrapper>
         {innsendinger.length === 0 ? (
-          <Alert variant="info">Fant ingen innsendinger</Alert>
+          <InfoCard data-color="info">
+            <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+              Fant ingen innsendinger
+            </InfoCard.Message>
+          </InfoCard>
         ) : (
           <Table
             data-testid="innsending-tabell"

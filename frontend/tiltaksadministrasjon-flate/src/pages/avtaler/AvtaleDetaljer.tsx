@@ -13,7 +13,7 @@ import {
   Definition,
 } from "@mr/frontend-common/components/definisjonsliste/Definisjonsliste";
 import { NOM_ANSATT_SIDE } from "@mr/frontend-common/constants";
-import { Alert, Link } from "@navikt/ds-react";
+import { InfoCard, Link } from "@navikt/ds-react";
 import { formaterDato } from "@mr/frontend-common/utils/date";
 import { Link as ReactRouterLink } from "react-router";
 import { useAvtale } from "@/api/avtaler/useAvtale";
@@ -23,6 +23,7 @@ import { AvtaleRammedetaljer } from "@/components/avtaler/AvtaleRammedetaljer";
 import { DetaljerLayout } from "@/components/detaljside/DetaljerLayout";
 import { AvtalePageLayout } from "@/pages/avtaler/AvtalePageLayout";
 import { AvtalePrismodellDetaljer } from "@/components/avtaler/AvtalePrismodellDetaljer";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 export function AvtaleDetaljer() {
   const avtaleId = useGetAvtaleIdFromUrlOrThrow();
@@ -161,7 +162,11 @@ export function AvtaleDetaljer() {
           {arrangor ? (
             <Definisjonsliste title="Arrangør" definitions={arrangorMeta} columns={1} />
           ) : (
-            <Alert variant="warning">{avtaletekster.arrangorManglerVarsel}</Alert>
+            <InfoCard data-color="warning">
+              <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+                {avtaletekster.arrangorManglerVarsel}
+              </InfoCard.Message>
+            </InfoCard>
           )}
           <AvtalePrismodellDetaljer prismodeller={avtale.prismodeller} />
         </DetaljerLayout>

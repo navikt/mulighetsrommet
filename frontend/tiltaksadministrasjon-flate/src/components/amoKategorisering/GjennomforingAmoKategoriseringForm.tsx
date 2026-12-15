@@ -1,11 +1,12 @@
 import { KurstypeKode, AvtaleDto } from "@tiltaksadministrasjon/api-client";
-import { Alert, HGrid, Select } from "@navikt/ds-react";
+import { HGrid, InfoCard, Select } from "@navikt/ds-react";
 import { gjennomforingTekster } from "../ledetekster/gjennomforingLedetekster";
 import { ForerkortForm } from "./ForerkortForm";
 import { InnholdElementerForm } from "./InnholdElementerForm";
 import { NorksopplaeringForm } from "./NorskopplaeringForm";
 import { SertifiseringerSkjema } from "./SertifiseringerSelect";
 import { kreverAmo } from "@/utils/tiltakstype";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   avtale: AvtaleDto;
@@ -17,7 +18,13 @@ export function GjennomforingAmoKategoriseringForm({ avtale }: Props) {
   }
 
   if (!avtale.opplaring) {
-    return <Alert variant="warning">{gjennomforingTekster.amoKategoriseringMangler}</Alert>;
+    return (
+      <InfoCard data-color="warning">
+        <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+          {gjennomforingTekster.amoKategoriseringMangler}
+        </InfoCard.Message>
+      </InfoCard>
+    );
   }
 
   const avtaleAmo = avtale.opplaring;
