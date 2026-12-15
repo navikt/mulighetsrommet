@@ -2,7 +2,7 @@ import { useSetStengtHosArrangor } from "@/api/gjennomforing/useSetStengtHosArra
 import { SetStengtHosArrangorRequest, ValidationError } from "@tiltaksadministrasjon/api-client";
 import { addDuration, subDuration } from "@mr/frontend-common/utils/date";
 import { FloppydiskIcon } from "@navikt/aksel-icons";
-import { Alert, Box, Button, HStack, VStack } from "@navikt/ds-react";
+import { Box, Button, HStack, InlineMessage, VStack } from "@navikt/ds-react";
 import { FormProvider, useForm } from "react-hook-form";
 import { FormDateInput } from "@/components/skjema/FormDateInput";
 import { FormTextField } from "@/components/skjema/FormTextField";
@@ -64,21 +64,19 @@ export function RegistrerStengtHosArrangorForm({
               <FormTextField<SetStengtHosArrangorRequest> name="beskrivelse" label="Beskrivelse" />
             </VStack>
           </Box>
-          {setStengtHosArrangor.error && (
-            <VStack className="my-5">
-              <Alert inline variant="error">
-                Klarte ikke lagre periode
-              </Alert>
-            </VStack>
-          )}
-          <Button
-            className="self-start"
-            size="small"
-            icon={<FloppydiskIcon aria-hidden />}
-            type="submit"
-          >
-            Lagre periode
-          </Button>
+          <HStack gap="space-8" align="center">
+            <Button
+              className="self-start"
+              size="small"
+              icon={<FloppydiskIcon aria-hidden />}
+              type="submit"
+            >
+              Lagre periode
+            </Button>
+            {setStengtHosArrangor.error && (
+              <InlineMessage status="error">Klarte ikke lagre periode</InlineMessage>
+            )}
+          </HStack>
         </VStack>
       </form>
     </FormProvider>

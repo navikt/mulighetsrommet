@@ -1,4 +1,4 @@
-import { Alert, Button, Heading, HStack, Modal, Search } from "@navikt/ds-react";
+import { Button, Heading, HStack, InfoCard, Modal, Search } from "@navikt/ds-react";
 import { useFormContext } from "react-hook-form";
 import { useState } from "react";
 import { AvtaleFormValues } from "@/pages/avtaler/form/validation";
@@ -11,6 +11,7 @@ import {
   getAndreUnderenheterAsSelectOptions,
   getLokaleUnderenheterAsSelectOptions,
 } from "@/api/enhet/helpers";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 export function AvtaleInformasjonForVeiledereForm() {
   const [key, setKey] = useState(0);
@@ -41,7 +42,11 @@ export function AvtaleInformasjonForVeiledereForm() {
 
   if (!tiltakId) {
     return (
-      <Alert variant="info">Tiltakstype må velges før redaksjonelt innhold kan redigeres.</Alert>
+      <InfoCard data-color="info">
+        <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+          Tiltakstype må velges før redaksjonelt innhold kan redigeres.
+        </InfoCard.Message>
+      </InfoCard>
     );
   }
 

@@ -1,11 +1,11 @@
 import { UserNotification } from "@tiltaksadministrasjon/api-client";
 import {
-  Alert,
   BodyLong,
   BodyShort,
   Box,
   Heading,
   HStack,
+  InlineMessage,
   Link,
   Spacer,
   VStack,
@@ -71,11 +71,7 @@ export function NotifikasjonerListItem({ notifikasjon, lest }: NotifikasjonerLis
             <BodyShort size="small" title={createdAt}>
               {formaterDatoTid(createdAt)}
             </BodyShort>
-            {error && (
-              <Alert inline variant="error" size="small">
-                {error}
-              </Alert>
-            )}
+            {error && <InlineMessage status="error">{error}</InlineMessage>}
           </HStack>
         </VStack>
       </Box>

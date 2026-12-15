@@ -1,4 +1,4 @@
-import { Alert, Radio } from "@navikt/ds-react";
+import { InfoCard, Radio } from "@navikt/ds-react";
 import { useFormContext } from "react-hook-form";
 import { FormDateInput } from "@/components/skjema/FormDateInput";
 import { FormRadioGroup } from "@/components/skjema/FormRadioGroup";
@@ -8,6 +8,7 @@ import {
   OpprettOpsjonLoggRequest,
   OpprettOpsjonLoggRequestType,
 } from "@tiltaksadministrasjon/api-client";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   avtale: AvtaleDto;
@@ -21,15 +22,17 @@ export function RegistrerOpsjonForm({ avtale }: Props) {
 
   if (!maksVarighetForOpsjon || !sluttdato) {
     return (
-      <Alert variant="error">
-        Kunne ikke hente maks varighet for opsjon og kan derfor ikke utløse opsjon.
-      </Alert>
+      <InfoCard data-color="warning">
+        <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+          Kunne ikke hente maks varighet for opsjon og kan derfor ikke utløse opsjon.
+        </InfoCard.Message>
+      </InfoCard>
     );
   }
 
   return (
-    <div className="bg-ax-bg-neutral-soft p-4 rounded-lg">
-      <FormRadioGroup<OpprettOpsjonLoggRequest> legend="Registrer opsjon" hideLegend name="type">
+    <>
+      <FormRadioGroup<OpprettOpsjonLoggRequest> legend="Registrer opsjon" name="type">
         <Radio value={OpprettOpsjonLoggRequestType.SKAL_IKKE_UTLOSE_OPSJON}>
           Avklart at opsjon ikke skal utløses
         </Radio>
@@ -52,6 +55,6 @@ export function RegistrerOpsjonForm({ avtale }: Props) {
           toDate={new Date(maksVarighetForOpsjon)}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { BodyShort, Button, Heading, HStack, InfoCard, VStack } from "@navikt/ds-react";
+import { BodyShort, Button, Heading, InfoCard, VStack } from "@navikt/ds-react";
 import { ExclamationmarkTriangleIcon, XMarkOctagonIcon } from "@navikt/aksel-icons";
 import { GjennomforingHandling } from "@tiltaksadministrasjon/api-client";
 import {
@@ -45,7 +45,7 @@ function ArenaEnkeltplassSokFeil({ error, resetErrorBoundary }: FallbackProps) {
 
   return (
     <InfoCard data-color={manglerTilgang ? "warning" : "danger"} role="alert" className="mb-4">
-      <InfoCard.Message
+      <InfoCard.Header
         icon={
           manglerTilgang ? (
             <ExclamationmarkTriangleIcon aria-hidden />
@@ -54,21 +54,20 @@ function ArenaEnkeltplassSokFeil({ error, resetErrorBoundary }: FallbackProps) {
           )
         }
       >
-        <VStack gap="space-12">
-          <BodyShort>
-            {manglerTilgang
-              ? error.detail
-              : "Kunne ikke søke etter enkeltplasser i Arena. Prøv igjen."}
-          </BodyShort>
-          {!manglerTilgang && (
-            <HStack>
-              <Button size="small" variant="secondary" onClick={resetErrorBoundary}>
-                Prøv igjen
-              </Button>
-            </HStack>
-          )}
-        </VStack>
-      </InfoCard.Message>
+        <InfoCard.Title> Feil i søk på Arena enkeltplass </InfoCard.Title>
+      </InfoCard.Header>
+      <InfoCard.Content>
+        <BodyShort spacing>
+          {manglerTilgang
+            ? error.detail
+            : "Kunne ikke søke etter enkeltplasser i Arena. Prøv igjen."}
+        </BodyShort>
+        {!manglerTilgang && (
+          <Button size="small" variant="secondary" onClick={resetErrorBoundary}>
+            Prøv igjen
+          </Button>
+        )}
+      </InfoCard.Content>
     </InfoCard>
   );
 }

@@ -4,7 +4,7 @@ import {
   UtbetalingLinjeReturnertAarsak,
 } from "@tiltaksadministrasjon/api-client";
 import { formaterValuta } from "@mr/frontend-common/utils/utils";
-import { Alert, Heading, HStack, InfoCard, Link, List, Table, Tag, VStack } from "@navikt/ds-react";
+import { HStack, InfoCard, Link, List, Table, Tag, VStack } from "@navikt/ds-react";
 import React, { useState } from "react";
 import { Link as ReactRouterLink } from "react-router";
 import { AarsakerOgBegrunnelse } from "@/components/totrinnskontroll/AarsakerOgBegrunnelse";
@@ -14,6 +14,7 @@ import { BehandlerInformasjon } from "./BehandlerInformasjon";
 import { formaterPeriode } from "@mr/frontend-common/utils/date";
 import { erBesluttet, erReturnert } from "@/utils/totrinnskontroll";
 import { tilsagnTekster } from "@/components/tilsagn/TilsagnTekster";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   gjennomforingId: string;
@@ -56,11 +57,11 @@ export function UtbetalingLinjeRow({
               {linje.opprettelse.beslutning.aarsaker.includes(
                 UtbetalingLinjeReturnertAarsak.PROPAGERT_RETUR,
               ) ? (
-                <Alert size="medium" variant="warning">
-                  <Heading size="small" level="4">
+                <InfoCard data-color="warning">
+                  <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
                     Automatisk returnert som følge av at en annen utbetalingslinje ble returnert
-                  </Heading>
-                </Alert>
+                  </InfoCard.Message>
+                </InfoCard>
               ) : (
                 <AarsakerOgBegrunnelse
                   heading="Linjen ble returnert på grunn av følgende årsaker"

@@ -1,9 +1,10 @@
-import { Alert, BodyLong, Box, Heading, HStack, List, VStack } from "@navikt/ds-react";
+import { BodyLong, Box, Heading, HStack, InfoCard, List } from "@navikt/ds-react";
 import { LokalInformasjonContainer, PortableText } from "@mr/frontend-common";
 import { RedaksjoneltInnholdContainer } from "@/components/redaksjoneltInnhold/RedaksjoneltInnholdContainer";
 import { RedaksjoneltInnholdTabs } from "@/components/redaksjoneltInnhold/RedaksjoneltInnholdTabs";
 import { Faneinnhold, FaneinnholdLenke, TiltakstypeDto } from "@tiltaksadministrasjon/api-client";
 import { Lenke as LenkeComponent } from "@mr/frontend-common/components/lenke/Lenke";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 interface Props {
   tiltakstype?: TiltakstypeDto | null;
@@ -100,44 +101,44 @@ function DetaljerFane({
   }
 
   return (
-    <VStack className="mt-4">
+    <Box paddingBlock="space-16">
       {tiltakstype && (
         <>
           {tiltakstypeAlert && (
-            <Alert style={{ whiteSpace: "pre-wrap" }} variant="info">
-              {tiltakstypeAlert}
-            </Alert>
+            <InfoCard data-color="info">
+              <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+                {tiltakstypeAlert}
+              </InfoCard.Message>
+            </InfoCard>
           )}
-          <BodyLong as="div" size="small">
-            <PortableText value={tiltakstype} />
-          </BodyLong>
+          <PortableText value={tiltakstype} />
         </>
       )}
       {(gjennomforing || gjennomforingAlert) && (
         <LokalInformasjonContainer>
-          <Heading level="2" size="small" spacing className="mt-0">
+          <Heading level="2" size="small" spacing>
             Lokal Informasjon
           </Heading>
           {gjennomforingAlert && (
-            <Alert style={{ whiteSpace: "pre-wrap" }} variant="info">
-              {gjennomforingAlert}
-            </Alert>
+            <InfoCard data-color="info">
+              <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+                {gjennomforingAlert}
+              </InfoCard.Message>
+            </InfoCard>
           )}
-          <BodyLong as="div" size="small">
-            <PortableText value={gjennomforing} />
-          </BodyLong>
+          <PortableText value={gjennomforing} />
         </LokalInformasjonContainer>
       )}
-    </VStack>
+    </Box>
   );
 }
 
 export function RedaksjoneltInnholdLenker({ lenker }: { lenker: FaneinnholdLenke[] }) {
   return (
     <Box marginBlock="space-16" asChild>
-      <List data-aksel-migrated-v8 as="ul">
+      <List as="ul">
         {lenker.map((lenke, index) => (
-          <List.Item key={index} className="break-words">
+          <List.Item key={index} className="wrap-break-word">
             <HStack gap="space-16">
               <LenkeComponent
                 to={lenke.lenke}

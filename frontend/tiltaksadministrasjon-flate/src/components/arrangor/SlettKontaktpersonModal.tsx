@@ -9,10 +9,11 @@ import {
 } from "@tiltaksadministrasjon/api-client";
 import { Lenke } from "@mr/frontend-common/components/lenke/Lenke";
 import { VarselModal } from "@mr/frontend-common/components/varsel/VarselModal";
-import { Alert, BodyShort, Button, Heading, Table, VStack } from "@navikt/ds-react";
+import { BodyShort, Button, Heading, InfoCard, Table, VStack } from "@navikt/ds-react";
 import { ApiMutationResult } from "@/hooks/useApiMutation";
 import { RefObject } from "react";
 import { Laster } from "../laster/Laster";
+import { ExclamationmarkTriangleIcon, InformationSquareIcon } from "@navikt/aksel-icons";
 
 interface Props {
   onClose: () => void;
@@ -53,7 +54,11 @@ export function SlettKontaktpersonModal({ onClose, kontaktperson, modalRef }: Pr
         ) : (
           <>
             {deleteArrangorKontaktpersonMutation.error ? (
-              <Alert variant="warning">Klarte ikke slette kontaktperson</Alert>
+              <InfoCard data-color="warning">
+                <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+                  Klarte ikke slette kontaktperson
+                </InfoCard.Message>
+              </InfoCard>
             ) : erKobletTilDokumenter ? (
               <Koblingsoversikt
                 kontaktperson={kontaktperson}
@@ -137,20 +142,26 @@ function DokumentKoblinger({
   frikobleMutation,
 }: DokumentKoblingerProps) {
   return (
-    <div>
+    <>
       <Heading level="2" size="small">
         {baseUrl === "avtaler"
           ? `Avtaler (${dokumenter.length})`
           : `Gjennomføringer (${dokumenter.length})`}
       </Heading>
       {frikobleMutation.error ? (
-        <Alert variant="warning">Klarte ikke fjerne kontaktperson</Alert>
+        <InfoCard data-color="warning">
+          <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+            Klarte ikke fjerne kontaktperson
+          </InfoCard.Message>
+        </InfoCard>
       ) : null}
       {dokumenter.length === 0 ? (
-        <Alert variant="success" inline size="small">
-          {kontaktperson.navn} er ikke kontaktperson for noen{" "}
-          {baseUrl === "avtaler" ? "avtaler" : "gjennomføringer"}
-        </Alert>
+        <InfoCard data-color="info">
+          <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+            {kontaktperson.navn} er ikke kontaktperson for noen{" "}
+            {baseUrl === "avtaler" ? "avtaler" : "gjennomføringer"}
+          </InfoCard.Message>
+        </InfoCard>
       ) : (
         <Table zebraStripes>
           <Table.Header>
@@ -159,7 +170,7 @@ function DokumentKoblinger({
               <Table.HeaderCell></Table.HeaderCell>
             </Table.Row>
           </Table.Header>
-          <Table.Body className="h-[10px] overflow-auto">
+          <Table.Body className="h-2.5 overflow-auto">
             {dokumenter.map((dokument) => (
               <Table.Row key={dokument.id}>
                 <Table.DataCell className="w-full">
@@ -187,6 +198,6 @@ function DokumentKoblinger({
           </Table.Body>
         </Table>
       )}
-    </div>
+    </>
   );
 }

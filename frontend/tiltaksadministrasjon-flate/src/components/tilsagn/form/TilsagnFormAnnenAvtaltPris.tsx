@@ -1,8 +1,8 @@
 import { PrismodellDto, TilsagnRequest, Valuta } from "@tiltaksadministrasjon/api-client";
 import { TilsagnForm } from "@/components/tilsagn/form/TilsagnForm";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import { Alert, Button, HStack, Label, Spacer, VStack } from "@navikt/ds-react";
-import { PlusIcon, TrashIcon } from "@navikt/aksel-icons";
+import { Button, HStack, InfoCard, Label, Spacer, VStack } from "@navikt/ds-react";
+import { PlusIcon, TrashIcon, XMarkOctagonIcon } from "@navikt/aksel-icons";
 import { FormTextarea } from "@/components/skjema/FormTextarea";
 import { NumberInput } from "@/components/skjema/NumberInput";
 import { GjennomforingDto } from "@/api/gjennomforing/utils";
@@ -44,7 +44,7 @@ function BeregningInputSkjema({ valuta }: BeregningInputSkjemaProps) {
           align="start"
           key={item.id}
           padding="space-16"
-          className="border-ax-border-neutral-subtle border-1 rounded-lg"
+          className="border-ax-border-neutral-subtle border rounded-lg"
         >
           <FormTextarea<TilsagnRequest>
             name={`beregning.linjer.${index}.beskrivelse`}
@@ -77,9 +77,11 @@ function BeregningInputSkjema({ valuta }: BeregningInputSkjemaProps) {
         </HStack>
       ))}
       {errors.beregning?.linjer?.message && (
-        <Alert size="small" variant="error">
-          {errors.beregning.linjer.message}
-        </Alert>
+        <InfoCard data-color="danger">
+          <InfoCard.Message icon={<XMarkOctagonIcon aria-hidden />}>
+            {errors.beregning.linjer.message}
+          </InfoCard.Message>
+        </InfoCard>
       )}
       <Button
         size="small"

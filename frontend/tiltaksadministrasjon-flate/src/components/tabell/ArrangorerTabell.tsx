@@ -1,4 +1,4 @@
-import { Alert, Link, Pagination, Table } from "@navikt/ds-react";
+import { InfoCard, Link, Pagination, Table } from "@navikt/ds-react";
 import { ArrangorKobling } from "@tiltaksadministrasjon/api-client";
 import { ToolbarContainer } from "@mr/frontend-common/components/toolbar/toolbarContainer/ToolbarContainer";
 import { Link as ReactRouterLink } from "react-router";
@@ -8,6 +8,7 @@ import { PagineringContainer } from "../paginering/PagineringContainer";
 import { PagineringsOversikt } from "../paginering/PagineringOversikt";
 import { TabellWrapper } from "./TabellWrapper";
 import { ArrangorerFilterType } from "@/pages/arrangor/filter";
+import { ExclamationmarkTriangleIcon } from "@navikt/aksel-icons";
 
 interface Props {
   filter: ArrangorerFilterType;
@@ -44,7 +45,7 @@ export function ArrangorerTabell({ filter, updateFilter, filterOpen }: Props) {
   const { data: arrangorer, pagination } = data;
 
   return (
-    <div className="space-8">
+    <>
       <ToolbarContainer tagsHeight={0} filterOpen={filterOpen}>
         {arrangorer.length > 0 ? (
           <PagineringsOversikt
@@ -64,7 +65,11 @@ export function ArrangorerTabell({ filter, updateFilter, filterOpen }: Props) {
       </ToolbarContainer>
       <TabellWrapper>
         {arrangorer.length === 0 ? (
-          <Alert variant="info">Ingen arrangører funnet</Alert>
+          <InfoCard data-color="warning">
+            <InfoCard.Message icon={<ExclamationmarkTriangleIcon aria-hidden />}>
+              Ingen arrangører funnet
+            </InfoCard.Message>
+          </InfoCard>
         ) : (
           <Table sort={sort} onSortChange={(sortKey) => handleSort(sortKey)}>
             <Table.Header
@@ -121,7 +126,7 @@ export function ArrangorerTabell({ filter, updateFilter, filterOpen }: Props) {
           </PagineringContainer>
         ) : null}
       </TabellWrapper>
-    </div>
+    </>
   );
 }
 

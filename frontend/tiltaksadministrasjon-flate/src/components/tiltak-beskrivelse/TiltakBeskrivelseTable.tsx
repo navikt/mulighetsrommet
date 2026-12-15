@@ -1,4 +1,4 @@
-import { Alert, Link, Pagination, Table, Tag, VStack } from "@navikt/ds-react";
+import { InfoCard, Link, Pagination, Table, Tag, VStack } from "@navikt/ds-react";
 import { Link as ReactRouterLink } from "react-router";
 import { useTiltakBeskrivelser } from "@/api/tiltak-beskrivelse/useTiltakBeskrivelser";
 import { TiltakBeskrivelseFilterType } from "@/pages/tiltak-beskrivelse/filter";
@@ -9,6 +9,7 @@ import { PagineringsOversikt } from "@/components/paginering/PagineringOversikt"
 import { PagineringContainer } from "@/components/paginering/PagineringContainer";
 import { ToolbarContainer } from "@mr/frontend-common/components/toolbar/toolbarContainer/ToolbarContainer";
 import { ToolbarMeny } from "@mr/frontend-common/components/toolbar/toolbarMeny/ToolbarMeny";
+import { InformationSquareIcon } from "@navikt/aksel-icons";
 
 interface Props {
   filter: TiltakBeskrivelseFilterType;
@@ -58,7 +59,11 @@ export function TiltakBeskrivelseTable({ filter, updateFilter, tagsHeight, filte
       </ToolbarContainer>
       <TabellWrapper>
         {tiltakBeskrivelser.length === 0 ? (
-          <Alert variant="info">Fant ingen tiltaksbeskrivelser</Alert>
+          <InfoCard data-color="info">
+            <InfoCard.Message icon={<InformationSquareIcon aria-hidden />}>
+              Fant ingen tiltaksbeskrivelser
+            </InfoCard.Message>
+          </InfoCard>
         ) : (
           <Table sort={sort} onSortChange={(sortKey) => handleSort(sortKey)}>
             <Table.Header>
