@@ -36,6 +36,7 @@ sealed class GjennomforingKompakt {
 
 data class GjennomforingAvtaleKompakt(
     override val id: UUID,
+    val avtaleId: UUID,
     override val lopenummer: Tiltaksnummer,
     override val tiltakstype: Tiltakstype,
     override val arrangor: ArrangorUnderenhet,

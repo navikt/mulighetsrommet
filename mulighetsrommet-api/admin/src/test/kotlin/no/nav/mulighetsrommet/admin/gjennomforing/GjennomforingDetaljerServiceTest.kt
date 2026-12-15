@@ -41,6 +41,7 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.NorskIdentHasher
 import no.nav.mulighetsrommet.tokenprovider.AccessType
+import org.apache.poi.ss.usermodel.CellType
 import org.apache.poi.ss.usermodel.WorkbookFactory
 import java.time.Instant
 import java.time.LocalDate
@@ -384,7 +385,8 @@ class GjennomforingDetaljerServiceTest : FunSpec({
 
         test("kan generere excel for gjennomføringer") {
             val db = TestAdminDatabase()
-            val kompakt = GjennomforingFixtures.createGjennomforingAvtaleKompakt(navn = "Oppfølging 1")
+            val gruppe = GjennomforingFixtures.createGjennomforingAvtaleKompakt(navn = "Oppfølging 1")
+            val enkeltplass = GjennomforingFixtures.createGjennomforingEnkeltplassKompakt()
             every {
                 db.queries.gjennomforing.getAll(
                     pagination = any(),
@@ -402,7 +404,7 @@ class GjennomforingDetaljerServiceTest : FunSpec({
                     koordinatorNavIdent = any(),
                     typer = any(),
                 )
-            } returns PaginatedResult(1, listOf(kompakt))
+            } returns PaginatedResult(2, listOf(gruppe, enkeltplass))
             val service = createService(db)
 
             val file = service.exportToExcel(
@@ -410,14 +412,17 @@ class GjennomforingDetaljerServiceTest : FunSpec({
                 accessType = AccessType.OBO.AzureAd("X123456"),
             ).shouldBeRight()
 
-            WorkbookFactory.create(file.inputStream()).use { workbook ->
+            WorkbookFactory.create(file).use { workbook ->
                 val sheet = workbook.getSheetAt(0)
 
                 sheet.getRow(0).getCell(0).stringCellValue shouldBe "Tiltaksnavn"
                 sheet.getRow(0).getCell(1).stringCellValue shouldBe "Tiltakstype"
+                sheet.getRow(0).getCell(10).stringCellValue shouldBe "Avtale-id"
 
-                sheet.lastRowNum shouldBe 1
+                sheet.lastRowNum shouldBe 2
                 sheet.getRow(1).getCell(0).stringCellValue shouldBe "Oppfølging 1"
+                sheet.getRow(1).getCell(10).stringCellValue shouldBe gruppe.avtaleId.toString()
+                sheet.getRow(2).getCell(10).cellType shouldBe CellType.BLANK
             }
         }
     }

@@ -153,6 +153,7 @@ object GjennomforingFixtures {
         sluttDato: LocalDate? = LocalDate.of(2025, 12, 31),
     ) = GjennomforingAvtaleKompakt(
         id = id,
+        avtaleId = UUID.randomUUID(),
         lopenummer = Tiltaksnummer("2025/10000"),
         tiltakstype = GjennomforingKompakt.Tiltakstype(
             UUID.randomUUID(),
