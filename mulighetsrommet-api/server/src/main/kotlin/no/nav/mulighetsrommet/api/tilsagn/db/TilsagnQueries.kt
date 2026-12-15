@@ -385,15 +385,37 @@ class TilsagnQueries(private val session: Session) {
         periodeIntersectsWith: Periode? = null,
         valuta: Valuta? = null,
         kostnadssteder: Set<NavEnhetNummer>? = null,
+        sortering: String? = null,
         pagination: Pagination,
     ): PaginatedResult<Tilsagn> {
+        val order = when (sortering) {
+            "bestillingsnummer-ascending" -> "lopenummer asc"
+            "bestillingsnummer-descending" -> "lopenummer desc"
+            "periodeStart-ascending" -> "lower(periode) asc"
+            "periodeStart-descending" -> "lower(periode) desc"
+            "periodeSlutt-ascending" -> "upper(periode) asc"
+            "periodeSlutt-descending" -> "upper(periode) desc"
+            "type-ascending" -> "tilsagn_type asc"
+            "type-descending" -> "tilsagn_type desc"
+            "kostnadssted-ascending" -> "kostnadssted_navn asc"
+            "kostnadssted-descending" -> "kostnadssted_navn desc"
+            "antallPlasser-ascending" -> "beregning_antall_plasser asc nulls last"
+            "antallPlasser-descending" -> "beregning_antall_plasser desc nulls last"
+            "belop-ascending" -> "belop_beregnet asc"
+            "belop-descending" -> "belop_beregnet desc"
+            "status-ascending" -> "status asc"
+            "status-descending" -> "status desc"
+            else -> null
+        }
+        val orderBy = listOfNotNull(order, "created_at desc", "id desc").joinToString()
+
         @Language("PostgreSQL")
         val query = """
             select *,
             count(*) over () as total_count
             from view_tilsagn
             $GET_ALL_WHERE
-            order by created_at desc, id desc
+            order by $orderBy
             limit :limit
             offset :offset
         """.trimIndent()

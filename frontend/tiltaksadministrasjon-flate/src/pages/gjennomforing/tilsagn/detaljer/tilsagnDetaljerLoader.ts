@@ -1,6 +1,7 @@
 import { TilsagnService, TilsagnStatus } from "@tiltaksadministrasjon/api-client";
 import { QueryKeys } from "@/api/QueryKeys";
-import { useApiSuspenseQuery } from "@mr/frontend-common";
+import { useApiQuery, useApiSuspenseQuery } from "@mr/frontend-common";
+import { keepPreviousData } from "@tanstack/react-query";
 
 export function useTilsagn(id: string) {
   return useApiSuspenseQuery({
@@ -20,27 +21,40 @@ export function useTilsagnRequest(id: string) {
   });
 }
 
-export function useTilsagnTableData(
-  gjennomforingId: string,
-  filter: {
-    page?: number;
-    pageSize?: number;
-    statuser?: TilsagnStatus[];
-    kostnadssteder?: string[];
-  },
-) {
+interface TilsagnTableFilter {
+  page?: number;
+  pageSize?: number;
+  statuser?: TilsagnStatus[];
+  kostnadssteder?: string[];
+  sortering?: { sortString: string };
+}
+
+function tilsagnTableQuery(gjennomforingId: string, filter: TilsagnTableFilter) {
   const request = {
     query: {
       gjennomforingId,
       statuser: filter.statuser ?? [],
       kostnadssteder: filter.kostnadssteder ?? [],
+      sort: filter.sortering?.sortString || undefined,
       page: filter.page ?? 1,
       size: filter.pageSize,
     },
   };
-  return useApiSuspenseQuery({
+  return {
     queryKey: QueryKeys.getAllTilsagn(request),
     queryFn: async () => TilsagnService.getTilsagnTableData(request),
+  };
+}
+
+export function useTilsagnTableData(gjennomforingId: string, filter: TilsagnTableFilter) {
+  return useApiSuspenseQuery(tilsagnTableQuery(gjennomforingId, filter));
+}
+
+export function useTilsagnKostnadssteder(gjennomforingId: string, filter: TilsagnTableFilter) {
+  return useApiQuery({
+    ...tilsagnTableQuery(gjennomforingId, filter),
+    placeholderData: keepPreviousData,
+    select: (data) => data.kostnadssteder,
   });
 }
 

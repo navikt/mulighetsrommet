@@ -34,6 +34,7 @@ class TilsagnTabellQuery(
         gjennomforingId: UUID,
         statuser: List<TilsagnStatus>?,
         kostnadssteder: Set<NavEnhetNummer>?,
+        sortering: String?,
         pagination: Pagination,
         navAnsattContext: NavAnsattContext,
     ): PaginatedDataDrivenTableResponse {
@@ -42,6 +43,7 @@ class TilsagnTabellQuery(
                 gjennomforingId = gjennomforingId,
                 statuser = statuser,
                 kostnadssteder = kostnadssteder,
+                sortering = sortering,
                 pagination = pagination,
             )
             val prismodell = queries.gjennomforing.getPrismodell(gjennomforingId)
@@ -95,7 +97,7 @@ class TilsagnTabellQuery(
                 DataDrivenTableDto.Column("type", "Tilsagntype"),
                 DataDrivenTableDto.Column("kostnadssted", "Kostnadssted"),
                 if (config.tilsagnPerDeltaker) {
-                    DataDrivenTableDto.Column("deltakere", "Deltakere")
+                    DataDrivenTableDto.Column("deltakere", "Deltakere", sortable = false)
                 } else {
                     DataDrivenTableDto.Column(
                         "antallPlasser",

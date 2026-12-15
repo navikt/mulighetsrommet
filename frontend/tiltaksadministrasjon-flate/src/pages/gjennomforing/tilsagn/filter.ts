@@ -20,10 +20,10 @@ const defaultTilsagnFilter: TilsagnFilterType = {
   statuser: [],
   kostnadssteder: [],
   sortering: {
-    sortString: "navn-ascending",
+    sortString: "",
     tableSort: {
-      orderBy: "navn",
-      direction: "ascending",
+      orderBy: "",
+      direction: "none",
     },
   },
   page: 1,

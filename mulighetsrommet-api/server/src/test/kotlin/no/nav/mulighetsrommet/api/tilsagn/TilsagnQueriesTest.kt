@@ -459,6 +459,44 @@ class TilsagnQueriesTest : FunSpec({
             }
         }
 
+        test("sorterer før paginering") {
+            database.runAndRollback {
+                domain.initialize()
+                val forste = tilsagn
+                val andre = tilsagn.copy(
+                    id = UUID.randomUUID(),
+                    lopenummer = 2,
+                    bestillingsnummer = "2",
+                    periode = Periode.forMonthOf(LocalDate.of(2023, 3, 1)),
+                    kostnadssted = Innlandet.enhetsnummer,
+                    beregning = beregningAnnenAvtaltPris().copy(
+                        output = TilsagnBeregningAnnenAvtaltPris.Output(pris = 500.NOK),
+                    ),
+                )
+                val tredje = tilsagn.copy(
+                    id = UUID.randomUUID(),
+                    lopenummer = 3,
+                    bestillingsnummer = "3",
+                    periode = Periode.forMonthOf(LocalDate.of(2023, 2, 1)),
+                    beregning = beregningAnnenAvtaltPris().copy(
+                        output = TilsagnBeregningAnnenAvtaltPris.Output(pris = 50.NOK),
+                    ),
+                )
+                listOf(forste, andre, tredje).forEach { queries.tilsagn.upsert(it) }
+
+                fun sorter(sortering: String, pagination: Pagination = Pagination.all()) = queries.tilsagn
+                    .getAllPaginated(sortering = sortering, pagination = pagination)
+                    .items
+                    .map { it.id }
+
+                sorter("bestillingsnummer-descending", Pagination.of(page = 1, size = 1)) shouldBe listOf(tredje.id)
+                sorter("periodeStart-ascending") shouldBe listOf(forste.id, tredje.id, andre.id)
+                sorter("periodeSlutt-descending") shouldBe listOf(andre.id, tredje.id, forste.id)
+                sorter("kostnadssted-descending").first() shouldBe andre.id
+                sorter("belop-ascending") shouldBe listOf(tredje.id, forste.id, andre.id)
+            }
+        }
+
         test("set status") {
             database.runAndRollback {
                 domain.initialize()
