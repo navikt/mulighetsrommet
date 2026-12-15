@@ -60,9 +60,11 @@ export function GjennomforingPage() {
         heading={detaljer.gjennomforing.navn}
         tag={
           <HStack gap="space-8">
-            <Tag data-color="info" variant="strong" size="small">
-              Enkeltplass
-            </Tag>
+            {!isGjennomforingAvtaleDetaljer(detaljer) && (
+              <Tag data-color="info" variant="strong" size="small">
+                Enkeltplass
+              </Tag>
+            )}
             <DataElementStatusTag {...detaljer.gjennomforing.status} />
           </HStack>
         }
