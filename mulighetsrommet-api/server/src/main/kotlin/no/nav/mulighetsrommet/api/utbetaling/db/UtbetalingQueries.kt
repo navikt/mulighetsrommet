@@ -563,6 +563,17 @@ class UtbetalingQueries(private val session: Session) {
         session.execute(queryOf(query, mapOf("id" to id, "begrunnelse" to begrunnelse)))
     }
 
+    fun setKommentarAvvik(id: UUID, kommentar: String?) {
+        @Language("PostgreSQL")
+        val query = """
+            update utbetaling set
+                kommentar_avvik = :kommentar
+            where id = :id::uuid
+        """.trimIndent()
+
+        session.execute(queryOf(query, mapOf("id" to id, "kommentar" to kommentar)))
+    }
+
     fun getOrError(id: UUID): Utbetaling {
         return checkNotNull(get(id)) { "Utbetaling med id $id finnes ikke" }
     }
@@ -947,6 +958,7 @@ class UtbetalingQueries(private val session: Session) {
             updatedAt = localDateTime("updated_at"),
             kommentar = stringOrNull("kommentar"),
             begrunnelseMindreBetalt = stringOrNull("begrunnelse_mindre_betalt"),
+            kommentarAvvik = stringOrNull("kommentar_avvik"),
             tilskuddstype = Tilskuddstype.valueOf(string("tilskuddstype")),
             utbetalesTidligstTidspunkt = instantOrNull("utbetales_tidligst_tidspunkt"),
             avbruttBegrunnelse = stringOrNull("avbrutt_begrunnelse"),
@@ -1000,6 +1012,7 @@ class UtbetalingQueries(private val session: Session) {
             utbetalesTidligstDato = instantOrNull("utbetales_tidligst_tidspunkt")?.tilNorskDato(),
             betalingsinformasjon = toBankKonto(),
             kommentar = stringOrNull("kommentar"),
+            kommentarAvvik = stringOrNull("kommentar_avvik"),
             korreksjon = uuidOrNull("korreksjon_gjelder_utbetaling_id")?.let {
                 UtbetalingDto.Korreksjon(it, string("korreksjon_begrunnelse"))
             },

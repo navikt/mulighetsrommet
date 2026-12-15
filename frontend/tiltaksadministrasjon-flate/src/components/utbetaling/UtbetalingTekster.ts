@@ -19,6 +19,7 @@ export const utbetalingTekster = {
     kommentar: "Kommentar",
     beskrivelse: "Begrunnelse for utbetaling",
     begrunnelseMindreBetalt: "Begrunnelse for mindre utbetalt",
+    kommentarAvvik: "Kommentar",
     avbruttBegrunnelse: "Avbrutt av arrangør begrunnelse",
   },
   korreksjon: {

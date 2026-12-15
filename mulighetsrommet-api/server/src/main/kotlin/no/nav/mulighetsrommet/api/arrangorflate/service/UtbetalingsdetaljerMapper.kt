@@ -11,6 +11,7 @@ import no.nav.mulighetsrommet.api.utbetaling.api.UtbetalingType
 import no.nav.mulighetsrommet.api.utbetaling.api.toDto
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningType
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
+import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskDato
 import no.nav.mulighetsrommet.model.DataDetails
 import no.nav.mulighetsrommet.model.DataElement
@@ -19,9 +20,27 @@ import no.nav.mulighetsrommet.model.LabeledDataElementType
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.withValuta
 
-fun mapUtbetalingsdetaljer(
+object UtbetalingsdetaljerMapper {
+    fun medPersonopplysninger(
+        utbetaling: ArrangorflateUtbetaling,
+        linjer: List<ArrangforflateUtbetalingLinje>,
+    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, MappingVariant.MED_PERSONOPPLYSNINGER)
+
+    fun utenPersonopplysninger(
+        utbetaling: ArrangorflateUtbetaling,
+        linjer: List<ArrangforflateUtbetalingLinje>,
+    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, MappingVariant.UTEN_PERSONOPPLYSNINGER)
+}
+
+private enum class MappingVariant {
+    MED_PERSONOPPLYSNINGER,
+    UTEN_PERSONOPPLYSNINGER,
+}
+
+private fun mapUtbetalingsdetaljer(
     utbetaling: ArrangorflateUtbetaling,
     linjer: List<ArrangforflateUtbetalingLinje>,
+    mappingVariant: MappingVariant,
 ): UtbetalingsdetaljerDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(utbetaling.status, utbetaling.blokkeringer, utbetaling.avbrytelse)
     val type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto()
@@ -90,6 +109,20 @@ fun mapUtbetalingsdetaljer(
                     LabeledDataElement.money("Godkjent beløp til utbetaling", linjer.fold(0.withValuta(utbetaling.valuta)) { sum, linje -> sum + linje.pris })
                 } else {
                     null
+                },
+                when (mappingVariant) {
+                    MappingVariant.UTEN_PERSONOPPLYSNINGER -> null
+
+                    MappingVariant.MED_PERSONOPPLYSNINGER ->
+                        utbetaling.kommentarAvvik
+                            ?.takeIf {
+                                it.isNotBlank() && utbetaling.status in setOf(
+                                    UtbetalingStatusType.FERDIG_BEHANDLET,
+                                    UtbetalingStatusType.DELVIS_UTBETALT,
+                                    UtbetalingStatusType.UTBETALT,
+                                )
+                            }
+                            ?.let { LabeledDataElement.text("Kommentar fra Nav", it, LabeledDataElementType.MULTILINE) }
                 },
             ),
         ),

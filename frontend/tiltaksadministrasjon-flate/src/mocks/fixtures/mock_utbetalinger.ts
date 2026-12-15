@@ -46,10 +46,10 @@ export const mockUtbetalinger: UtbetalingDto[] = [
       slutt: "2024-06-30",
     },
     status: {
-      type: UtbetalingStatusDtoType.VENTER_PA_ARRANGOR,
+      type: UtbetalingStatusDtoType.KLAR_TIL_BEHANDLING,
       status: {
-        value: "Venter på arrangør",
-        variant: DataElementStatusVariant.ALT_1,
+        value: "Klar til behandling",
+        variant: DataElementStatusVariant.SUCCESS,
         description: null,
       },
     },
@@ -71,6 +71,7 @@ export const mockUtbetalinger: UtbetalingDto[] = [
     tilskuddstype: Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
     type: utbetalingType.INNSENDING,
     begrunnelseMindreBetalt: null,
+    kommentarAvvik: null,
     avbrytelse: null,
     blokkeringer: [],
   },
@@ -85,7 +86,7 @@ export const mockUtbetalinger: UtbetalingDto[] = [
       type: UtbetalingStatusDtoType.TIL_GODKJENNING,
       status: {
         value: "Til godkjenning",
-        variant: DataElementStatusVariant.WARNING,
+        variant: DataElementStatusVariant.INFO,
         description: null,
       },
     },
@@ -107,6 +108,7 @@ export const mockUtbetalinger: UtbetalingDto[] = [
     tilskuddstype: Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
     type: utbetalingType.INNSENDING,
     begrunnelseMindreBetalt: null,
+    kommentarAvvik: null,
     avbruttBegrunnelse: null,
     avbrytelse: null,
     blokkeringer: [],
@@ -141,6 +143,7 @@ export const mockUtbetalinger: UtbetalingDto[] = [
     tilskuddstype: Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
     type: utbetalingType.INNSENDING,
     begrunnelseMindreBetalt: null,
+    kommentarAvvik: null,
     avbrytelse: null,
     blokkeringer: [],
   },
@@ -178,6 +181,7 @@ export const mockUtbetalinger: UtbetalingDto[] = [
     tilskuddstype: Tilskuddstype.TILTAK_DRIFTSTILSKUDD,
     type: utbetalingType.INNSENDING,
     begrunnelseMindreBetalt: null,
+    kommentarAvvik: null,
     avbrytelse: null,
     blokkeringer: [],
   },
@@ -191,10 +195,10 @@ export const mockUtbetalingerKompakt: UtbetalingKompaktDto[] = [
       slutt: "2024-06-30",
     },
     status: {
-      type: UtbetalingStatusDtoType.VENTER_PA_ARRANGOR,
+      type: UtbetalingStatusDtoType.KLAR_TIL_BEHANDLING,
       status: {
-        value: "Venter på arrangør",
-        variant: DataElementStatusVariant.ALT_1,
+        value: "Klar til behandling",
+        variant: DataElementStatusVariant.SUCCESS,
         description: null,
       },
     },
@@ -213,7 +217,7 @@ export const mockUtbetalingerKompakt: UtbetalingKompaktDto[] = [
       type: UtbetalingStatusDtoType.TIL_GODKJENNING,
       status: {
         value: "Til godkjenning",
-        variant: DataElementStatusVariant.WARNING,
+        variant: DataElementStatusVariant.INFO,
         description: null,
       },
     },
@@ -276,7 +280,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
         type: TilsagnStatus.TIL_GODKJENNING,
         status: {
           value: "Til godkjenning",
-          variant: DataElementStatusVariant.WARNING,
+          variant: DataElementStatusVariant.INFO,
           description: null,
         },
       },
@@ -288,7 +292,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       type: UtbetalingLinjeStatus.TIL_GODKJENNING,
       status: {
         value: "Til godkjenning",
-        variant: DataElementStatusVariant.WARNING,
+        variant: DataElementStatusVariant.INFO,
         description: null,
       },
     },
@@ -308,7 +312,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       },
     },
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
-    valgtAvArrangor: false,
+    valgtAvArrangor: true,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -318,8 +322,8 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       id: "fd1825aa-1951-4de2-9b72-12d22f121e92",
       type: TilsagnType.TILSAGN,
       periode: {
-        start: "2024-07-01",
-        slutt: "2024-12-31",
+        start: "2024-01-01",
+        slutt: "2024-06-30",
       },
       kostnadssted: {
         enhetsnummer: "0300",
@@ -369,7 +373,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       },
       id: "10000000-0000-0000-0000-000000000002",
     },
-    valgtAvArrangor: false,
+    valgtAvArrangor: true,
   },
   {
     handlinger: [UtbetalingLinjeHandling.GODKJENN, UtbetalingLinjeHandling.RETURNER],
@@ -460,7 +464,7 @@ export const mockUtbetalingLinjer: UtbetalingLinjeDto[] = [
       type: UtbetalingLinjeStatus.TIL_GODKJENNING,
       status: {
         value: "Til godkjenning",
-        variant: DataElementStatusVariant.WARNING,
+        variant: DataElementStatusVariant.INFO,
         description: null,
       },
     },

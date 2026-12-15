@@ -10,6 +10,9 @@ import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkClient
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkError
@@ -22,6 +25,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
+import no.nav.mulighetsrommet.api.pdfgen.PdfDocumentContent
 import no.nav.mulighetsrommet.api.pdfgen.PdfGenClient
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
@@ -121,6 +125,36 @@ class JournalforUtbetalingTest : FunSpec({
         database.run {
             queries.utbetaling.getOrError(utbetaling.id).journalpostId shouldBe JournalpostId("123")
         }
+    }
+
+    test("forsinket journalføring utelater avvikskommentar fra pdf") {
+        val kommentarAvvik = "Kommentar som bare skal vises til arrangøren"
+        val utbetalingId = UUID.randomUUID()
+        val forsinketUtbetaling = utbetaling.copy(
+            id = utbetalingId,
+            status = UtbetalingStatusType.FERDIG_BEHANDLET,
+        )
+        domain.copy(utbetalinger = listOf(forsinketUtbetaling)).initialize(database.api)
+        database.run {
+            queries.utbetaling.setKommentarAvvik(utbetalingId, kommentarAvvik)
+        }
+
+        val pdfContent = slot<PdfDocumentContent>()
+        coEvery { pdfGenClient.getPdfDocument(capture(pdfContent)) } coAnswers { "PDF".toByteArray().right() }
+        coEvery { dokarkClient.opprettJournalpost(any(), any()) } returns DokarkResponse(
+            journalpostId = "456",
+            journalstatus = "ok",
+            melding = null,
+            journalpostferdigstilt = true,
+            dokumenter = emptyList(),
+        ).right()
+
+        val result = createTask().journalfor(utbetalingId, emptyList()).shouldBeRight()
+
+        result.journalpostId shouldBe "456"
+        val encodedPdfContent = Json.encodeToString<PdfDocumentContent>(pdfContent.captured)
+        encodedPdfContent.contains(kommentarAvvik) shouldBe false
+        encodedPdfContent.contains("Kommentar fra Nav") shouldBe false
     }
 
     test("task scheduleres ikke hvis transaction rulles tilbake") {

@@ -89,4 +89,5 @@ export const utbetalingHandlers = [
   http.post<PathParams>("*/api/tiltaksadministrasjon/utbetaling/:id/opprett-utbetaling", () => {
     return HttpResponse.json("ok");
   }),
+  http.put("*/api/tiltaksadministrasjon/utbetalingslinjer", () => HttpResponse.json({})),
 ];
