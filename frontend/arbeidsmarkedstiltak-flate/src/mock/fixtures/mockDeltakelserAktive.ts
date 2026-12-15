@@ -209,4 +209,21 @@ export const deltakelserAktive: Deltakelse[] = [
     tittel: "Arbeidstrening hos Fretex",
     tilstand: DeltakelseTilstand.AKTIV,
   },
+  {
+    type: "EKSPERTBISTAND",
+    id: window.crypto.randomUUID(),
+    status: {
+      type: { value: "Gjennomføres", variant: DataElementStatusVariant.BLANK, description: null },
+      aarsak: null,
+    },
+    tiltakstype: {
+      navn: "Ekspertbistand",
+    },
+    periode: {
+      startDato: "2025-03-01",
+      sluttDato: "2025-06-30",
+    },
+    tittel: "Ekspertbistand hos Fretex",
+    tilstand: DeltakelseTilstand.AKTIV,
+  },
 ];

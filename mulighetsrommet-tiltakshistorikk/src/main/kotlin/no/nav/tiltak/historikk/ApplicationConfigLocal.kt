@@ -83,6 +83,11 @@ val ApplicationConfigLocal = AppConfig(
                 topic = "tiltak-avtale-hendelse-compact",
                 consumerProperties = consumerProperties,
             ),
+            replikerEkspertbistandDeltakelser = KafkaTopicConsumer.Config(
+                id = "repliker-ekspertbistand-deltakelser",
+                topic = "ekspertbistand-deltakelser-v1",
+                consumerProperties = consumerProperties,
+            ),
         ),
     ),
 )

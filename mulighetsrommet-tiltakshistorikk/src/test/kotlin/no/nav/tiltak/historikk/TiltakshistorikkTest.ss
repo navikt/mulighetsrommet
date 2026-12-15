@@ -34,6 +34,31 @@
     }
   ]
 }
+╔═ returnerer Ekspertbistand-deltakelse som JSON ═╗
+{
+  "historikk": [
+    {
+      "type": "EkspertbistandDeltakelse",
+      "norskIdent": "10101010100",
+      "startDato": "2025-03-01",
+      "sluttDato": "2025-06-30",
+      "opprettetTidspunkt": "2025-02-15T10:00:00Z",
+      "oppdatertTidspunkt": "2025-03-01T08:00:00Z",
+      "id": "8656b3fd-40af-4ac4-be88-99e9d715d48f",
+      "tittel": "Ekspertbistand hos Arbeidsgiver",
+      "tiltakstype": {
+        "tiltakskode": "EKSPERTBISTAND",
+        "navn": "Ekspertbistand"
+      },
+      "status": "GJENNOMFORES",
+      "arbeidsgiver": {
+        "organisasjonsnummer": "876543210",
+        "navn": "Arbeidsgiver"
+      },
+      "opphav": "EKSPERTBISTAND"
+    }
+  ]
+}
 ╔═ returnerer Komet-deltakelse som JSON ═╗
 {
   "historikk": [

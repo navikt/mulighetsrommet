@@ -29,9 +29,9 @@ import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.tiltak.historikk.TiltakshistorikkClient
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto.Arrangor
-import no.nav.tiltak.historikk.TiltakshistorikkV1Response
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto.Arrangor
+import no.nav.tiltak.historikk.TiltakshistorikkV2Response
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -41,19 +41,19 @@ class TiltakshistorikkServiceTest : FunSpec({
     val gjennomforingId = UUID.randomUUID()
     val gjennomforingNavn = "Oppfølging"
 
-    val tiltakshistorikkOppfolging = TiltakshistorikkV1Dto.TeamKometDeltakelse(
+    val tiltakshistorikkOppfolging = TiltakshistorikkV2Dto.TeamKometDeltakelse(
         id = UUID.randomUUID(),
-        tiltakstype = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakstype(
-            tiltakskode = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakskode.OPPFOLGING,
+        tiltakstype = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakstype(
+            tiltakskode = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakskode.OPPFOLGING,
             navn = TiltakstypeFixtures.Oppfolging.navn,
         ),
-        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
             id = gjennomforingId,
             navn = gjennomforingNavn,
             deltidsprosent = 100f,
         ),
         norskIdent = NorskIdent("12345678910"),
-        status = TiltakshistorikkV1Dto.TeamKometDeltakelse.Status(
+        status = TiltakshistorikkV2Dto.TeamKometDeltakelse.Status(
             type = DeltakerStatusType.VENTELISTE,
             opprettetTidspunkt = LocalDateTime.of(2018, 12, 3, 0, 0),
             aarsak = null,
@@ -62,8 +62,8 @@ class TiltakshistorikkServiceTest : FunSpec({
         sluttDato = LocalDate.of(2019, 12, 3),
         tittel = "Oppfølging hos Hovedenhet AS",
         arrangor = Arrangor(
-            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
-            underenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
+            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
+            underenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
         ),
         deltidsprosent = 100f,
         dagerPerUke = 5f,
@@ -71,26 +71,26 @@ class TiltakshistorikkServiceTest : FunSpec({
         oppdatertTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
     )
 
-    val tiltakshistorikkIps = TiltakshistorikkV1Dto.ArenaDeltakelse(
+    val tiltakshistorikkIps = TiltakshistorikkV2Dto.ArenaDeltakelse(
         id = UUID.randomUUID(),
         arenaId = 1,
         norskIdent = NorskIdent("12345678910"),
         status = ArenaDeltakerStatus.VENTELISTE,
         startDato = LocalDate.of(2018, 12, 3),
         sluttDato = LocalDate.of(2019, 12, 3),
-        tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
+        tiltakstype = TiltakshistorikkV2Dto.ArenaDeltakelse.Tiltakstype(
             tiltakskode = "IPSUNG",
             navn = "IPS (Individuell jobbstøtte)",
         ),
-        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
             id = UUID.randomUUID(),
             navn = "IPS",
             deltidsprosent = 100f,
         ),
         tittel = "IPS (Individuell jobbstøtte) hos Underenhet 1 AS",
         arrangor = Arrangor(
-            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
-            underenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
+            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
+            underenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
         ),
         deltidsprosent = 100f,
         dagerPerUke = 5f,
@@ -98,20 +98,20 @@ class TiltakshistorikkServiceTest : FunSpec({
         oppdatertTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
     )
 
-    val tiltakshistorikkArbeidstrening = TiltakshistorikkV1Dto.TeamTiltakAvtale(
+    val tiltakshistorikkArbeidstrening = TiltakshistorikkV2Dto.TeamTiltakAvtale(
         norskIdent = NorskIdent("12345678910"),
         startDato = LocalDate.of(2020, 1, 1),
         sluttDato = LocalDate.of(2021, 12, 31),
         id = UUID.randomUUID(),
-        tiltakstype = TiltakshistorikkV1Dto.TeamTiltakAvtale.Tiltakstype(
-            tiltakskode = TiltakshistorikkV1Dto.TeamTiltakAvtale.Tiltakskode.ARBEIDSTRENING,
+        tiltakstype = TiltakshistorikkV2Dto.TeamTiltakAvtale.Tiltakstype(
+            tiltakskode = TiltakshistorikkV2Dto.TeamTiltakAvtale.Tiltakskode.ARBEIDSTRENING,
             navn = "Arbeidstrening",
         ),
-        status = TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
+        status = TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
         tittel = "Arbeidstrening hos Underenhet 2 AS",
         stillingsprosent = 100f,
         dagerPerUke = 5f,
-        arbeidsgiver = TiltakshistorikkV1Dto.Virksomhet(
+        arbeidsgiver = TiltakshistorikkV2Dto.Virksomhet(
             organisasjonsnummer = ArrangorFixtures.underenhet2.organisasjonsnummer,
             navn = "Underenhet 2 AS",
         ),
@@ -209,7 +209,7 @@ class TiltakshistorikkServiceTest : FunSpec({
     ).right()
 
     test("henter historikk for bruker basert på person id") {
-        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
             historikk = listOf(tiltakshistorikkOppfolging, tiltakshistorikkIps, tiltakshistorikkArbeidstrening),
         ).right()
 
@@ -235,7 +235,7 @@ class TiltakshistorikkServiceTest : FunSpec({
     }
 
     test("inkluderer deltakelser fra komet når de ikke finnes i tiltakshistorikken") {
-        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
             historikk = listOf(tiltakshistorikkIps),
         ).right()
 
@@ -261,7 +261,7 @@ class TiltakshistorikkServiceTest : FunSpec({
     }
 
     test("ikke inkluder informasjon om påmelding når deltakelse er avsluttet") {
-        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
             historikk = listOf(tiltakshistorikkIps),
         ).right()
 
@@ -305,7 +305,7 @@ class TiltakshistorikkServiceTest : FunSpec({
     }
 
     test("viser kun deltakelser fra tiltakshistorikken når det ikke returneres deltakelser fra komet") {
-        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
             historikk = listOf(tiltakshistorikkIps),
         ).right()
 
@@ -330,8 +330,88 @@ class TiltakshistorikkServiceTest : FunSpec({
         )
     }
 
+    test("viser deltakelser fra Ekspertbistand som aktive eller historiske basert på status") {
+        val gjennomfores = TiltakshistorikkV2Dto.EkspertbistandDeltakelse(
+            norskIdent = NorskIdent("12345678910"),
+            startDato = LocalDate.of(2025, 3, 1),
+            sluttDato = LocalDate.of(2025, 6, 30),
+            opprettetTidspunkt = Instant.parse("2025-02-15T10:00:00Z"),
+            oppdatertTidspunkt = Instant.parse("2025-03-01T08:00:00Z"),
+            id = UUID.randomUUID(),
+            tittel = "Ekspertbistand hos Underenhet 2 AS",
+            tiltakstype = TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Tiltakstype(
+                tiltakskode = TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Tiltakskode.EKSPERTBISTAND,
+                navn = "Ekspertbistand",
+            ),
+            status = TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.GJENNOMFORES,
+            arbeidsgiver = TiltakshistorikkV2Dto.Virksomhet(
+                organisasjonsnummer = ArrangorFixtures.underenhet2.organisasjonsnummer,
+                navn = "Underenhet 2 AS",
+            ),
+        )
+        val avbrutt = gjennomfores.copy(
+            id = UUID.randomUUID(),
+            startDato = LocalDate.of(2024, 1, 1),
+            sluttDato = LocalDate.of(2024, 2, 1),
+            status = TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.AVBRUTT,
+        )
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
+            historikk = listOf(avbrutt, gjennomfores),
+        ).right()
+
+        coEvery { amtDeltakerClient.hentDeltakelser(any(), any()) } returns Either.Right(
+            DeltakelserResponse(
+                aktive = listOf(),
+                historikk = emptyList(),
+            ),
+        )
+
+        val historikkService = createTiltakshistorikkService()
+
+        val historikk = historikkService.hentHistorikk(
+            NorskIdent("12345678910"),
+            AccessType.OBO.AzureAd("token"),
+        )
+
+        historikk shouldBe Deltakelser(
+            meldinger = setOf(),
+            aktive = listOf(
+                Deltakelse.EkspertbistandDeltakelse(
+                    id = gjennomfores.id,
+                    tilstand = DeltakelseTilstand.AKTIV,
+                    tittel = "Ekspertbistand hos Underenhet 2 AS",
+                    tiltakstype = DeltakelseTiltakstype("Ekspertbistand"),
+                    status = DeltakelseStatus(
+                        type = DataElement.Status("Gjennomføres", DataElement.Status.Variant.BLANK),
+                        aarsak = null,
+                    ),
+                    periode = DeltakelsePeriode(
+                        startDato = LocalDate.of(2025, 3, 1),
+                        sluttDato = LocalDate.of(2025, 6, 30),
+                    ),
+                ),
+            ),
+            historiske = listOf(
+                Deltakelse.EkspertbistandDeltakelse(
+                    id = avbrutt.id,
+                    tilstand = DeltakelseTilstand.AVSLUTTET,
+                    tittel = "Ekspertbistand hos Underenhet 2 AS",
+                    tiltakstype = DeltakelseTiltakstype("Ekspertbistand"),
+                    status = DeltakelseStatus(
+                        type = DataElement.Status("Avbrutt", DataElement.Status.Variant.NEUTRAL),
+                        aarsak = null,
+                    ),
+                    periode = DeltakelsePeriode(
+                        startDato = LocalDate.of(2024, 1, 1),
+                        sluttDato = LocalDate.of(2024, 2, 1),
+                    ),
+                ),
+            ),
+        )
+    }
+
     test("sorterer deltakelser basert nyeste startdato") {
-        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+        coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
             historikk = listOf(tiltakshistorikkIps, tiltakshistorikkOppfolging),
         ).right()
 
@@ -374,10 +454,10 @@ class TiltakshistorikkServiceTest : FunSpec({
     }
 
     context("enkeltplasser fra Komet") {
-        val tiltakshistorikkEnkelAmo = TiltakshistorikkV1Dto.TeamKometDeltakelse(
+        val tiltakshistorikkEnkelAmo = TiltakshistorikkV2Dto.TeamKometDeltakelse(
             id = UUID.randomUUID(),
             norskIdent = NorskIdent("12345678910"),
-            status = TiltakshistorikkV1Dto.TeamKometDeltakelse.Status(
+            status = TiltakshistorikkV2Dto.TeamKometDeltakelse.Status(
                 type = DeltakerStatusType.VENTELISTE,
                 opprettetTidspunkt = LocalDateTime.of(2018, 12, 3, 0, 0),
                 aarsak = null,
@@ -385,18 +465,18 @@ class TiltakshistorikkServiceTest : FunSpec({
             startDato = LocalDate.of(2018, 12, 3),
             sluttDato = LocalDate.of(2019, 12, 3),
             tittel = "Enkel AMO hos Underenhet 1 AS",
-            tiltakstype = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakstype(
-                tiltakskode = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
+            tiltakstype = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakstype(
+                tiltakskode = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
                 navn = TiltakstypeFixtures.EnkelAmo.navn,
             ),
-            gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+            gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
                 id = UUID.randomUUID(),
                 navn = "Tilfeldig enkeltplass fra Komet",
                 deltidsprosent = 100f,
             ),
             arrangor = Arrangor(
-                hovedenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
-                underenhet = TiltakshistorikkV1Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
+                hovedenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("123456789"), "Hovedenhet AS"),
+                underenhet = TiltakshistorikkV2Dto.Virksomhet(Organisasjonsnummer("976663934"), "Underenhet 1 AS"),
             ),
             deltidsprosent = 100f,
             dagerPerUke = 5f,
@@ -427,7 +507,7 @@ class TiltakshistorikkServiceTest : FunSpec({
         )
 
         test("viser enkeltplasser fra Komet uten duplikater fra tiltakshistorikken") {
-            coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV1Response(
+            coEvery { tiltakshistorikkClient.getHistorikk(any()) } returns TiltakshistorikkV2Response(
                 historikk = listOf(tiltakshistorikkEnkelAmo),
             ).right()
 
