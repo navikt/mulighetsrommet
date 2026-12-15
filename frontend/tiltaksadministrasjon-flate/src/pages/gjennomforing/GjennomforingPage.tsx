@@ -16,7 +16,10 @@ import { GjennomforingEnkeltplassIkon } from "@/components/ikoner/GjennomforingE
 import { GjennomforingAvtaleIkon } from "@/components/ikoner/GjennomforingAvtaleIkon";
 import { HeaderBanner } from "@/layouts/HeaderBanner";
 import { erGodkjent } from "@/utils/totrinnskontroll";
-import { isGjennomforingAvtaleDetaljer } from "@/api/gjennomforing/utils";
+import {
+  isGjennomforingAvtaleDetaljer,
+  isGjennomforingEnkeltplassDetaljer,
+} from "@/api/gjennomforing/utils";
 import { GjennomforingEnkeltplassHeader } from "@/components/gjennomforing/GjennomforingEnkeltplassHeader";
 import { DataElementStatusTag } from "@mr/frontend-common";
 
@@ -60,9 +63,11 @@ export function GjennomforingPage() {
         heading={detaljer.gjennomforing.navn}
         tag={
           <HStack gap="space-8">
-            <Tag data-color="info" variant="strong" size="small">
-              Enkeltplass
-            </Tag>
+            {isGjennomforingEnkeltplassDetaljer(detaljer) && (
+              <Tag data-color="info" variant="strong" size="small">
+                Enkeltplass
+              </Tag>
+            )}
             <DataElementStatusTag {...detaljer.gjennomforing.status} />
           </HStack>
         }
