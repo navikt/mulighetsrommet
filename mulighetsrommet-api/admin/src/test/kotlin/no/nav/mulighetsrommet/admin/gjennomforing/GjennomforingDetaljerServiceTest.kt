@@ -417,7 +417,7 @@ class GjennomforingDetaljerServiceTest : FunSpec({
 
                 sheet.getRow(0).getCell(0).stringCellValue shouldBe "Tiltaksnavn"
                 sheet.getRow(0).getCell(1).stringCellValue shouldBe "Tiltakstype"
-                sheet.getRow(0).getCell(10).stringCellValue shouldBe "Avtale-ID"
+                sheet.getRow(0).getCell(10).stringCellValue shouldBe "Avtale-id"
 
                 sheet.lastRowNum shouldBe 2
                 sheet.getRow(1).getCell(0).stringCellValue shouldBe "Oppfølging 1"
