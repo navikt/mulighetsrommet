@@ -82,7 +82,7 @@ data class GjennomforingAvtaleDto(
     val oppstart: GjennomforingOppstartstype,
     val pameldingType: GjennomforingPameldingType,
     val apentForPamelding: Boolean,
-    val deltidsprosent: Double,
+    val deltidsprosent: Double?,
     val tilgjengeligForArrangorDato: LocalDate?,
     val opprettetDato: LocalDate,
     val administratorer: List<Administrator>,

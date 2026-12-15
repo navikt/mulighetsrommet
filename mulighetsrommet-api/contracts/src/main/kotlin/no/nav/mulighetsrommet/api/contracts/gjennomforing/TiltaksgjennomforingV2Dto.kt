@@ -60,7 +60,7 @@ sealed class TiltaksgjennomforingV2Dto {
         val tilgjengeligForArrangorFraOgMedDato: LocalDate?,
         val apentForPamelding: Boolean,
         val antallPlasser: Int,
-        val deltidsprosent: Double,
+        val deltidsprosent: Double?,
         val oppmoteSted: String?,
     ) : TiltaksgjennomforingV2Dto()
 

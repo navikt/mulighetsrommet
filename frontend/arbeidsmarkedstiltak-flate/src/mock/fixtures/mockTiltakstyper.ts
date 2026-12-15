@@ -447,7 +447,7 @@ export const mockTiltakstyper: { [name: string]: VeilederflateTiltakstype } = {
     egenskaper: [
       TiltakstypeEgenskap.STOTTER_AVTALER,
       TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-      TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+      TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
     ],
     innsatsgrupper: [
       Innsatsgruppe.TRENGER_VEILEDNING,

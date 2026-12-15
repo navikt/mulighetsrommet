@@ -103,7 +103,7 @@ private fun Row.toDatavarehusTiltakDto(): DatavarehusTiltakV1Dto {
             startDato = localDateOrNull("start_dato")?.takeIfIsGruppetiltak(oppstartstype),
             sluttDato = localDateOrNull("slutt_dato")?.takeIfIsGruppetiltak(oppstartstype),
             status = GjennomforingStatusType.valueOf(string("status")).takeIfIsGruppetiltak(oppstartstype),
-            deltidsprosent = double("deltidsprosent").takeIfIsGruppetiltak(oppstartstype),
+            deltidsprosent = doubleOrNull("deltidsprosent")?.takeIfIsGruppetiltak(oppstartstype),
         ),
     )
 }

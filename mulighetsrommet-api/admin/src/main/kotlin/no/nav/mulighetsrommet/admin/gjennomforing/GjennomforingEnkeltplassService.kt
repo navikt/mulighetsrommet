@@ -100,7 +100,7 @@ data class UpsertArenaEnkeltplass(
     val startDato: LocalDate? = null,
     val sluttDato: LocalDate? = null,
     val navn: String? = null,
-    val deltidsprosent: Double = 100.0,
+    val deltidsprosent: Double? = null,
     val antallPlasser: Int = 1,
     val arenaTiltaksnummer: Tiltaksnummer? = null,
     val arenaAnsvarligEnhet: String? = null,
@@ -522,7 +522,7 @@ class GjennomforingEnkeltplassService(
             status = toGjennomforingEnkeltplassStatus(kandidat.deltaker.status.type),
             startDato = kandidat.deltaker.startDato,
             sluttDato = kandidat.deltaker.sluttDato,
-            deltidsprosent = kandidat.deltaker.deltakelsesmengder.lastOrNull()?.deltakelsesprosent?.toDouble() ?: 100.0,
+            deltidsprosent = kandidat.deltaker.deltakelsesprosent?.toDouble(),
             antallPlasser = gjennomforing.antallPlasser,
             arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
             arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
@@ -1025,7 +1025,7 @@ private fun UpsertEnkeltplass.toUpsert(gjennomforing: GjennomforingEnkeltplass? 
     status = gjennomforing?.status ?: GjennomforingEnkeltplassStatus.UtkastTilPamelding,
     startDato = gjennomforing?.startDato,
     sluttDato = gjennomforing?.sluttDato,
-    deltidsprosent = gjennomforing?.deltidsprosent ?: 100.0,
+    deltidsprosent = gjennomforing?.deltidsprosent,
     antallPlasser = gjennomforing?.antallPlasser ?: 1,
     navn = gjennomforing?.navn,
     arenaTiltaksnummer = gjennomforing?.arena?.tiltaksnummer,
@@ -1049,8 +1049,7 @@ private fun Deltaker.toUpsert(
         startDato = deltakelse?.startDato,
         sluttDato = deltakelse?.sluttDato,
         status = toGjennomforingEnkeltplassStatus(status.type),
-        // TODO: nullable i stedet for default 100
-        deltidsprosent = deltakelse?.deltakelsesprosent?.toDouble() ?: 100.0,
+        deltidsprosent = deltakelse?.deltakelsesprosent?.toDouble(),
     )
 }
 

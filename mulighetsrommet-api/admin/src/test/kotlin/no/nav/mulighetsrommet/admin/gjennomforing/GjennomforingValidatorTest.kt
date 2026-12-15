@@ -382,6 +382,31 @@ class GjennomforingValidatorTest : FunSpec({
         }
     }
 
+    context("deltidsprosent") {
+        val ctxJobbklubb = ctx.copy(avtale = ctx.avtale.copy(tiltakskode = TiltakstypeFixtures.Jobbklubb.tiltakskode))
+
+        test("deltidsprosent er påkrevd når tiltakstypen krever deltidsprosent") {
+            validateCreate(
+                request.copy(detaljer = request.detaljer.copy(deltidsprosent = null)),
+                ctxJobbklubb,
+            ).shouldBeLeft(listOf(FieldError("/deltidsprosent", "Du må velge en deltidsprosent mellom 0 og 100")))
+        }
+
+        test("beholder deltidsprosent når tiltakstypen krever deltidsprosent") {
+            validateCreate(
+                request.copy(detaljer = request.detaljer.copy(deltidsprosent = 50.0)),
+                ctxJobbklubb,
+            ).shouldBeRight().gjennomforing.deltidsprosent shouldBe 50.0
+        }
+
+        test("fjerner deltidsprosent når tiltakstypen ikke krever deltidsprosent") {
+            validateCreate(
+                request.copy(detaljer = request.detaljer.copy(deltidsprosent = 50.0)),
+                ctx,
+            ).shouldBeRight().gjennomforing.deltidsprosent.shouldBeNull()
+        }
+    }
+
     test("Nav-regioner og Nav-enheter er påkrevd") {
         GjennomforingValidator.validateVeilederinfo(
             request.veilederinformasjon.copy(

@@ -114,7 +114,7 @@ data class GjennomforingDetaljerRequest(
     val administratorer: Set<NavIdent>,
     val oppstart: GjennomforingOppstartstype?,
     val oppmoteSted: String?,
-    val deltidsprosent: Double,
+    val deltidsprosent: Double?,
     @Serializable(with = LocalDateSerializer::class)
     val tilgjengeligForArrangorDato: LocalDate?,
     val amoKategorisering: AmoKategoriseringRequest?,

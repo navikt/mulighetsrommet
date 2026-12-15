@@ -835,7 +835,7 @@ private fun Row.toGjennomforingAvtale(): GjennomforingAvtale {
         pameldingType = string("pamelding_type").let { GjennomforingPameldingType.valueOf(it) },
         opprettetTidspunkt = instant("opprettet_tidspunkt"),
         oppdatertTidspunkt = instant("oppdatert_tidspunkt"),
-        deltidsprosent = double("deltidsprosent"),
+        deltidsprosent = doubleOrNull("deltidsprosent"),
         arena = stringOrNull("arena_tiltaksnummer")?.let {
             Gjennomforing.ArenaData(
                 tiltaksnummer = Tiltaksnummer(it),
@@ -945,7 +945,7 @@ private fun Row.toGjennomforingEnkeltplass(): GjennomforingEnkeltplass {
         startDato = localDateOrNull("start_dato"),
         sluttDato = localDateOrNull("slutt_dato"),
         status = GjennomforingEnkeltplassStatus.from(GjennomforingStatusType.valueOf(string("status"))),
-        deltidsprosent = double("deltidsprosent"),
+        deltidsprosent = doubleOrNull("deltidsprosent"),
         antallPlasser = int("antall_plasser"),
         prismodell = toPrismodell(),
         oppstart = GjennomforingOppstartstype.valueOf(string("oppstart")),

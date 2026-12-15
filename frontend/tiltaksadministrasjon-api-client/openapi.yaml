@@ -4313,7 +4313,7 @@ components:
     OpenApiVersion:
       type: number
       enum:
-        - 35
+        - 36
     RedaksjoneltInnholdLenke:
       type: object
       properties:
@@ -4386,7 +4386,7 @@ components:
       enum:
       - STOTTER_AVTALER
       - STOTTER_ENKELTPLASSER
-      - KREVER_DELTIDSPROSENT
+      - KREVER_DELTIDSPROSENT_FOR_AVTALER
       - KREVER_DIREKTE_VEDTAK
       - KREVER_DIREKTE_VEDTAK_FOR_LOPENDE_OPPSTART
       - STOTTER_TILSKUDD_FOR_INVESTERINGER
@@ -5944,7 +5944,9 @@ components:
           - "null"
           - string
         deltidsprosent:
-          type: number
+          type:
+          - "null"
+          - number
           format: double
         tilgjengeligForArrangorDato:
           type:
@@ -6391,7 +6393,9 @@ components:
         apentForPamelding:
           type: boolean
         deltidsprosent:
-          type: number
+          type:
+          - "null"
+          - number
           format: double
         tilgjengeligForArrangorDato:
           type:

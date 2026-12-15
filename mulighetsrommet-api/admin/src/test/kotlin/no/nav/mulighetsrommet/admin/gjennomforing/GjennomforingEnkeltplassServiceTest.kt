@@ -434,7 +434,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 .should { (gjennomforing) ->
                     gjennomforing.startDato shouldBe null
                     gjennomforing.sluttDato shouldBe null
-                    gjennomforing.deltidsprosent shouldBe 100.0
+                    gjennomforing.deltidsprosent.shouldBeNull()
                 }
 
             val startDato = LocalDate.of(2025, 3, 1)
@@ -825,7 +825,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Feilregistrert
                 gjennomforing.startDato.shouldBeNull()
                 gjennomforing.sluttDato.shouldBeNull()
-                gjennomforing.deltidsprosent shouldBe 100.0
+                gjennomforing.deltidsprosent.shouldBeNull()
             }
 
             test("setter status FULLFORT når deltaker er FULLFORT") {
@@ -855,7 +855,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 gjennomforing.deltidsprosent shouldBe 60.0
             }
 
-            test("bruker 100 prosent som standardverdi når deltaker ikke har gjeldende deltakelsesprosent") {
+            test("fjerner deltidsprosent når deltaker ikke har gjeldende deltakelsesprosent") {
                 val deltaker = DeltakerFixtures.createDeltaker(
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
                     status = DeltakerStatusType.DELTAR,
@@ -863,7 +863,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
-                gjennomforing.deltidsprosent shouldBe 100.0
+                gjennomforing.deltidsprosent.shouldBeNull()
             }
 
             context("endringslogg fra deltakelse") {

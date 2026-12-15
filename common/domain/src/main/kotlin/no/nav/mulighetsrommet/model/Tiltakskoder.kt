@@ -35,7 +35,7 @@ enum class Tiltakskode(
         arenakode = "JOBBK",
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
         ),
     ),
     OPPFOLGING(
@@ -86,7 +86,7 @@ enum class Tiltakskode(
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -117,7 +117,7 @@ enum class Tiltakskode(
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -127,7 +127,7 @@ enum class Tiltakskode(
         arenakode = "GRUPPEAMO",
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.KREVER_DIREKTE_VEDTAK_FOR_LOPENDE_OPPSTART,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -137,7 +137,7 @@ enum class Tiltakskode(
         arenakode = "GRUFAGYRKE",
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.KREVER_DIREKTE_VEDTAK_FOR_LOPENDE_OPPSTART,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -147,7 +147,6 @@ enum class Tiltakskode(
         arenakode = "HOYEREUTD",
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -157,7 +156,6 @@ enum class Tiltakskode(
         arenakode = "GRUFAGYRKE",
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -168,7 +166,7 @@ enum class Tiltakskode(
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -179,7 +177,7 @@ enum class Tiltakskode(
         egenskaper = setOf(
             TiltakstypeEgenskap.STOTTER_AVTALER,
             TiltakstypeEgenskap.STOTTER_ENKELTPLASSER,
-            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT,
+            TiltakstypeEgenskap.KREVER_DELTIDSPROSENT_FOR_AVTALER,
             TiltakstypeEgenskap.STOTTER_TILTAK_BESKRIVELSE,
         ),
         gruppe = Tiltaksgruppe.OPPLAERING,
@@ -281,9 +279,9 @@ enum class TiltakstypeEgenskap {
     STOTTER_ENKELTPLASSER,
 
     /**
-     * Gjør deltidsprosent påkrevd i gjennomføringer
+     * Gjør deltidsprosent påkrevd i gjennomføringer for avtaler
      */
-    KREVER_DELTIDSPROSENT,
+    KREVER_DELTIDSPROSENT_FOR_AVTALER,
 
     /**
      * Krever at innsøksform for deltakere er "direkte vedtak", altså at det er Nav-veileder som gjør vedtak om tiltaksplass.

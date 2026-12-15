@@ -446,7 +446,7 @@ class ArenaAdapterServiceTest : FunSpec({
                     it.startDato shouldBe LocalDate.of(2025, 1, 1)
                     it.sluttDato shouldBe LocalDate.of(2025, 12, 31)
                     it.antallPlasser shouldBe 1
-                    it.deltidsprosent shouldBe 100.0
+                    it.deltidsprosent.shouldBeNull()
                     it.oppstart shouldBe GjennomforingOppstartstype.ENKELTPLASS
                     it.pameldingType shouldBe GjennomforingPameldingType.TRENGER_GODKJENNING
                     it.arena?.tiltaksnummer shouldBe Tiltaksnummer("2025#1")
