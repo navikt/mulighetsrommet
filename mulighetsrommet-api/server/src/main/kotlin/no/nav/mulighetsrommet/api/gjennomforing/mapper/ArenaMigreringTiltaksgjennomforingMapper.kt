@@ -8,13 +8,14 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtale
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
+import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskDato
 import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskLocalDateTime
 
 object ArenaMigreringTiltaksgjennomforingMapper {
     fun from(
         gjennomforing: Gjennomforing,
         arenaId: Int?,
-    ): ArenaMigreringTiltaksgjennomforingDto? {
+    ): ArenaMigreringTiltaksgjennomforingDto {
         val enhetsnummer = gjennomforing.arena?.ansvarligNavEnhet
             ?: (gjennomforing as? GjennomforingAvtale)?.ansvarligEnhet?.enhetsnummer?.value
             ?: (gjennomforing as? GjennomforingEnkeltplass)?.ansvarligEnhet?.enhetsnummer?.value
@@ -26,7 +27,7 @@ object ArenaMigreringTiltaksgjennomforingMapper {
             is GjennomforingEnkeltplass -> toArenaStatus(gjennomforing.status)
         }
 
-        val startDato = gjennomforing.startDato ?: return null
+        val startDato = gjennomforing.startDato ?: gjennomforing.opprettetTidspunkt.tilNorskDato()
 
         return ArenaMigreringTiltaksgjennomforingDto(
             id = gjennomforing.id,
@@ -67,7 +68,8 @@ object ArenaMigreringTiltaksgjennomforingMapper {
 
         is GjennomforingEnkeltplassStatus.Fullfort -> ArenaTiltaksgjennomforingStatus.AVSLUTTET
 
-        is GjennomforingEnkeltplassStatus.IkkeAktuell,
+        is GjennomforingEnkeltplassStatus.IkkeAktuell -> ArenaTiltaksgjennomforingStatus.AVLYST
+
         is GjennomforingEnkeltplassStatus.Avbrutt,
         is GjennomforingEnkeltplassStatus.AvbruttUtkast,
         is GjennomforingEnkeltplassStatus.Feilregistrert,

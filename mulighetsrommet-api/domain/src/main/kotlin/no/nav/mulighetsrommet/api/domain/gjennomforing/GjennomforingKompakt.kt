@@ -63,7 +63,7 @@ data class GjennomforingArenaKompakt(
     override val lopenummer: Tiltaksnummer,
     override val tiltakstype: Tiltakstype,
     override val arrangor: ArrangorUnderenhet,
-    override val startDato: LocalDate,
+    override val startDato: LocalDate?,
     override val sluttDato: LocalDate?,
     val status: GjennomforingAvtaleStatus,
     val navn: String,

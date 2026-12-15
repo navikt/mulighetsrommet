@@ -162,7 +162,7 @@ class SqlGjennomforingWriter(private val queries: GjennomforingQueries) : Gjenno
     }
 
     override fun acquireLock(id: UUID) {
-        queries.aquireLock(id)
+        queries.acquireLock(id)
     }
 }
 

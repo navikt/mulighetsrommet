@@ -1,6 +1,7 @@
 package no.nav.mulighetsrommet.api.persistence.gjennomforing
 
 import io.kotest.assertions.arrow.core.shouldBeLeft
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.data.blocking.forAll
 import io.kotest.data.row
@@ -603,7 +604,7 @@ class GjennomforingQueriesTest : FunSpec({
             database.runAndRollback {
                 gjennomforing.upsert(arenaEnkelAmo1)
 
-                gjennomforing.getGjennomforingArenaOrError(arenaEnkelAmo1.id).should {
+                gjennomforing.getGjennomforingArena(arenaEnkelAmo1.id).shouldNotBeNull().should {
                     it.id shouldBe arenaEnkelAmo1.id
                     it.tiltakstype shouldBe Gjennomforing.Tiltakstype(
                         id = TiltakstypeFixtures.EnkelAmo.id,
@@ -616,8 +617,8 @@ class GjennomforingQueriesTest : FunSpec({
                         navn = ArrangorFixtures.underenhet1.navn,
                         slettet = false,
                     )
-                    it.arena?.tiltaksnummer shouldBe Tiltaksnummer("2021#1234")
-                    it.arena?.ansvarligNavEnhet shouldBe "1234"
+                    it.arena.tiltaksnummer shouldBe Tiltaksnummer("2021#1234")
+                    it.arena.ansvarligNavEnhet shouldBe "1234"
                     it.navn shouldBe "Arenanavn"
                     it.startDato shouldBe LocalDate.of(2025, 1, 1)
                     it.sluttDato shouldBe LocalDate.of(2025, 2, 1)
@@ -631,6 +632,36 @@ class GjennomforingQueriesTest : FunSpec({
                 gjennomforing.delete(arenaEnkelAmo1.id)
 
                 gjennomforing.getGjennomforing(arenaEnkelAmo1.id) shouldBe null
+            }
+        }
+
+        test("leser lagret ansvarlig enhet uten en match i nav_enhet") {
+            database.runAndRollback {
+                gjennomforing.upsert(arenaEnkelAmo1.copy(ansvarligEnhet = NavEnhetNummer("9999")))
+
+                gjennomforing.getGjennomforingArena(arenaEnkelAmo1.id).shouldNotBeNull().ansvarligEnhet shouldBe
+                    NavEnhetNummer("9999")
+            }
+        }
+
+        test("avviser lesing av Arena-gjennomføring med ufullstendige Arena-data") {
+            forAll(
+                row(
+                    arenaEnkelAmo1.copy(arenaTiltaksnummer = null, arenaAnsvarligEnhet = null),
+                    "Arena-gjennomføring ${arenaEnkelAmo1.id} mangler Arena-tiltaksnummer",
+                ),
+                row(
+                    arenaEnkelAmo1.copy(arenaAnsvarligEnhet = null),
+                    "Gjennomføring ${arenaEnkelAmo1.id} mangler ansvarlig Arena-enhet",
+                ),
+            ) { dbo, melding ->
+                database.runAndRollback {
+                    gjennomforing.upsert(dbo)
+
+                    shouldThrow<IllegalStateException> {
+                        gjennomforing.getGjennomforingArena(dbo.id)
+                    }.message shouldBe melding
+                }
             }
         }
     }

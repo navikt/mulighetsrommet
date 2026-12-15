@@ -167,7 +167,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                 ).items.shouldHaveSize(1)
             }
 
-            service.updateArenaData(gjennomforing.id, Gjennomforing.ArenaData(Tiltaksnummer("2025#123"), null))
+            service.updateArenaData(gjennomforing.id, Gjennomforing.ArenaData(Tiltaksnummer("2025#123"), "0400"))
 
             database.run {
                 this.gjennomforing.getAll(
