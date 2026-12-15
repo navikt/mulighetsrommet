@@ -67,6 +67,7 @@ class TiltakshistorikkServiceTest : FunSpec({
         ),
         deltidsprosent = 100f,
         dagerPerUke = 5f,
+        deltakelsesmengder = listOf(),
         opprettetTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
         oppdatertTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
     )
@@ -480,6 +481,7 @@ class TiltakshistorikkServiceTest : FunSpec({
             ),
             deltidsprosent = 100f,
             dagerPerUke = 5f,
+            deltakelsesmengder = listOf(),
             opprettetTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
             oppdatertTidspunkt = Instant.parse("2018-12-03T00:00:00Z"),
         )

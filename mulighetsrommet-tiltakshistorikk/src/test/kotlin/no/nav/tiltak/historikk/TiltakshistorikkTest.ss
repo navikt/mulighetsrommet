@@ -94,6 +94,13 @@
       },
       "deltidsprosent": 50.0,
       "dagerPerUke": 2.5,
+      "deltakelsesmengder": [
+        {
+          "deltakelsesprosent": 50.0,
+          "dagerPerUke": 2.5,
+          "gyldigFraDato": "2022-01-01"
+        }
+      ],
       "opphav": "TEAM_KOMET"
     }
   ]
