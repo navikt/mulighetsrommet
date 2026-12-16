@@ -14,44 +14,29 @@ export const useInjectDecoratorScript = (script?: string) => {
       const parser = new DOMParser();
       const parsedDocument = parser.parseFromString(script, "text/html");
 
-      const headNodes = Array.from(parsedDocument.head.childNodes);
+      const elements = parsedDocument.querySelectorAll<HTMLElement>("script, div#decorator-env");
 
-      if (headNodes.length !== 0) {
-        // New
-        headNodes.forEach((node) => {
-          const htmlScriptElement = node as HTMLScriptElement;
-          const htmlElement = createHtmlElement("script", htmlScriptElement);
-          document.body.appendChild(htmlElement);
-        });
-      } else {
-        // Old
-        const parsedElements = Array.from(parsedDocument.body.childNodes);
-        const parsedDivElement = parsedElements[0] as HTMLDivElement;
-        const parsedScriptElement = parsedElements[2] as HTMLScriptElement;
+      elements.forEach((element) => {
+        document.body.appendChild(createHtmlElement(element));
+      });
 
-        const divElement = createHtmlElement("div", parsedDivElement);
-        const scriptElement = createHtmlElement("script", parsedScriptElement);
-
-        document.body.appendChild(divElement);
-        document.body.appendChild(scriptElement);
-      }
-
-      isInjected.current = true;
+      isInjected.current = elements.length > 0;
     }
   }, [script]);
 };
 
-const createHtmlElement = (tag: string, htmlScriptElement: HTMLElement) => {
-  const element = document.createElement(tag);
+const createHtmlElement = (source: HTMLElement) => {
+  const element = document.createElement(source.tagName.toLowerCase());
 
-  const attributes = htmlScriptElement.attributes;
-  const innerText = htmlScriptElement.innerText;
-
-  for (let i = 0; i < htmlScriptElement.attributes.length; i++) {
-    element.setAttribute(attributes[i].name, attributes[i].value);
+  if (element instanceof HTMLScriptElement) {
+    element.async = false;
   }
 
-  element.innerText = innerText;
+  for (const { name, value } of Array.from(source.attributes)) {
+    element.setAttribute(name, value);
+  }
+
+  element.textContent = source.textContent;
 
   return element;
 };

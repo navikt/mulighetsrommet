@@ -52,7 +52,7 @@ spec:
     outbound:
       rules:
         - application: nav-dekoratoren
-          namespace: personbruker
+          namespace: navno
         - application: mulighetsrommet-api
   tokenx:
     enabled: true
