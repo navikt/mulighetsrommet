@@ -76,6 +76,10 @@ export function MrApi() {
         )}
       />
 
+      <RunTask base={ApiBase.MR_API} task="backfill-arrangor">
+        <BodyShort>Starter batchvis synkronisering av alle norske arrangorer med Brreg.</BodyShort>
+      </RunTask>
+
       <RunTask
         base={ApiBase.MR_API}
         task={"generate-utbetaling"}

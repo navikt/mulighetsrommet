@@ -224,6 +224,7 @@ export type MrApiTask =
   | "regenerer-utbetaling"
   | "beregn-utbetaling"
   | "sync-arrangorer"
+  | "backfill-arrangor"
   | "sync-gjennomforing-avtale-fts"
   | "hel-ved-utbetaling";
 
