@@ -78,6 +78,7 @@ class SyncArrangorUseCase(
         val arrangor = repository.arrangor.getByOrganisasjonsnummer(virksomhet.organisasjonsnummer)
             ?.let { it as? Arrangor.Norsk }
             ?.registrerVirksomhet(virksomhet.navn, virksomhet.organisasjonsform)
+            ?.oppdaterSlettetDato(virksomhet.slettetDato)
             ?: virksomhet.toArrangor()
         repository.arrangor.save(arrangor)
         arrangor
@@ -85,7 +86,7 @@ class SyncArrangorUseCase(
 
     private fun markerSlettet(orgnr: Organisasjonsnummer, slettetDato: LocalDate): Unit = db.transaction {
         repository.arrangor.getByOrganisasjonsnummer(orgnr)?.also {
-            repository.arrangor.save(it.registrerSlettet(slettetDato))
+            repository.arrangor.save(it.oppdaterSlettetDato(slettetDato))
         }
     }
 }

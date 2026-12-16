@@ -13,7 +13,7 @@ sealed class Arrangor {
 
     abstract fun registrerKontaktpersoner(kontaktpersoner: List<ArrangorKontaktperson>): Arrangor
 
-    abstract fun registrerSlettet(slettetDato: LocalDate): Arrangor
+    abstract fun oppdaterSlettetDato(slettetDato: LocalDate?): Arrangor
 
     /**
      * Norske virksomheter hentet fra Brønnøysundregisteret (Brreg). Betalingsinformasjon er ikke lagret
@@ -33,7 +33,7 @@ sealed class Arrangor {
             return copy(kontaktpersoner = kontaktpersoner)
         }
 
-        override fun registrerSlettet(slettetDato: LocalDate): Norsk {
+        override fun oppdaterSlettetDato(slettetDato: LocalDate?): Norsk {
             return copy(slettetDato = slettetDato)
         }
 
@@ -104,7 +104,7 @@ sealed class Arrangor {
             return copy(kontaktpersoner = kontaktpersoner)
         }
 
-        override fun registrerSlettet(slettetDato: LocalDate): Utenlandsk {
+        override fun oppdaterSlettetDato(slettetDato: LocalDate?): Utenlandsk {
             return copy(slettetDato = slettetDato)
         }
 

@@ -53,7 +53,7 @@ class ArrangorTest : FunSpec({
             val arrangor = ArrangorFixtures.hovedenhet
             val dato = LocalDate.of(2025, 1, 1)
 
-            val oppdatert = arrangor.registrerSlettet(dato)
+            val oppdatert = arrangor.oppdaterSlettetDato(dato)
 
             oppdatert.slettetDato shouldBe dato
         }
@@ -133,7 +133,7 @@ class ArrangorTest : FunSpec({
             val arrangor = ArrangorFixtures.Utenlandsk.hovedenhet
             val dato = LocalDate.of(2025, 1, 1)
 
-            val oppdatert = arrangor.registrerSlettet(dato)
+            val oppdatert = arrangor.oppdaterSlettetDato(dato)
 
             oppdatert.slettetDato shouldBe dato
         }
