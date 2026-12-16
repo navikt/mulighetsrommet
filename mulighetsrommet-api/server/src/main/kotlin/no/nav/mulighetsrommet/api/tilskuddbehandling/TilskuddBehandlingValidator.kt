@@ -171,18 +171,6 @@ object TilskuddBehandlingValidator {
             FieldError("/tilskuddVedtak/$index/periodeSlutt", "Periodeslutt er påkrevd")
         }
         if (periodeStart != null && periodeSlutt != null) {
-            validate(periodeStart.year <= LocalDate.now().year) {
-                FieldError(
-                    "/tilskuddVedtak/$index/periodeStart",
-                    "Periodestart kan ikke være etter siste dag i inneværende år",
-                )
-            }
-            validate(periodeSlutt.year <= LocalDate.now().year) {
-                FieldError(
-                    "/tilskuddVedtak/$index/periodeSlutt",
-                    "Periodeslutt kan ikke være etter siste dag i inneværende år",
-                )
-            }
             validate(periodeStart.year == periodeSlutt.year) {
                 FieldError(
                     pointer = "/tilskudd/$index/periodeSlutt",
