@@ -16,23 +16,24 @@ import no.nav.mulighetsrommet.admin.enhetsregister.EnhetsregisterGateway
 import no.nav.mulighetsrommet.admin.enhetsregister.Virksomhet
 import no.nav.mulighetsrommet.admin.enhetsregister.VirksomhetOppslag
 import no.nav.mulighetsrommet.admin.testing.TestAdminDatabase
-import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
+import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import java.time.LocalDate
-import java.util.UUID
 
 class SyncArrangorUseCaseTest : FunSpec({
     val hovedenhet = Virksomhet.Hovedenhet(
-        organisasjonsnummer = Organisasjonsnummer("123456789"),
+        organisasjonsnummer = ArrangorFixtures.hovedenhet.organisasjonsnummer,
         organisasjonsform = "AS",
         navn = "Testbedriften AS",
     )
     val underenhet = Virksomhet.Underenhet(
-        organisasjonsnummer = Organisasjonsnummer("234567891"),
+        organisasjonsnummer = ArrangorFixtures.underenhet1.organisasjonsnummer,
         organisasjonsform = "BEDR",
         navn = "Underenhet til Testbedriften AS",
-        overordnetEnhet = Organisasjonsnummer("123456789"),
+        overordnetEnhet = hovedenhet.organisasjonsnummer,
     )
+    val slettetHovedenhet = ArrangorFixtures.hovedenhet.oppdaterSlettetDato(LocalDate.of(2020, 1, 1))
+    val slettetUnderenhet = underenhet.copy(overordnetEnhet = null, slettetDato = LocalDate.of(2020, 1, 1))
 
     context("get or sync arrangør fra enhetsregisteret") {
         test("skal synkronisere hovedenhet uten underenheter fra enhetsregisteret til databasen gitt orgnr til hovedenhet") {
@@ -47,7 +48,7 @@ class SyncArrangorUseCaseTest : FunSpec({
             syncArrangor.execute(SyncArrangorIfMissing(hovedenhet.organisasjonsnummer)).shouldBeRight().should {
                 it.id.shouldNotBeNull()
                 it.navn shouldBe "Testbedriften AS"
-                it.organisasjonsnummer shouldBe Organisasjonsnummer("123456789")
+                it.organisasjonsnummer shouldBe hovedenhet.organisasjonsnummer
             }
 
             db.repository.arrangor.getByOrganisasjonsnummer(underenhet.organisasjonsnummer).shouldBeNull()
@@ -67,12 +68,12 @@ class SyncArrangorUseCaseTest : FunSpec({
 
             syncArrangor.execute(SyncArrangorIfMissing(underenhet.organisasjonsnummer)).shouldBeRight().should {
                 it.navn shouldBe "Underenhet til Testbedriften AS"
-                it.organisasjonsnummer shouldBe Organisasjonsnummer("234567891")
+                it.organisasjonsnummer shouldBe underenhet.organisasjonsnummer
             }
 
             db.repository.arrangor.getByOrganisasjonsnummer(hovedenhet.organisasjonsnummer).shouldNotBeNull().should {
                 it.navn shouldBe "Testbedriften AS"
-                it.organisasjonsnummer shouldBe Organisasjonsnummer("123456789")
+                it.organisasjonsnummer shouldBe hovedenhet.organisasjonsnummer
             }
         }
 
@@ -101,19 +102,49 @@ class SyncArrangorUseCaseTest : FunSpec({
             }
         }
 
-        test("skal synkronisere slettetDato for enhet fjernet av juridiske årsaker når arrangør eksisterer") {
+        test("skal lagre slettetDato når en eksisterende underenhet er slettet i enhetsregisteret") {
             val db = TestAdminDatabase()
-
-            val arrangor = Arrangor.Norsk.opprett(
-                id = UUID.randomUUID(),
-                organisasjonsnummer = Organisasjonsnummer("100200300"),
-                organisasjonsform = "AS",
-                navn = "Bedrift Bedriftsson",
-                slettetDato = null,
-            )
+            val arrangor = ArrangorFixtures.underenhet1
+            val orgnr = arrangor.organisasjonsnummer
             db.repository.arrangor.save(arrangor)
 
-            val orgnr = Organisasjonsnummer("100200300")
+            val enhetsregister = mockk<EnhetsregisterGateway> {
+                coEvery { hentVirksomhet(orgnr) } returns VirksomhetOppslag.Funnet(slettetUnderenhet).right()
+            }
+            val syncArrangor = SyncArrangorUseCase(db, enhetsregister)
+
+            syncArrangor.execute(SyncArrangor(orgnr)).shouldBeRight()
+
+            db.repository.arrangor.getByOrganisasjonsnummer(orgnr).shouldNotBeNull().should {
+                it.id shouldBe arrangor.id
+                it.slettetDato shouldBe LocalDate.of(2020, 1, 1)
+            }
+        }
+
+        test("skal fjerne lagret slettetDato når enhetsregisteret returnerer en aktiv enhet") {
+            val db = TestAdminDatabase()
+            db.repository.arrangor.save(slettetHovedenhet)
+
+            val orgnr = hovedenhet.organisasjonsnummer
+            val enhetsregister = mockk<EnhetsregisterGateway> {
+                coEvery { hentVirksomhet(orgnr) } returns VirksomhetOppslag.Funnet(hovedenhet).right()
+            }
+            val syncArrangor = SyncArrangorUseCase(db, enhetsregister)
+
+            syncArrangor.execute(SyncArrangor(orgnr)).shouldBeRight()
+
+            db.repository.arrangor.getByOrganisasjonsnummer(orgnr).shouldNotBeNull().should {
+                it.id shouldBe slettetHovedenhet.id
+                it.slettetDato.shouldBeNull()
+            }
+        }
+
+        test("skal synkronisere slettetDato for enhet fjernet av juridiske årsaker når arrangør eksisterer") {
+            val db = TestAdminDatabase()
+            val arrangor = ArrangorFixtures.hovedenhet
+            db.repository.arrangor.save(arrangor)
+
+            val orgnr = arrangor.organisasjonsnummer
             val slettetDato = LocalDate.of(2020, 1, 1)
 
             val enhetsregister = mockk<EnhetsregisterGateway> {
@@ -127,7 +158,7 @@ class SyncArrangorUseCaseTest : FunSpec({
                 .shouldBeLeft(SyncArrangorError.FjernetAvJuridiskeArsaker(orgnr, slettetDato))
 
             db.repository.arrangor.getByOrganisasjonsnummer(orgnr).shouldNotBeNull().should {
-                it.navn shouldBe "Bedrift Bedriftsson"
+                it.navn shouldBe arrangor.navn
                 it.organisasjonsnummer shouldBe orgnr
                 it.slettetDato shouldBe LocalDate.of(2020, 1, 1)
             }
@@ -169,6 +200,24 @@ class SyncArrangorUseCaseTest : FunSpec({
             )
 
             db.repository.arrangor.getByOrganisasjonsnummer(orgnr).shouldBeNull()
+        }
+
+        test("skal beholde lagret slettetDato når enheten ikke finnes i enhetsregisteret") {
+            val db = TestAdminDatabase()
+            db.repository.arrangor.save(slettetHovedenhet)
+
+            val orgnr = slettetHovedenhet.organisasjonsnummer
+            val enhetsregister = mockk<EnhetsregisterGateway> {
+                coEvery { hentVirksomhet(orgnr) } returns EnhetsregisterError.IkkeFunnet.left()
+            }
+            val syncArrangor = SyncArrangorUseCase(db, enhetsregister)
+
+            syncArrangor.execute(SyncArrangor(orgnr))
+                .shouldBeLeft(SyncArrangorError.Enhetsregister(EnhetsregisterError.IkkeFunnet))
+
+            db.repository.arrangor.getByOrganisasjonsnummer(orgnr).shouldNotBeNull().should {
+                it.slettetDato shouldBe LocalDate.of(2020, 1, 1)
+            }
         }
     }
 })

@@ -431,8 +431,8 @@ class AvtaleValidatorTest : FunSpec({
             avtaleRequest,
             ctx.copy(
                 arrangor = Ctx.AvtaleArrangor(
-                    ArrangorFixtures.hovedenhet.registrerSlettet(LocalDate.now()),
-                    listOf(ArrangorFixtures.underenhet1.registrerSlettet(LocalDate.now())),
+                    ArrangorFixtures.hovedenhet.oppdaterSlettetDato(LocalDate.now()),
+                    listOf(ArrangorFixtures.underenhet1.oppdaterSlettetDato(LocalDate.now())),
                 ),
             ),
         ).shouldBeLeft().shouldContainExactlyInAnyOrder(

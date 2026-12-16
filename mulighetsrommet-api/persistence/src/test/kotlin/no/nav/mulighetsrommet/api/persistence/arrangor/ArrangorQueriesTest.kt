@@ -133,7 +133,7 @@ class ArrangorQueriesTest : FunSpec({
                 val slettetDato = LocalDate.of(2024, 1, 1)
 
                 val hovedenhet = ArrangorFixtures.hovedenhet
-                val underenhet1 = ArrangorFixtures.underenhet1.registrerSlettet(slettetDato)
+                val underenhet1 = ArrangorFixtures.underenhet1.oppdaterSlettetDato(slettetDato)
 
                 repository.arrangor.save(hovedenhet)
                 repository.arrangor.save(underenhet1)

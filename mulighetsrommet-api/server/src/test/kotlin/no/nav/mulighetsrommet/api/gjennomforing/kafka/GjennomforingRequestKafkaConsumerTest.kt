@@ -151,7 +151,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
         }
 
         test("kaster feil dersom arrangør er slettet i brreg") {
-            val slettetArrangor = ArrangorFixtures.underenhet1.registrerSlettet(LocalDate.now())
+            val slettetArrangor = ArrangorFixtures.underenhet1.oppdaterSlettetDato(LocalDate.now())
             val mockSlettetArrangor = mockk<SyncArrangorUseCase> {
                 coEvery {
                     execute(SyncArrangorIfMissing(ArrangorFixtures.underenhet1.organisasjonsnummer))
