@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangor
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.api.ApiDatabase
+import no.nav.mulighetsrommet.api.arrangor.task.BackfillArrangor
 import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflateUtbetalingService
 import no.nav.mulighetsrommet.api.brukerutbetaling.BrukerUtbetalingService
 import no.nav.mulighetsrommet.api.gjennomforing.task.InitialLoadGjennomforinger
@@ -34,6 +35,7 @@ fun Route.maamRoutes() {
     val db: ApiDatabase by inject()
     val kafka: KafkaConsumerOrchestrator by inject()
     val arrangor: SyncArrangorUseCase by inject()
+    val backfillArrangor: BackfillArrangor by inject()
     val tilsagnService: TilsagnService by inject()
     val utbetalingService: UtbetalingService by inject()
     val arrangorflateUtbetalingService: ArrangorflateUtbetalingService by inject()
@@ -116,6 +118,10 @@ fun Route.maamRoutes() {
                         .forEach { arrangor.execute(SyncArrangor(it)) }
 
                     TaskResult.Completed("Synkronisert! :)")
+                }
+
+                task("backfill-arrangor") {
+                    TaskResult.Scheduled(backfillArrangor.schedule())
                 }
 
                 task<GenerateUtbetalingRequest>("generate-utbetaling") { request ->
