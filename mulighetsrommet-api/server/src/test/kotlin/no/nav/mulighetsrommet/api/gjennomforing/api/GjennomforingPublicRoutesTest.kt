@@ -31,7 +31,7 @@ class GjennomforingPublicRoutesTest : FunSpec({
     val oauth = MockOAuth2Server()
 
     val domain = MulighetsrommetTestDomain(
-        navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+        norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
         ansatte = listOf(NavAnsattFixture.DonaldDuck),
         arrangorer = listOf(ArrangorFixtures.hovedenhet, ArrangorFixtures.underenhet1),
         avtaler = listOf(AvtaleFixtures.oppfolging),

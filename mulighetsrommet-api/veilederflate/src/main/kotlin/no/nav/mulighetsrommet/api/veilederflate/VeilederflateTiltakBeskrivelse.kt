@@ -1,7 +1,7 @@
 package no.nav.mulighetsrommet.api.veilederflate
 
 import kotlinx.serialization.Serializable
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.model.Faneinnhold
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NavIdent
@@ -55,7 +55,7 @@ data class VeilederflateTiltakBeskrivelse(
     data class NavEnhet(
         val enhetsnummer: NavEnhetNummer,
         val navn: String,
-        val type: NavEnhetType,
         val overordnetEnhet: NavEnhetNummer?,
+        val egenskaper: Set<NavEnhetEgenskap>,
     )
 }

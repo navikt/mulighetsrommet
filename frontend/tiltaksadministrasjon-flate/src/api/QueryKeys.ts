@@ -40,7 +40,6 @@ export const QueryKeys = {
   avtalerHandlinger: () => ["avtaler-handlinger"] as const,
   avtaleHandlinger: (id?: string) => ["avtale-handlinger", id] as const,
   historikk: (id?: string, type?: EndringshistorikkType) => [id, type, "historikk"] as const,
-  navEnheter: () => ["nav-enheter"],
   kostnadssted: (regioner?: string[]) => ["kostnadssted", regioner],
   arrangorer: (filter?: Pick<GetArrangorerData, "query">) => ["arrangorer", filter] as const,
   arrangorById: (id: string) => ["arrangor", id],

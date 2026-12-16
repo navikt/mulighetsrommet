@@ -423,7 +423,7 @@ class GjennomforingValidatorTest : FunSpec({
         )
     }
 
-    test("fjerner nav-enheter som ikke er en del av avtalen") {
+    test("avviser nav-enheter som er tilgjengelige i Modia, men ikke er en del av avtalen") {
         GjennomforingValidator.validateVeilederinfo(
             request.veilederinformasjon.copy(
                 navRegioner = setOf(Innlandet.enhetsnummer, Oslo.enhetsnummer),
@@ -432,9 +432,35 @@ class GjennomforingValidatorTest : FunSpec({
             ),
             ctx.avtale,
             emptyList(),
-        ).shouldBeRight().should {
-            it.navEnheter.shouldBe(setOf(Innlandet.enhetsnummer, Gjovik.enhetsnummer))
-        }
+            tilgjengeligeEnheter = setOf(
+                Innlandet.enhetsnummer,
+                Oslo.enhetsnummer,
+                Gjovik.enhetsnummer,
+                Sel.enhetsnummer,
+                TiltakOslo.enhetsnummer,
+            ),
+        ).shouldBeLeft(
+            listOf(
+                FieldError("/veilederinformasjon/navKontorer", "En eller flere Nav-enheter er ikke tilgjengelige i Modia"),
+            ),
+        )
+    }
+
+    test("Modia-tilgjengelig barn fra avtalen kan velges uten at gruppen lagres som region") {
+        val barn = NavEnhetNummer("2103")
+        val avtale = ctx.avtale.copy(veilederinfo = ctx.avtale.veilederinfo.copy(navEnheter = setOf(barn)))
+        val result = GjennomforingValidator.validateVeilederinfo(
+            request.veilederinformasjon.copy(
+                navRegioner = emptySet(),
+                navKontorer = emptySet(),
+                navAndreEnheter = setOf(barn),
+            ),
+            avtale,
+            emptyList(),
+            tilgjengeligeEnheter = setOf(barn),
+        ).shouldBeRight()
+
+        result.navEnheter shouldBe setOf(barn)
     }
     context("når gjennonmføring allerede eksisterer") {
         val gjennomforing = GjennomforingValidator.Context.Gjennomforing(

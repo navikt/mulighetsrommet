@@ -72,7 +72,7 @@ suspend fun QueryContext.hentVedtaksbrevInnhold(
     val gjennomforing = queries.gjennomforing.getGjennomforingEnkeltplassOrError(tilskuddBehandling.gjennomforingId)
     val deltaker = repository.deltaker.getByGjennomforing(gjennomforing.id).single()
     val personalia = personaliaService.getPersonalia(deltaker.id, PersonaliaService.OnBehalfOf.System)
-    val behandlendeEnhet = tilskuddBehandling.behandlendeEnhet?.let { queries.enhet.get(it) }?.navn
+    val behandlendeEnhet = tilskuddBehandling.behandlendeEnhet?.let { queries.navEnhet.get(it) }?.navn
         ?: return "Fant ikke behandlende enhet for behadnling $behandlingId".left()
 
     val periode = validateGjennomforingPeriode(gjennomforing)

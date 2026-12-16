@@ -5,19 +5,19 @@ import com.github.kagkarlsson.scheduler.task.helper.Tasks
 import com.github.kagkarlsson.scheduler.task.schedule.DisabledSchedule
 import com.github.kagkarlsson.scheduler.task.schedule.FixedDelay
 import com.github.kagkarlsson.scheduler.task.schedule.Schedule
-import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNavEnheterCommand
-import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNavEnheterUseCase
+import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNorgEnheterCommand
+import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNorgEnheterUseCase
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2Client
 import no.nav.mulighetsrommet.api.clients.norg2.toNavEnhetStatus
 import no.nav.mulighetsrommet.api.clients.norg2.toNavEnhetType
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.tasks.executeSuspend
 import org.slf4j.LoggerFactory
 
 class SynchronizeNorgEnheter(
     config: Config,
     private val norg2Client: Norg2Client,
-    private val synkroniserNavEnheter: SynkroniserNavEnheterUseCase,
+    private val synkroniserNorgEnheter: SynkroniserNorgEnheterUseCase,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -46,7 +46,7 @@ class SynchronizeNorgEnheter(
         logger.info("Hentet ${enheter.size} enheter fra NORG2")
 
         val navEnheter = enheter.map { (enhet, overordnetEnhet) ->
-            NavEnhet(
+            NorgEnhet(
                 navn = enhet.navn,
                 enhetsnummer = enhet.enhetNr,
                 status = enhet.status.toNavEnhetStatus(),
@@ -55,6 +55,6 @@ class SynchronizeNorgEnheter(
             )
         }
 
-        synkroniserNavEnheter.execute(SynkroniserNavEnheterCommand(navEnheter))
+        synkroniserNorgEnheter.execute(SynkroniserNorgEnheterCommand(navEnheter))
     }
 }

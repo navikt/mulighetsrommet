@@ -78,7 +78,7 @@ class AuthenticationTest : FunSpec({
     test("verify provider NAV_ANSATT_WITH_ROLES") {
         MulighetsrommetTestDomain(
             ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-            navEnheter = listOf(NavEnhetFixtures.Innlandet),
+            norgEnheter = listOf(NavEnhetFixtures.Innlandet),
             arrangorer = listOf(),
         ).initialize(database.api)
 

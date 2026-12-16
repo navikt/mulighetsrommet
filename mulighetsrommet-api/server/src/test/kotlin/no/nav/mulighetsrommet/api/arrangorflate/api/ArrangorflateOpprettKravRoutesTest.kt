@@ -60,7 +60,7 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
     )
 
     val domain = MulighetsrommetTestDomain(
-        navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+        norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
         ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
         tiltakstyper = listOf(
             TiltakstypeFixtures.AFT,

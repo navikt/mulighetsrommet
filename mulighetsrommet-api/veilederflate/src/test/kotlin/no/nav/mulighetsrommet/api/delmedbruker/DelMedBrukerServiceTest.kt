@@ -5,7 +5,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.veilederflate.NavEnhetDto
 import no.nav.mulighetsrommet.api.veilederflate.NavEnhetService
 import no.nav.mulighetsrommet.api.veilederflate.testing.TestVeilederflateDatabase
@@ -33,8 +33,8 @@ class DelMedBrukerServiceTest : FunSpec({
         val fylke = NavEnhetDto(
             navn = "Innlandet",
             enhetsnummer = NavEnhetNummer("0400"),
-            type = NavEnhetType.FYLKE,
             overordnetEnhet = null,
+            egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
         )
         every { navEnhetService.hentOverordnetFylkesenhet(dbo.deltFraEnhet) } returns fylke
 

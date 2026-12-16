@@ -5,7 +5,6 @@ import arrow.core.right
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldContainInOrder
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -27,7 +26,7 @@ import no.nav.mulighetsrommet.api.clients.vedtak.Gjeldende14aVedtakDto
 import no.nav.mulighetsrommet.api.clients.vedtak.HovedmalMedOkeDeltakelse
 import no.nav.mulighetsrommet.api.clients.vedtak.InnsatsgruppeV2
 import no.nav.mulighetsrommet.api.clients.vedtak.VeilarbvedtaksstotteClient
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.pdl.HentBrukerPdlQuery
 import no.nav.mulighetsrommet.api.pdl.HentBrukerResponse
 import no.nav.mulighetsrommet.api.veilederflate.NavEnhetDto
@@ -61,22 +60,22 @@ class BrukerServiceTest : FunSpec({
     val navEgneAnsatteEnhet = NavEnhetDto(
         navn = "Nav egne ansatte Lerkendal",
         enhetsnummer = NavEnhetNummer("1683"),
-        type = NavEnhetType.KO,
         overordnetEnhet = NavEnhetNummer("0500"),
+        egenskaper = setOf(NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
     )
 
     val navLerkendalEnhet = NavEnhetDto(
         navn = "Nav Lerkendal",
         enhetsnummer = NavEnhetNummer("0501"),
-        type = NavEnhetType.LOKAL,
         overordnetEnhet = NavEnhetNummer("0500"),
+        egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
     )
 
     val navVikafossenEnhet = NavEnhetDto(
         navn = "Nav Vikafossen",
         enhetsnummer = NavEnhetNummer("2103"),
-        type = NavEnhetType.KO,
         overordnetEnhet = NavEnhetNummer("2100"),
+        egenskaper = emptySet(),
     )
 
     beforeSpec {
@@ -122,8 +121,8 @@ class BrukerServiceTest : FunSpec({
         every { navEnhetService.hentEnhet(NavEnhetNummer("0106")) } returns NavEnhetDto(
             navn = "Nav Fredrikstad",
             enhetsnummer = NavEnhetNummer("0106"),
-            type = NavEnhetType.LOKAL,
             overordnetEnhet = NavEnhetNummer("0100"),
+            egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
         )
     }
 
@@ -144,8 +143,8 @@ class BrukerServiceTest : FunSpec({
                     NavEnhetDto(
                         navn = "Nav Fredrikstad",
                         enhetsnummer = NavEnhetNummer("0106"),
-                        type = NavEnhetType.LOKAL,
                         overordnetEnhet = NavEnhetNummer("0100"),
+                        egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
                     ),
                 ),
                 erUnderOppfolging = true,
@@ -163,9 +162,9 @@ class BrukerServiceTest : FunSpec({
     }
 
     context("getRelevanteEnheterForBruker") {
-        test("Hent relevante enheter returnerer liste med både geografisk- og oppfølgingsenhet hvis oppfølgingsenhet ikke er et fylke eller lokalkontor") {
+        test("returnerer geografisk enhet og ikke-geografisk oppfølgingsenhet med Modia-egenskap") {
             getRelevanteEnheterForBruker(navLerkendalEnhet, navEgneAnsatteEnhet).should {
-                it shouldContainInOrder listOf(navLerkendalEnhet, navEgneAnsatteEnhet)
+                it shouldContainExactly listOf(navLerkendalEnhet, navEgneAnsatteEnhet)
             }
         }
 
@@ -177,16 +176,55 @@ class BrukerServiceTest : FunSpec({
 
         test("Hent relevante enheter returnerer liste med oppfølgingsenhet enhet hvis oppfølgingsenhet er Lokal") {
             val oppfolgingsenhet =
-                navEgneAnsatteEnhet.copy(enhetsnummer = NavEnhetNummer("0502"), type = NavEnhetType.LOKAL)
+                navEgneAnsatteEnhet.copy(
+                    enhetsnummer = NavEnhetNummer("0502"),
+                    egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
+                )
             getRelevanteEnheterForBruker(navLerkendalEnhet, oppfolgingsenhet).should {
                 it shouldContainExactly listOf(oppfolgingsenhet)
             }
         }
 
-        test("Hent relevante enheter returnerer tom liste hvis oppfølgingsenhet ikke er blant egne ansatte") {
+        test("returnerer tom liste når oppfølgingsenheten mangler egenskaper og geografisk enhet mangler") {
             getRelevanteEnheterForBruker(null, navVikafossenEnhet).should {
                 it shouldBe emptyList()
             }
+        }
+
+        test("Vikafossen kan velges når kodeverket gjør enheten tilgjengelig i Modia") {
+            val oppfolgingsenhet = navVikafossenEnhet.copy(
+                egenskaper = setOf(NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+            )
+
+            getRelevanteEnheterForBruker(null, oppfolgingsenhet)
+                .shouldContainExactly(listOf(oppfolgingsenhet))
+        }
+
+        test("kostnadssted alene gjør ikke oppfølgingsenheten tilgjengelig i Modia") {
+            val oppfolgingsenhet = navVikafossenEnhet.copy(
+                egenskaper = setOf(NavEnhetEgenskap.KOSTNADSSTED),
+            )
+
+            getRelevanteEnheterForBruker(navLerkendalEnhet, oppfolgingsenhet)
+                .shouldContainExactly(listOf(navLerkendalEnhet))
+        }
+
+        test("Modia-egenskapen inkluderer oppfølgingsenheten uten å gjøre den geografisk") {
+            val oppfolgingsenhet = navVikafossenEnhet.copy(
+                egenskaper = setOf(NavEnhetEgenskap.KOSTNADSSTED, NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+            )
+
+            getRelevanteEnheterForBruker(navLerkendalEnhet, oppfolgingsenhet)
+                .shouldContainExactly(listOf(navLerkendalEnhet, oppfolgingsenhet))
+        }
+
+        test("geografisk oppfølgingsenhet med Modia-egenskap returneres bare én gang") {
+            val oppfolgingsenhet = navLerkendalEnhet.copy(
+                egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET, NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+            )
+
+            getRelevanteEnheterForBruker(navLerkendalEnhet, oppfolgingsenhet)
+                .shouldContainExactly(listOf(oppfolgingsenhet))
         }
     }
 
@@ -196,14 +234,14 @@ class BrukerServiceTest : FunSpec({
                 geografiskEnhet = NavEnhetDto(
                     navn = "",
                     enhetsnummer = NavEnhetNummer("1234"),
-                    type = NavEnhetType.LOKAL,
                     overordnetEnhet = NavEnhetNummer("1000"),
+                    egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
                 ),
                 oppfolgingsenhet = NavEnhetDto(
                     navn = "",
                     enhetsnummer = NavEnhetNummer("4321"),
-                    type = NavEnhetType.LOKAL,
                     overordnetEnhet = NavEnhetNummer("4000"),
+                    egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
                 ),
             )
             result shouldBe true
@@ -213,17 +251,26 @@ class BrukerServiceTest : FunSpec({
                 geografiskEnhet = NavEnhetDto(
                     navn = "",
                     enhetsnummer = NavEnhetNummer("1234"),
-                    type = NavEnhetType.LOKAL,
                     overordnetEnhet = NavEnhetNummer("1000"),
+                    egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
                 ),
                 oppfolgingsenhet = NavEnhetDto(
                     navn = "",
                     enhetsnummer = NavEnhetNummer("1234"),
-                    type = NavEnhetType.LOKAL,
                     overordnetEnhet = NavEnhetNummer("1000"),
+                    egenskaper = setOf(NavEnhetEgenskap.GEOGRAFISK_ENHET),
                 ),
             )
             result shouldBe false
+        }
+
+        test("ikke-geografisk oppfølgingsenhet gir ikke varsel selv om den har andre egenskaper") {
+            erOppfolgingsenhetEnAnnenGeografiskEnhet(navLerkendalEnhet, navVikafossenEnhet) shouldBe false
+            erOppfolgingsenhetEnAnnenGeografiskEnhet(
+                navLerkendalEnhet,
+                navVikafossenEnhet.copy(egenskaper = setOf(NavEnhetEgenskap.KOSTNADSSTED)),
+            ) shouldBe false
+            erOppfolgingsenhetEnAnnenGeografiskEnhet(navLerkendalEnhet, null) shouldBe false
         }
     }
 })

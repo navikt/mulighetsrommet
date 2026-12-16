@@ -7,7 +7,22 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 data class NavEnhet(
     val enhetsnummer: NavEnhetNummer,
     val navn: String,
-    val status: NavEnhetStatus,
-    val type: NavEnhetType,
-    val overordnetEnhet: NavEnhetNummer? = null,
-)
+    val overordnetEnhet: NavEnhetNummer?,
+    val egenskaper: Set<NavEnhetEgenskap>,
+) {
+    init {
+        require(enhetsnummer != overordnetEnhet)
+        require(enhetsnummer != INTERN_GRUPPE || (egenskaper.isEmpty() && overordnetEnhet == null))
+    }
+
+    companion object {
+        val INTERN_GRUPPE = NavEnhetNummer("9999")
+    }
+}
+
+@Serializable
+enum class NavEnhetEgenskap {
+    TILGJENGELIG_I_MODIA,
+    KOSTNADSSTED,
+    GEOGRAFISK_ENHET,
+}

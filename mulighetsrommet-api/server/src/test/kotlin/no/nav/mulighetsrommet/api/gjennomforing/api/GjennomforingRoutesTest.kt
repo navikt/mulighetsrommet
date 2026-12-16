@@ -90,7 +90,7 @@ class GjennomforingRoutesTest : FunSpec({
 
     context("les gjennomføringer") {
         val domain = MulighetsrommetTestDomain(
-            navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo),
+            norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo),
             ansatte = listOf(ansatt),
             arrangorer = listOf(),
         )
@@ -176,7 +176,7 @@ class GjennomforingRoutesTest : FunSpec({
         )
 
         val domain = MulighetsrommetTestDomain(
-            navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo, NavEnhetFixtures.Sagene),
+            norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo, NavEnhetFixtures.Sagene),
             ansatte = listOf(ansatt),
             arrangorer = listOf(ArrangorFixtures.hovedenhet, ArrangorFixtures.underenhet1),
             avtaler = listOf(avtale),

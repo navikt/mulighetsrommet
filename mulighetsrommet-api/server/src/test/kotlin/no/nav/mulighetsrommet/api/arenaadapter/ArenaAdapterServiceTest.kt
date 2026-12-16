@@ -93,7 +93,7 @@ class ArenaAdapterServiceTest : FunSpec({
 
         beforeEach {
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 tiltakstyper = listOf(TiltakstypeFixtures.IPS),
             ).initialize(database.api)
         }
@@ -161,7 +161,7 @@ class ArenaAdapterServiceTest : FunSpec({
 
         test("opprettes ikke når tiltakstype ikke er migrert") {
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging),
                 avtaler = listOf(AvtaleFixtures.oppfolging),
             ).initialize(database.api)
@@ -204,7 +204,7 @@ class ArenaAdapterServiceTest : FunSpec({
             )
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -264,7 +264,7 @@ class ArenaAdapterServiceTest : FunSpec({
             val gjennomforing1 = GjennomforingDboFixtures.Oppfolging1
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, ArrangorFixtures.underenhet1),
                 tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging),
                 avtaler = listOf(AvtaleFixtures.oppfolging),
@@ -315,7 +315,7 @@ class ArenaAdapterServiceTest : FunSpec({
     context("enkeltplasser") {
         beforeEach {
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 tiltakstyper = listOf(TiltakstypeFixtures.EnkelAmo),
             ).initialize(database.api)
         }

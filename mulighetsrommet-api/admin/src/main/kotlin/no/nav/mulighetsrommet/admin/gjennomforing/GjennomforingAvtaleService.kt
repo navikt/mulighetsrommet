@@ -24,6 +24,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleDetalj
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.Arena
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
@@ -388,7 +389,12 @@ class GjennomforingAvtaleService(
         request.kontaktpersoner.forEach {
             navAnsattService.addUserToKontaktpersoner(it.navIdent)
         }
-        return GjennomforingValidator.validateVeilederinfo(request, avtale, kontaktpersoner)
+        val tilgjengeligeEnheter = db.session {
+            repository.navEnhet.getAll()
+                .filter { NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }
+                .mapTo(mutableSetOf()) { it.enhetsnummer }
+        }
+        return GjennomforingValidator.validateVeilederinfo(request, avtale, kontaktpersoner, tilgjengeligeEnheter)
     }
 
     private fun QueryContext.setDetaljer(

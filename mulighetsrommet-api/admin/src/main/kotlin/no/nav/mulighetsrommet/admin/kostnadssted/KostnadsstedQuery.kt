@@ -6,7 +6,7 @@ class KostnadsstedQuery(
     private val db: AdminDatabase,
 ) {
     fun execute(): List<RegionKostnadssteder> = db.session {
-        val kostnadssteder = queries.kostnadssted.getAll()
+        val kostnadssteder = Kostnadssted.fromNavEnheter(repository.navEnhet.getAll())
         RegionKostnadssteder.fromKostnadssteder(kostnadssteder)
     }
 }

@@ -1,82 +1,63 @@
 package no.nav.mulighetsrommet.api.persistence.navenhet
 
-import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetStatus
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
 import no.nav.mulighetsrommet.database.createTextArray
 import no.nav.mulighetsrommet.model.NavEnhetNummer
-import org.intellij.lang.annotations.Language
 
 class NavEnhetQueries(private val session: Session) : NavEnhetRepository {
-
-    override fun save(navEnhet: NavEnhet) {
-        @Language("PostgreSQL")
-        val query = """
-            insert into nav_enhet(navn, enhetsnummer, status, type, overordnet_enhet)
-            values (:navn, :enhetsnummer, :status, :type, :overordnet_enhet)
-            on conflict (enhetsnummer)
-                do update set   navn            = excluded.navn,
-                                enhetsnummer    = excluded.enhetsnummer,
-                                status          = excluded.status,
-                                type            = excluded.type,
-                                overordnet_enhet = excluded.overordnet_enhet
-        """.trimIndent()
-
-        val params = mapOf(
-            "navn" to navEnhet.navn,
-            "enhetsnummer" to navEnhet.enhetsnummer.value,
-            "status" to navEnhet.status.name,
-            "type" to navEnhet.type.name,
-            "overordnet_enhet" to navEnhet.overordnetEnhet?.value,
+    fun save(enhet: NavEnhet) {
+        session.execute(
+            queryOf(
+                """
+                insert into nav_enhet_kodeverk (enhetsnummer, overordnet_enhet, navn, egenskaper)
+                values (:enhetsnummer, :overordnet_enhet, :navn, :egenskaper::text[])
+                on conflict (enhetsnummer) do update set overordnet_enhet = excluded.overordnet_enhet,
+                    navn = excluded.navn, egenskaper = excluded.egenskaper
+                """.trimIndent(),
+                mapOf(
+                    "enhetsnummer" to enhet.enhetsnummer.value,
+                    "overordnet_enhet" to enhet.overordnetEnhet?.value,
+                    "navn" to enhet.navn,
+                    "egenskaper" to session.createTextArray(enhet.egenskaper.map { it.name }.sorted()),
+                ),
+            ),
         )
-
-        session.execute(queryOf(query, params))
     }
 
-    override fun getAll(
-        statuser: List<NavEnhetStatus>?,
-        typer: List<NavEnhetType>?,
-        overordnetEnhet: NavEnhetNummer?,
-    ): List<NavEnhet> {
-        val parameters = mapOf(
-            "statuser" to statuser?.let { session.createTextArray(it) },
-            "typer" to typer?.let { session.createTextArray(it) },
-            "overordnet_enhet" to overordnetEnhet?.value,
+    override fun getAll(): List<NavEnhet> = session.list(
+        queryOf(
+            """
+            select k.enhetsnummer, k.overordnet_enhet, k.egenskaper, k.navn
+            from nav_enhet_kodeverk k
+            order by navn, k.enhetsnummer
+            """.trimIndent(),
+        ),
+    ) { row ->
+        NavEnhet(
+            enhetsnummer = NavEnhetNummer(row.string("enhetsnummer")),
+            navn = row.string("navn"),
+            overordnetEnhet = row.stringOrNull("overordnet_enhet")?.let(::NavEnhetNummer),
+            egenskaper = row.array<String>("egenskaper").map { NavEnhetEgenskap.valueOf(it) }.toSet(),
         )
-
-        @Language("PostgreSQL")
-        val query = """
-            select distinct e.navn, e.enhetsnummer, e.status, e.type, e.overordnet_enhet
-            from nav_enhet e
-            where (:statuser::text[] is null or e.status = any(:statuser))
-              and (:typer::text[] is null or e.type = any(:typer))
-              and (:overordnet_enhet::text is null or e.overordnet_enhet = :overordnet_enhet)
-            order by e.navn
-        """.trimIndent()
-
-        return session.list(queryOf(query, parameters)) { it.toNavEnhet() }
     }
 
-    override fun get(enhetsnummer: NavEnhetNummer): NavEnhet? {
-        @Language("PostgreSQL")
-        val query = """
-            select navn, enhetsnummer, status, type, overordnet_enhet
-            from nav_enhet
-            where enhetsnummer = ?
-        """.trimIndent()
+    fun getManglendeNorgEnheter(): List<NavEnhetNummer> = session.list(
+        queryOf(
+            """
+            select k.enhetsnummer from nav_enhet_kodeverk k
+            left join nav_enhet n on n.enhetsnummer = k.enhetsnummer
+            where k.enhetsnummer <> ? and n.enhetsnummer is null
+            order by k.enhetsnummer
+            """.trimIndent(),
+            NavEnhet.INTERN_GRUPPE.value,
+        ),
+    ) { NavEnhetNummer(it.string("enhetsnummer")) }
 
-        return session.single(queryOf(query, enhetsnummer.value)) { it.toNavEnhet() }
-    }
+    fun harInternNummerKollisjon(): Boolean = session.single(
+        queryOf("select exists(select 1 from nav_enhet where enhetsnummer = ?) as kollisjon", NavEnhet.INTERN_GRUPPE.value),
+    ) { it.boolean("kollisjon") } == true
 }
-
-private fun Row.toNavEnhet() = NavEnhet(
-    navn = string("navn"),
-    enhetsnummer = NavEnhetNummer(string("enhetsnummer")),
-    status = NavEnhetStatus.valueOf(string("status")),
-    type = NavEnhetType.valueOf(string("type")),
-    overordnetEnhet = stringOrNull("overordnet_enhet")?.let { NavEnhetNummer(it) },
-)

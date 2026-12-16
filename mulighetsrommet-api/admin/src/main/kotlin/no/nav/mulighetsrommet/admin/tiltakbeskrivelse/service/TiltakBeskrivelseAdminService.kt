@@ -14,6 +14,7 @@ import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseDto
 import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseHandling
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.model.Faneinnhold
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NavIdent
@@ -67,7 +68,12 @@ class TiltakBeskrivelseAdminService(
 
         val previous = db.session { queries.tiltakBeskrivelse.getTiltakBeskrivelseDto(request.id) }
 
-        return TiltakBeskrivelseValidator.validate(request, tiltakstype, previous)
+        val tilgjengeligeEnheter = db.session {
+            repository.navEnhet.getAll()
+                .filter { NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }
+                .mapTo(mutableSetOf()) { it.enhetsnummer }
+        }
+        return TiltakBeskrivelseValidator.validate(request, tiltakstype, previous, tilgjengeligeEnheter)
             .onRight {
                 it.kontaktpersoner.forEach { navAnsattService.addUserToKontaktpersoner(it.navIdent) }
             }

@@ -11,7 +11,6 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkClient
@@ -48,7 +47,7 @@ class JournalforUtbetalingTest : FunSpec({
     )
 
     val domain = MulighetsrommetTestDomain(
-        navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+        norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
         ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
         tiltakstyper = listOf(TiltakstypeFixtures.AFT),
         avtaler = listOf(

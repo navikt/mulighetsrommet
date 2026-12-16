@@ -45,11 +45,18 @@ export function GjennomforingInformasjonForVeiledereForm({ avtale, veilederinfo 
 
   const regionerOptions = avtale.kontorstruktur
     .map((struk) => struk.region)
+    .filter((region) => region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
     .map((kontor) => ({ value: kontor.enhetsnummer, label: kontor.navn }));
 
   const navEnheter = avtale.kontorstruktur
-    .filter(({ region }) => navRegioner.includes(region.enhetsnummer))
-    .flatMap(({ kontorer }) => kontorer);
+    .filter(
+      ({ region }) =>
+        navRegioner.includes(region.enhetsnummer) ||
+        !region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+    )
+    .flatMap(({ kontorer }) =>
+      kontorer.filter((enhet) => enhet.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA)),
+    );
 
   const { navKontorEnheter, navAndreEnheter } = splitNavEnheterByType(navEnheter);
   const kontorEnheterOptions = navKontorEnheter.map((enhet) => ({
@@ -135,3 +142,4 @@ export function GjennomforingInformasjonForVeiledereForm({ avtale, veilederinfo 
     </>
   );
 }
+import { NavEnhetEgenskap } from "@tiltaksadministrasjon/api-client";

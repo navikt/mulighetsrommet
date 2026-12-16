@@ -352,19 +352,25 @@ object GjennomforingValidator {
         request: GjennomforingVeilederinfoRequest,
         avtale: Avtale,
         kontaktpersoner: List<NavAnsatt>,
+        tilgjengeligeEnheter: Set<NavEnhetNummer> = avtale.veilederinfo.navEnheter,
     ): Validated<VeilederinfoResult> = validation(GjennomforingRequest::veilederinformasjon) {
         validateSlettetNavAnsatte(kontaktpersoner, GjennomforingVeilederinfoRequest::kontaktpersoner)
 
+        val valgte = request.navRegioner + request.navKontorer + request.navAndreEnheter
+        val gyldigeEnheter = tilgjengeligeEnheter.intersect(avtale.veilederinfo.navEnheter)
+        validate(gyldigeEnheter.containsAll(valgte)) {
+            FieldError.of("En eller flere Nav-enheter er ikke tilgjengelige i Modia", GjennomforingVeilederinfoRequest::navKontorer)
+        }
         val navRegioner = avtale.veilederinfo.navEnheter.intersect(request.navRegioner.toSet())
-        validate(navRegioner.isNotEmpty()) {
+        val navKontorer = avtale.veilederinfo.navEnheter.intersect(request.navKontorer.toSet())
+        val navAndreEnheter = avtale.veilederinfo.navEnheter.intersect(request.navAndreEnheter.toSet())
+        validate(navRegioner.isNotEmpty() || (navKontorer + navAndreEnheter).isNotEmpty()) {
             FieldError.of(
                 "Du må velge minst én Nav-region fra avtalen",
                 GjennomforingVeilederinfoRequest::navRegioner,
             )
         }
 
-        val navKontorer = avtale.veilederinfo.navEnheter.intersect(request.navKontorer.toSet())
-        val navAndreEnheter = avtale.veilederinfo.navEnheter.intersect(request.navAndreEnheter.toSet())
         validate((navKontorer + navAndreEnheter).isNotEmpty()) {
             FieldError.of(
                 "Du må velge minst én Nav-enhet fra avtalen",

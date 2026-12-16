@@ -182,19 +182,16 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             }
         }
 
-        test("navEnheter uten fylke blir filtrert vekk") {
-            var gjennomforing = request.copy(
+        test("avviser Nav-enheter som ikke er en del av avtalen") {
+            val gjennomforing = request.copy(
                 veilederinformasjon = request.veilederinformasjon.copy(
                     navRegioner = setOf(Innlandet.enhetsnummer),
                     navKontorer = setOf(Gjovik.enhetsnummer, Sagene.enhetsnummer),
                 ),
             )
-            createService().create(gjennomforing, bertilNavIdent).shouldBeRight().should {
-                it.kontorstruktur.shouldHaveSize(1)
-                it.kontorstruktur[0].kontorer.shouldHaveSize(1)
-                it.kontorstruktur[0].kontorer[0].enhetsnummer shouldBe Gjovik.enhetsnummer
-                it.kontorstruktur[0].region.enhetsnummer shouldBe Innlandet.enhetsnummer
-            }
+            createService().create(gjennomforing, bertilNavIdent).shouldBeLeft() shouldContainExactly listOf(
+                FieldError("/veilederinformasjon/navKontorer", "En eller flere Nav-enheter er ikke tilgjengelige i Modia"),
+            )
         }
     }
 

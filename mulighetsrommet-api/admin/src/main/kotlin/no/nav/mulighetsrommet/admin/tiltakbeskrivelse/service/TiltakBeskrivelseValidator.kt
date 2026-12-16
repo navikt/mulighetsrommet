@@ -5,6 +5,7 @@ import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseDto
 import no.nav.mulighetsrommet.api.domain.tiltak.Tiltakstype
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelse
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelse.Kontaktperson
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.validation
@@ -14,6 +15,7 @@ object TiltakBeskrivelseValidator {
         request: TiltakBeskrivelseRequest,
         tiltakstype: Tiltakstype,
         previous: TiltakBeskrivelseDto?,
+        tilgjengeligeEnheter: Set<NavEnhetNummer>? = null,
     ): Either<List<FieldError>, TiltakBeskrivelse> = validation {
         validate(
             previous != null || tiltakstype.tiltakskode !in listOf(
@@ -34,7 +36,7 @@ object TiltakBeskrivelseValidator {
         }
 
         val vi = request.veilederinformasjon
-        validateVeilederinfo(vi).bind()
+        validateVeilederinfo(vi, tilgjengeligeEnheter).bind()
 
         val navEnheter = (vi.navRegioner + vi.navKontorer + vi.navAndreEnheter)
         TiltakBeskrivelse(
@@ -60,10 +62,17 @@ object TiltakBeskrivelseValidator {
         )
     }
 
-    fun validateVeilederinfo(vi: TiltakBeskrivelseRequest.VeilederinfoRequest): Either<List<FieldError>, Unit> = validation(TiltakBeskrivelseRequest::veilederinformasjon) {
+    fun validateVeilederinfo(
+        vi: TiltakBeskrivelseRequest.VeilederinfoRequest,
+        tilgjengeligeEnheter: Set<NavEnhetNummer>? = null,
+    ): Either<List<FieldError>, Unit> = validation(TiltakBeskrivelseRequest::veilederinformasjon) {
         // TODO: Valider slettet navAnsatt i kontaktperson listen når NavAnsattService er flyttet ut av
         // TODO: server modulen
-        validate(vi.navRegioner.isNotEmpty()) {
+        val valgte = vi.navRegioner + vi.navKontorer + vi.navAndreEnheter
+        validate(tilgjengeligeEnheter == null || tilgjengeligeEnheter.containsAll(valgte)) {
+            FieldError.of("En eller flere Nav-enheter er ikke tilgjengelige i Modia", TiltakBeskrivelseRequest.VeilederinfoRequest::navKontorer)
+        }
+        validate(valgte.isNotEmpty()) {
             FieldError.of(
                 "Du må velge minst én Nav-region fra avtalen",
                 TiltakBeskrivelseRequest.VeilederinfoRequest::navRegioner,

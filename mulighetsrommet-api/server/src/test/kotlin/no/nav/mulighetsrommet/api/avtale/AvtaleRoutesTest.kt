@@ -31,7 +31,7 @@ class AvtaleRoutesTest : FunSpec({
 
     val ansatt = NavAnsattFixture.DonaldDuck
     val domain = MulighetsrommetTestDomain(
-        navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo),
+        norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Oslo),
         ansatte = listOf(ansatt),
         avtaler = emptyList(),
     )

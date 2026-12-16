@@ -102,7 +102,7 @@ class VeilederflateTiltakQueries(private val session: Session) : VeilederflateTi
                 where doc_enhet ->> 'enhetsnummer' = any(:brukers_enheter)
                    or (jsonb_array_length(nav_enheter_json) = 1
                        and doc_enhet ->> 'enhetsnummer' in (
-                           select overordnet_enhet from nav_enhet
+                           select overordnet_enhet from nav_enhet_kodeverk
                            where enhetsnummer = any(:brukers_enheter)
                              and overordnet_enhet is not null
                        )))

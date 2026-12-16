@@ -12,6 +12,7 @@ data class Kontorstruktur(
     data class Region(
         val navn: String,
         val enhetsnummer: NavEnhetNummer,
+        val egenskaper: Set<NavEnhetEgenskap> = emptySet(),
     )
 
     @Serializable
@@ -19,6 +20,7 @@ data class Kontorstruktur(
         val navn: String,
         val enhetsnummer: NavEnhetNummer,
         val type: Kontortype,
+        val egenskaper: Set<NavEnhetEgenskap>,
     )
 
     enum class Kontortype {
@@ -28,25 +30,27 @@ data class Kontorstruktur(
 
     companion object {
         fun fromNavEnheter(navEnheter: List<NavEnhetDto>): List<Kontorstruktur> {
-            val enheterByEnhetsnummer = navEnheter.associateBy { it.enhetsnummer }
-            val enheterByOverordnetEnhet = navEnheter.groupBy { it.overordnetEnhet }
+            val unikeEnheter = navEnheter.distinct()
+            val enheterByEnhetsnummer = unikeEnheter.associateBy { it.enhetsnummer }
+            val enheterByOverordnetEnhet = unikeEnheter.groupBy { it.overordnetEnhet }
 
             val regioner = enheterByOverordnetEnhet[null].orEmpty()
-                .filter { it.type == NavEnhetType.FYLKE && it.enhetsnummer !in enheterByOverordnetEnhet.keys }
-                .map { Kontorstruktur(region = Region(it.navn, it.enhetsnummer), kontorer = emptyList()) }
+                .filter { it.egenskaper.contains(NavEnhetEgenskap.GEOGRAFISK_ENHET) && it.enhetsnummer !in enheterByOverordnetEnhet.keys }
+                .map { Kontorstruktur(region = Region(it.navn, it.enhetsnummer, it.egenskaper), kontorer = emptyList()) }
 
             val kontorstrukturer = enheterByOverordnetEnhet.entries.mapNotNull { (overordnetEnhet, enheter) ->
-                overordnetEnhet?.let { enheterByEnhetsnummer[it] }?.let { region ->
+                val region = enheterByEnhetsnummer[overordnetEnhet]?.let { Region(it.navn, it.enhetsnummer, it.egenskaper) }
+                region?.let {
                     val kontorer = enheter.toSet().map { enhet ->
-                        val type = if (enhet.type == NavEnhetType.LOKAL) {
+                        val type = if (enhet.egenskaper.contains(NavEnhetEgenskap.GEOGRAFISK_ENHET)) {
                             Kontortype.LOKAL
                         } else {
                             Kontortype.SPESIALENHET
                         }
-                        Kontor(enhet.navn, enhet.enhetsnummer, type)
+                        Kontor(enhet.navn, enhet.enhetsnummer, type, enhet.egenskaper)
                     }
                     Kontorstruktur(
-                        region = Region(region.navn, region.enhetsnummer),
+                        region = region,
                         kontorer = kontorer.sortedWith(compareBy<Kontor> { it.type }.thenBy { it.navn }),
                     )
                 }
@@ -55,4 +59,13 @@ data class Kontorstruktur(
             return (kontorstrukturer + regioner).sortedBy { it.region.navn }
         }
     }
+}
+
+fun List<NavEnhetDto>.medOverordnedeEnheter(heleKodeverket: List<NavEnhetDto>): List<NavEnhetDto> {
+    val kodeverkByEnhetsnummer = heleKodeverket.associateBy { it.enhetsnummer }
+    val valgteEnheter = map { kodeverkByEnhetsnummer[it.enhetsnummer] ?: it }.distinct()
+    val overordnedeEnheter = valgteEnheter.mapNotNull { valgt ->
+        valgt.overordnetEnhet?.let(kodeverkByEnhetsnummer::get)
+    }
+    return (valgteEnheter + overordnedeEnheter).distinct()
 }

@@ -3,8 +3,7 @@ import {
   CheckboxGroupItem,
   type CheckboxGroupChange,
 } from "@mr/frontend-common";
-import { RegionKostnadssteder } from "@tiltaksadministrasjon/api-client";
-import { useKostnadssteder } from "@/api/enhet/useKostnadssteder";
+import { RegionKostnadssteder, useKostnadssteder } from "@/api/enhet/useKostnadssteder";
 import { useKostnadsstedTracking } from "@/sporing/useKostnadsstedTracking";
 
 interface Props {

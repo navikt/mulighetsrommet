@@ -6,7 +6,6 @@ import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHand
 import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
-import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattDtoQueryHandler
 import no.nav.mulighetsrommet.admin.notifications.NotificationWriter
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringQueryHandler
@@ -23,6 +22,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRepository
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhetRepository
 import no.nav.mulighetsrommet.api.domain.redaksjoneltinnhold.RedaksjoneltInnholdLenkeRepository
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellRepository
 import no.nav.mulighetsrommet.api.domain.tiltak.Tiltakstype
@@ -42,6 +42,7 @@ abstract class QueryContext {
         abstract val tiltakstype: TiltakstypeRepository
         abstract val avtale: AvtaleRepository
         abstract val redaksjoneltInnholdLenke: RedaksjoneltInnholdLenkeRepository
+        abstract val norgEnhet: NorgEnhetRepository
         abstract val navEnhet: NavEnhetRepository
         abstract val navAnsatt: NavAnsattRepository
         abstract val arrangor: ArrangorRepository
@@ -58,7 +59,6 @@ abstract class QueryContext {
         abstract val tiltakstype: AdminTiltakstypeQueryHandler
         abstract val avtale: AvtaleQueryHandler
         abstract val endringshistorikk: EndringshistorikkQueryHandler
-        abstract val kostnadssted: KostnadsstedQueryHandler
         abstract val navAnsattDto: NavAnsattDtoQueryHandler
         abstract val totrinnskontroll: TotrinnskontrollQueryHandler
         abstract val arrangor: ArrangorQueryHandler

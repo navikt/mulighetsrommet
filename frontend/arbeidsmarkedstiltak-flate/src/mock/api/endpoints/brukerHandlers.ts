@@ -8,7 +8,7 @@ import {
   GetDeltakelserForBrukerRequest,
   GetDeltakelserForBrukerResponse,
   Innsatsgruppe,
-  NavEnhetType,
+  NavEnhetEgenskap,
 } from "@arbeidsmarkedstiltak/api-client";
 import { http, HttpResponse, PathParams } from "msw";
 import { deltakelserHistoriske } from "../../fixtures/mockDeltakelserHistoriske";
@@ -31,9 +31,9 @@ export const brukerHandlers = [
         enheter: [
           {
             navn: "Nav Sarpsborg",
+            egenskaper: [NavEnhetEgenskap.GEOGRAFISK_ENHET],
             enhetsnummer: "0105",
             overordnetEnhet: "0200",
-            type: NavEnhetType.LOKAL,
           },
         ],
         varsler: [BrukerdataVarsel.LOKAL_OPPFOLGINGSENHET],

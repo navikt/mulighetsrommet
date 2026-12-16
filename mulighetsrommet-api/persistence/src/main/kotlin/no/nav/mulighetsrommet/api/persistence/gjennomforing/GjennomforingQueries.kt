@@ -24,10 +24,12 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingTiltaksadmin
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.medOverordnedeEnheter
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.persistence.avtale.JsonIgnoreUnknownKeys
+import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
 import no.nav.mulighetsrommet.api.persistence.tiltak.toPrismodell
 import no.nav.mulighetsrommet.api.shared.PaginatedResult
 import no.nav.mulighetsrommet.api.shared.Pagination
@@ -53,6 +55,11 @@ import java.time.LocalDate
 import java.util.UUID
 
 class GjennomforingQueries(private val session: Session) : GjennomforingRepository, GjennomforingQueryHandler {
+    private val heleKodeverket by lazy { NavEnhetQueries(session).getAll().map { it.toDto() } }
+    private fun Row.toGjennomforing(): Gjennomforing = toGjennomforing(heleKodeverket)
+    private fun Row.toGjennomforingKompakt(): GjennomforingKompakt = toGjennomforingKompakt(heleKodeverket)
+    private fun Row.toGjennomforingAvtale(): GjennomforingAvtale = toGjennomforingAvtale(heleKodeverket)
+    private fun Row.toGjennomforingAvtaleDetaljer(): GjennomforingAvtaleDetaljer = toGjennomforingAvtaleDetaljer(heleKodeverket)
     fun upsert(gjennomforing: GjennomforingDbo) {
         @Language("PostgreSQL")
         val query = """
@@ -415,8 +422,11 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
                    ansvarlig_enhet_enhetsnummer,
                    ansvarlig_enhet_navn,
                    ansvarlig_enhet_type,
+                   ansvarlig_enhet_geografisk,
                    ansvarlig_enhet_overordnet_enhetsnummer,
                    ansvarlig_enhet_overordnet_navn,
+                   ansvarlig_enhet_overordnet_gruppe_id,
+                   ansvarlig_enhet_overordnet_gruppe_navn,
                    count(*) over () as total_count
             from view_gjennomforing_kompakt
             where (:tiltakstype_ids::uuid[] is null or tiltakstype_id = any(:tiltakstype_ids))
@@ -742,15 +752,15 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
     }
 }
 
-private fun Row.toGjennomforing(): Gjennomforing {
+private fun Row.toGjennomforing(heleKodeverket: List<NavEnhetDto>): Gjennomforing {
     return when (GjennomforingType.valueOf(string("gjennomforing_type"))) {
-        GjennomforingType.AVTALE -> toGjennomforingAvtale()
+        GjennomforingType.AVTALE -> toGjennomforingAvtale(heleKodeverket)
         GjennomforingType.ENKELTPLASS -> toGjennomforingEnkeltplass()
         GjennomforingType.ARENA -> toGjennomforingArena()
     }
 }
 
-private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
+private fun Row.toGjennomforingKompakt(heleKodeverket: List<NavEnhetDto>): GjennomforingKompakt {
     val arrangor = GjennomforingKompakt.ArrangorUnderenhet(
         id = uuid("arrangor_id"),
         organisasjonsnummer = Organisasjonsnummer(string("arrangor_organisasjonsnummer")),
@@ -772,7 +782,7 @@ private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
                 sluttDato = localDateOrNull("slutt_dato"),
                 status = toGjennomforingAvtaleStatus(),
                 publisert = boolean("publisert"),
-                kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter()),
+                kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter().medOverordnedeEnheter(heleKodeverket)),
                 arrangor = arrangor,
                 tiltakstype = tiltakstype,
             )
@@ -787,7 +797,7 @@ private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
                 status = GjennomforingEnkeltplassStatus.from(GjennomforingStatusType.valueOf(string("status"))),
                 arrangor = arrangor,
                 tiltakstype = tiltakstype,
-                kontorstruktur = toAnsvarligEnhetKontorstruktur(),
+                kontorstruktur = toAnsvarligEnhetKontorstruktur(heleKodeverket),
             )
         }
 
@@ -806,7 +816,7 @@ private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
     }
 }
 
-private fun Row.toGjennomforingAvtale(): GjennomforingAvtale {
+private fun Row.toGjennomforingAvtale(heleKodeverket: List<NavEnhetDto>): GjennomforingAvtale {
     return GjennomforingAvtale(
         id = uuid("id"),
         artskontokode = stringOrNull("artskontokode")?.let { Artskontokode.valueOf(it) },
@@ -842,12 +852,12 @@ private fun Row.toGjennomforingAvtale(): GjennomforingAvtale {
                 ansvarligNavEnhet = stringOrNull("arena_nav_enhet_enhetsnummer"),
             )
         },
-        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter()),
+        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter().medOverordnedeEnheter(heleKodeverket)),
         stengt = toStengtePerioder(),
     )
 }
 
-private fun Row.toGjennomforingAvtaleDetaljer(): GjennomforingAvtaleDetaljer {
+private fun Row.toGjennomforingAvtaleDetaljer(heleKodeverket: List<NavEnhetDto>): GjennomforingAvtaleDetaljer {
     val kontaktpersoner = stringOrNull("nav_kontaktpersoner_json")
         ?.let { Json.decodeFromString<List<GjennomforingAvtaleDetaljer.GjennomforingKontaktperson>>(it) }
         ?: emptyList()
@@ -858,7 +868,7 @@ private fun Row.toGjennomforingAvtaleDetaljer(): GjennomforingAvtaleDetaljer {
         ?.let { JsonIgnoreUnknownKeys.decodeFromString<OpplaringKategoriseringDetaljer>(it) }
     return GjennomforingAvtaleDetaljer(
         administratorer = toAdministratorer(),
-        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter()),
+        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter().medOverordnedeEnheter(heleKodeverket)),
         kontaktpersoner = kontaktpersoner,
         oppmoteSted = stringOrNull("oppmote_sted"),
         faneinnhold = stringOrNull("faneinnhold")?.let { Json.decodeFromString(it) },
@@ -891,20 +901,18 @@ private fun Row.toStengtePerioder(): List<GjennomforingAvtale.StengtPeriode> {
         ?: emptyList()
 }
 
-private fun Row.toAnsvarligEnhetKontorstruktur(): List<Kontorstruktur> {
+private fun Row.toAnsvarligEnhetKontorstruktur(heleKodeverket: List<NavEnhetDto>): List<Kontorstruktur> {
     val enhetsnummer = stringOrNull("ansvarlig_enhet_enhetsnummer") ?: return emptyList()
     val kontor = Kontorstruktur.Kontor(
         navn = string("ansvarlig_enhet_navn"),
         enhetsnummer = NavEnhetNummer(enhetsnummer),
-        type = when (NavEnhetType.valueOf(string("ansvarlig_enhet_type"))) {
-            NavEnhetType.LOKAL -> Kontorstruktur.Kontortype.LOKAL
-            else -> Kontorstruktur.Kontortype.SPESIALENHET
-        },
+        type = if (boolean("ansvarlig_enhet_geografisk")) Kontorstruktur.Kontortype.LOKAL else Kontorstruktur.Kontortype.SPESIALENHET,
+        egenskaper = emptySet(),
     )
-    val region = stringOrNull("ansvarlig_enhet_overordnet_enhetsnummer")
-        ?.let { Kontorstruktur.Region(string("ansvarlig_enhet_overordnet_navn"), NavEnhetNummer(it)) }
-        ?: Kontorstruktur.Region(kontor.navn, kontor.enhetsnummer)
-    return listOf(Kontorstruktur(region = region, kontorer = listOf(kontor)))
+    return Kontorstruktur.fromNavEnheter(
+        listOf(NavEnhetDto(kontor.navn, kontor.enhetsnummer, null, egenskaper = emptySet()))
+            .medOverordnedeEnheter(heleKodeverket),
+    )
 }
 
 private fun Row.toNavEnheter(): List<NavEnhetDto> {

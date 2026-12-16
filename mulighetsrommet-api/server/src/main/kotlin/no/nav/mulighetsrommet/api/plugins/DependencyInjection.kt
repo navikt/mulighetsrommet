@@ -36,7 +36,7 @@ import no.nav.mulighetsrommet.admin.navansatt.service.NavAnsattService
 import no.nav.mulighetsrommet.admin.navansatt.service.NavAnsattSyncService
 import no.nav.mulighetsrommet.admin.navenhet.KontorstrukturQuery
 import no.nav.mulighetsrommet.admin.navenhet.NavEnhetDtoQuery
-import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNavEnheterUseCase
+import no.nav.mulighetsrommet.admin.navenhet.SynkroniserNorgEnheterUseCase
 import no.nav.mulighetsrommet.admin.redaksjoneltinnhold.RedaksjoneltInnholdLenkeService
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeDtoQuery
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeKompaktQuery
@@ -85,6 +85,7 @@ import no.nav.mulighetsrommet.api.deltaker.kafka.AmtArrangorMeldingV1KafkaConsum
 import no.nav.mulighetsrommet.api.deltaker.kafka.ReplikerDeltakerEnkeltplassKafkaConsumer
 import no.nav.mulighetsrommet.api.deltaker.kafka.ReplikerDeltakerKafkaConsumer
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhetRepository
 import no.nav.mulighetsrommet.api.enhetsregister.BrregEnhetsregisterGateway
 import no.nav.mulighetsrommet.api.gjennomforing.kafka.AmtKoordinatorGjennomforingV1KafkaConsumer
 import no.nav.mulighetsrommet.api.gjennomforing.kafka.ArenaMigreringGjennomforingKafkaProducer
@@ -109,6 +110,7 @@ import no.nav.mulighetsrommet.api.pdl.HentBrukerPdlQuery
 import no.nav.mulighetsrommet.api.persistence.OutboxTopics
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabase
 import no.nav.mulighetsrommet.api.persistence.navenhet.SqlNavEnhetRepository
+import no.nav.mulighetsrommet.api.persistence.navenhet.SqlNorgEnhetRepository
 import no.nav.mulighetsrommet.api.persistence.veilederflate.SqlVeilederflateDatabase
 import no.nav.mulighetsrommet.api.sanity.SanityService
 import no.nav.mulighetsrommet.api.sanity.VeilederflateSanityService
@@ -575,10 +577,11 @@ private fun services(appConfig: AppConfig) = module {
     single { TiltakstypeDtoQuery(get(), get()) }
     single { UpdateTiltakstypeUseCase(get()) }
     single { RedaksjoneltInnholdLenkeService(get()) }
-    single { SynkroniserNavEnheterUseCase(get()) }
+    single { SynkroniserNorgEnheterUseCase(get()) }
     single { SynkroniserUtdanningerUseCase(get()) }
     single { NavEnhetDtoQuery(get()) }
     single { KontorstrukturQuery(get()) }
+    single<NorgEnhetRepository> { SqlNorgEnhetRepository(get()) }
     single<NavEnhetRepository> { SqlNavEnhetRepository(get()) }
     single { NavEnhetService(get()) }
     single { KostnadsstedQuery(get()) }

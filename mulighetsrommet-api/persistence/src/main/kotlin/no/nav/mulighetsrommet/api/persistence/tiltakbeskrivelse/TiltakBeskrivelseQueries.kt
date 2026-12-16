@@ -9,8 +9,11 @@ import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseKompaktDt
 import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseQueryHandler
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
+import no.nav.mulighetsrommet.api.domain.navenhet.medOverordnedeEnheter
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelse
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelseRepository
+import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
 import no.nav.mulighetsrommet.api.shared.PaginatedResult
 import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.database.createArrayOfValue
@@ -245,7 +248,7 @@ class TiltakBeskrivelseQueries(private val session: Session) : TiltakBeskrivelse
             select tiltak_beskrivelse_id from tiltak_beskrivelse_nav_enhet
             where enhetsnummer = any (:nav_enheter)
                or enhetsnummer in (
-                   select overordnet_enhet from nav_enhet
+                   select overordnet_enhet from nav_enhet_kodeverk
                    where enhetsnummer = any (:nav_enheter)
                      and overordnet_enhet is not null
                )
@@ -388,7 +391,7 @@ class TiltakBeskrivelseQueries(private val session: Session) : TiltakBeskrivelse
                 beskrivelse = row.stringOrNull("beskrivelse"),
                 faneinnhold = row.stringOrNull("faneinnhold")?.let { Json.Default.decodeFromString(it) },
                 kontorstruktur = row.stringOrNull("nav_enheter_json")
-                    ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it)) }
+                    ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAll().map { enhet -> enhet.toDto() })) }
                     ?: emptyList(),
                 kontaktpersoner = row.stringOrNull("kontaktpersoner_json")
                     ?.let { Json.decodeFromString<List<TiltakBeskrivelseDto.Kontaktperson>>(it) }
@@ -422,7 +425,7 @@ class TiltakBeskrivelseQueries(private val session: Session) : TiltakBeskrivelse
             },
             publisert = row.boolean("publisert"),
             kontorstruktur = row.stringOrNull("nav_enheter_json")
-                ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it)) }
+                ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAll().map { enhet -> enhet.toDto() })) }
                 ?: emptyList(),
         )
     }

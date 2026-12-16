@@ -2,7 +2,7 @@ package no.nav.mulighetsrommet.api.tilsagn.model
 
 import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Periode
@@ -23,7 +23,7 @@ data class Tilsagn(
     val type: TilsagnType,
     val periode: Periode,
     val belopBrukt: ValutaBelop,
-    val kostnadssted: NavEnhet,
+    val kostnadssted: NorgEnhet,
     val beregning: TilsagnBeregning,
     val lopenummer: Int,
     val bestilling: Bestilling,

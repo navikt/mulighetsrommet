@@ -113,7 +113,7 @@ class TilsagnServiceTest : FunSpec({
 
     beforeEach {
         MulighetsrommetTestDomain(
-            navEnheter = listOf(NavEnhetFixtures.Innlandet, Gjovik, Lillehammer),
+            norgEnheter = listOf(NavEnhetFixtures.Innlandet, Gjovik, Lillehammer),
             ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus, NavAnsattFixture.FetterAnton),
             arrangorer = listOf(ArrangorFixtures.hovedenhet, ArrangorFixtures.underenhet1),
             avtaler = listOf(AvtaleFixtures.AFT, AvtaleFixtures.ARR),

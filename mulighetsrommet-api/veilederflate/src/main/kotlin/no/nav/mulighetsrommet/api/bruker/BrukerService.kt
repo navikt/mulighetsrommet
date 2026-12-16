@@ -17,7 +17,7 @@ import no.nav.mulighetsrommet.api.clients.pdl.PdlIdent
 import no.nav.mulighetsrommet.api.clients.vedtak.InnsatsgruppeV2
 import no.nav.mulighetsrommet.api.clients.vedtak.VedtakError
 import no.nav.mulighetsrommet.api.clients.vedtak.VeilarbvedtaksstotteClient
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetHelpers
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.pdl.HentBrukerPdlQuery
 import no.nav.mulighetsrommet.api.veilederflate.NavEnhetDto
 import no.nav.mulighetsrommet.api.veilederflate.NavEnhetService
@@ -147,7 +147,10 @@ class BrukerService(
 
         val brukersGeografiskeEnhet = deferredBrukersGeografiskeEnhet.await()
         val brukersOppfolgingsenhet = oppfolgingsenhet?.enhetId?.let { navEnhetService.hentEnhet(it) }
-        val enheter = getRelevanteEnheterForBruker(brukersGeografiskeEnhet, brukersOppfolgingsenhet)
+        val enheter = getRelevanteEnheterForBruker(
+            brukersGeografiskeEnhet,
+            brukersOppfolgingsenhet,
+        )
 
         Brukerdata(
             fnr = fnr,
@@ -207,8 +210,8 @@ fun erOppfolgingsenhetEnAnnenGeografiskEnhet(
     geografiskEnhet: NavEnhetDto?,
     oppfolgingsenhet: NavEnhetDto?,
 ): Boolean {
-    return oppfolgingsenhet?.type != null &&
-        NavEnhetHelpers.erGeografiskEnhet(oppfolgingsenhet.type) &&
+    return oppfolgingsenhet != null &&
+        NavEnhetEgenskap.GEOGRAFISK_ENHET in oppfolgingsenhet.egenskaper &&
         oppfolgingsenhet.enhetsnummer != geografiskEnhet?.enhetsnummer
 }
 
@@ -217,11 +220,11 @@ fun getRelevanteEnheterForBruker(
     oppfolgingsenhet: NavEnhetDto?,
 ): List<NavEnhetDto> {
     val actualGeografiskEnhet = oppfolgingsenhet
-        ?.takeIf { NavEnhetHelpers.erGeografiskEnhet(it.type) }
-        ?: geografiskEnhet
+        ?.takeIf { NavEnhetEgenskap.GEOGRAFISK_ENHET in it.egenskaper }
+        ?: geografiskEnhet?.takeIf { NavEnhetEgenskap.GEOGRAFISK_ENHET in it.egenskaper }
 
     val virtuellOppfolgingsenhet = oppfolgingsenhet
-        ?.takeIf { NavEnhetHelpers.erSpesialenhetSomKanVelgesIModia(it.enhetsnummer) }
+        ?.takeIf { oppfolgingsenhet.egenskaper.contains(NavEnhetEgenskap.TILGJENGELIG_I_MODIA) && NavEnhetEgenskap.GEOGRAFISK_ENHET !in it.egenskaper }
 
     return listOfNotNull(actualGeografiskEnhet, virtuellOppfolgingsenhet)
 }

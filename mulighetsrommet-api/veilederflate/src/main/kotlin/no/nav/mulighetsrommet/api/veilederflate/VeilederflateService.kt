@@ -5,7 +5,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import no.nav.mulighetsrommet.api.clients.sanity.SanityPerspective
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.sanity.VeilederflateSanityService
 import no.nav.mulighetsrommet.ktor.exception.StatusException
@@ -204,8 +204,12 @@ class VeilederflateService(
         }
         val kontaktinfo = VeilederflateKontaktinfo(tiltaksansvarlige)
 
-        val fylker = tiltakBeskrivelse.navEnheter.filter { it.type == NavEnhetType.FYLKE }.map { it.enhetsnummer }
-        val enheter = tiltakBeskrivelse.navEnheter.filter { it.type != NavEnhetType.FYLKE }.map { it.enhetsnummer }
+        val fylker = tiltakBeskrivelse.navEnheter.filter {
+            NavEnhetEgenskap.GEOGRAFISK_ENHET in it.egenskaper && it.overordnetEnhet == null
+        }.map { it.enhetsnummer }
+        val enheter = tiltakBeskrivelse.navEnheter.filterNot {
+            NavEnhetEgenskap.GEOGRAFISK_ENHET in it.egenskaper && it.overordnetEnhet == null
+        }.map { it.enhetsnummer }
 
         return if (tiltakBeskrivelse.arrangor != null) {
             val arrangorKontaktpersoner = tiltakBeskrivelse.arrangorKontaktpersoner.map {

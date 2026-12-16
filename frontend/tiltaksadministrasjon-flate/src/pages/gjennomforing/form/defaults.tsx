@@ -123,10 +123,14 @@ function defaultNavRegion(
   veilederinfo?: Partial<GjennomforingVeilederinfoDto> | null,
 ): string[] {
   if (veilederinfo?.kontorstruktur) {
-    return veilederinfo.kontorstruktur.map((struktur) => struktur.region.enhetsnummer);
+    return veilederinfo.kontorstruktur
+      .filter(({ region }) => region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+      .map(({ region }) => region.enhetsnummer);
   }
   if (avtale.kontorstruktur.length === 1) {
-    return avtale.kontorstruktur.map((struktur) => struktur.region.enhetsnummer);
+    return avtale.kontorstruktur
+      .filter(({ region }) => region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+      .map(({ region }) => region.enhetsnummer);
   }
   return [];
 }
@@ -145,3 +149,4 @@ function defaultNavEnheter(
   }
   return { navKontorEnheter: [], navAndreEnheter: [] };
 }
+import { NavEnhetEgenskap } from "@tiltaksadministrasjon/api-client";

@@ -6,9 +6,9 @@ import kotliquery.Session
 import kotliquery.TransactionalSession
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetStatus
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.api.shared.PaginatedResult
 import no.nav.mulighetsrommet.api.shared.Pagination
 import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
@@ -591,7 +591,7 @@ class TilsagnQueries(private val session: Session) {
                 bestillingsnummer = string("bestillingsnummer"),
                 status = stringOrNull("bestilling_status")?.let { BestillingStatusType.valueOf(it) },
             ),
-            kostnadssted = NavEnhet(
+            kostnadssted = NorgEnhet(
                 enhetsnummer = NavEnhetNummer(string("kostnadssted")),
                 navn = string("kostnadssted_navn"),
                 type = NavEnhetType.valueOf(string("kostnadssted_type")),

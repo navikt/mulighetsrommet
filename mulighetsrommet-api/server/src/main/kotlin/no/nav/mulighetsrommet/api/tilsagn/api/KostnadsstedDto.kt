@@ -1,7 +1,7 @@
 package no.nav.mulighetsrommet.api.tilsagn.api
 
 import kotlinx.serialization.Serializable
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 
 @Serializable
@@ -10,6 +10,6 @@ data class KostnadsstedDto(
     val enhetsnummer: NavEnhetNummer,
 ) {
     companion object {
-        fun fromNavEnhet(it: NavEnhet) = KostnadsstedDto(it.navn, it.enhetsnummer)
+        fun fromNavEnhet(it: NorgEnhet) = KostnadsstedDto(it.navn, it.enhetsnummer)
     }
 }

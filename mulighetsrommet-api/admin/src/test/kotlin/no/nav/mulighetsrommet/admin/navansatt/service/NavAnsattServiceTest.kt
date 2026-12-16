@@ -6,7 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import no.nav.mulighetsrommet.admin.kostnadssted.Kostnadssted
 import no.nav.mulighetsrommet.admin.navansatt.EntraGroupNavAnsattRolleMapping
 import no.nav.mulighetsrommet.admin.testing.TestAdminDatabase
 import no.nav.mulighetsrommet.api.clients.msgraph.EntraNavAnsatt
@@ -16,6 +15,8 @@ import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle.KONTAKTPERSON
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle.TILTAKADMINISTRASJON_GENERELL
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -132,18 +133,20 @@ class NavAnsattServiceTest : FunSpec({
         }
 
         test("should resolve Nav-enhet with kostnadssteder Nav-enheter from multiple groups") {
-            fun kostnadssted(enhetsnummer: String, region: String) = Kostnadssted(
+            fun enhet(enhetsnummer: String, region: String?, kostnadssted: Boolean = true) = NavEnhet(
                 enhetsnummer = NavEnhetNummer(enhetsnummer),
                 navn = enhetsnummer,
-                region = Kostnadssted.Region(NavEnhetNummer(region), region),
+                overordnetEnhet = region?.let(::NavEnhetNummer),
+                egenskaper = if (kostnadssted) setOf(NavEnhetEgenskap.KOSTNADSSTED) else emptySet(),
             )
 
-            every { db.queries.kostnadssted.getAll(listOf(NavEnhetNummer("0400"))) } returns listOf(
-                kostnadssted("0501", "0400"),
-                kostnadssted("0502", "0400"),
-            )
-            every { db.queries.kostnadssted.getAll(listOf(NavEnhetNummer("0300"))) } returns listOf(
-                kostnadssted("0387", "0300"),
+            every { db.repository.navEnhet.getAll() } returns listOf(
+                enhet("0400", null, kostnadssted = false),
+                enhet("0501", "0400"),
+                enhet("0502", "0400"),
+                enhet("0517", "0400", kostnadssted = false),
+                enhet("0300", null, kostnadssted = false),
+                enhet("0387", "0300"),
             )
 
             val adGruppeBeslutterInnlandet = UUID.randomUUID()

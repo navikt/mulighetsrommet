@@ -5,9 +5,9 @@ import no.nav.mulighetsrommet.api.domain.deltaker.Deltakelsesmengde
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtale
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetStatus
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.api.domain.tiltak.AvtaltSats
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
@@ -125,7 +125,7 @@ object BeregningTestHelpers {
         type = TilsagnType.TILSAGN,
         periode = periode,
         belopBrukt = 0.withValuta(belop.valuta),
-        kostnadssted = NavEnhet(
+        kostnadssted = NorgEnhet(
             navn = "Test enhet",
             enhetsnummer = NavEnhetNummer("0300"),
             status = NavEnhetStatus.AKTIV,

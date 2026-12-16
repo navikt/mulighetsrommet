@@ -8,7 +8,7 @@ import { avtaleFilterAccordionAtom, AvtaleFilterType } from "@/pages/avtaler/fil
 import { ArrangorKobling } from "@tiltaksadministrasjon/api-client";
 import { AvtaleTiltakstypeFilter } from "@/components/filter/AvtaleTiltakstypeFilter";
 import { ArrangorerFilter } from "./ArrangorerFilter";
-import { KontorstrukturFilter } from "@/components/filter/KontorstrukturFilter";
+import { NavEnhetFilter } from "@/components/filter/NavEnhetFilter";
 
 interface Props {
   filter: AvtaleFilterType;
@@ -74,7 +74,7 @@ export function AvtaleFilter({ filter, updateFilter, lagredeFilterOversikt }: Pr
           open={accordionsOpen.includes("navEnhet")}
           onClick={() => toggleAccordion("navEnhet")}
         >
-          <KontorstrukturFilter
+          <NavEnhetFilter
             value={filter.navEnheter}
             onChange={(navEnheter) => {
               updateFilter({ navEnheter, page: 1 });

@@ -5,7 +5,7 @@ import { AvtaleFormValues } from "@/pages/avtaler/form/validation";
 import { AvtaleListe } from "./AvtaleListe";
 import { useTiltakstyper } from "@/api/tiltakstyper/useTiltakstyper";
 import { InformasjonForVeiledereForm } from "../redaksjoneltInnhold/InformasjonForVeiledereForm";
-import { AvtaleDto } from "@tiltaksadministrasjon/api-client";
+import { AvtaleDto, NavEnhetEgenskap } from "@tiltaksadministrasjon/api-client";
 import { useKontorstruktur } from "@/api/enhet/useKontorstruktur";
 import {
   getAndreUnderenheterAsSelectOptions,
@@ -31,10 +31,12 @@ export function AvtaleInformasjonForVeiledereForm() {
     setValue("veilederinformasjon.faneinnhold", faneinnhold ?? null);
   }
 
-  const regionerOptions = regioner.map(({ region }) => ({
-    value: region.enhetsnummer,
-    label: region.navn,
-  }));
+  const regionerOptions = regioner
+    .filter(({ region }) => region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+    .map(({ region }) => ({
+      value: region.enhetsnummer,
+      label: region.navn,
+    }));
 
   const valgteRegioner = watch("veilederinformasjon.navRegioner");
   const kontorEnheterOptions = getLokaleUnderenheterAsSelectOptions(valgteRegioner, regioner);

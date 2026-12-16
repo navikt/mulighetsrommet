@@ -1,5 +1,10 @@
 import { AvtaleFormValues, toUtdanningslop } from "@/pages/avtaler/form/validation";
-import { AvtaleDto, NavAnsattDto, PersonopplysningType } from "@tiltaksadministrasjon/api-client";
+import {
+  AvtaleDto,
+  NavAnsattDto,
+  NavEnhetEgenskap,
+  PersonopplysningType,
+} from "@tiltaksadministrasjon/api-client";
 import { DeepPartial } from "react-hook-form";
 import { splitNavEnheterByType } from "@/api/enhet/helpers";
 import { toAmoKategoriseringRequest } from "@/pages/avtaler/form/mappers";
@@ -8,7 +13,10 @@ export function defaultAvtaleData(
   ansatt: NavAnsattDto,
   avtale?: Partial<AvtaleDto>,
 ): DeepPartial<AvtaleFormValues> {
-  const navRegioner = avtale?.kontorstruktur?.map((struktur) => struktur.region.enhetsnummer) ?? [];
+  const navRegioner =
+    avtale?.kontorstruktur
+      ?.filter(({ region }) => region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+      .map(({ region }) => region.enhetsnummer) ?? [];
 
   const navEnheter = avtale?.kontorstruktur?.flatMap((struktur) => struktur.kontorer);
   const { navKontorEnheter, navAndreEnheter } = splitNavEnheterByType(navEnheter || []);

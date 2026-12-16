@@ -578,11 +578,8 @@ private fun AvtaleManglerAdministratorOppgaveData.toOppgave(ansatt: NavAnsatt) =
     id = id,
     type = OppgaveType.AVTALE_MANGLER_ADMINISTRATOR,
     navn = OppgaveType.AVTALE_MANGLER_ADMINISTRATOR.navn,
-    enhet = kontorstruktur.firstOrNull()?.region?.let {
-        OppgaveEnhet(
-            nummer = it.enhetsnummer,
-            navn = it.navn,
-        )
+    enhet = kontorstruktur.firstOrNull()?.region?.let { region ->
+        OppgaveEnhet(nummer = region.enhetsnummer, navn = region.navn)
     },
     title = navn,
     description = """Gå til avtalen og sett deg som administrator hvis du eier avtalen.""",

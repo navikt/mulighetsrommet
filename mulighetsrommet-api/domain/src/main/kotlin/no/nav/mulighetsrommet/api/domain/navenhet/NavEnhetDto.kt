@@ -7,13 +7,15 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 data class NavEnhetDto(
     val navn: String,
     val enhetsnummer: NavEnhetNummer,
-    val type: NavEnhetType,
     val overordnetEnhet: NavEnhetNummer?,
+    val egenskaper: Set<NavEnhetEgenskap>,
 )
 
-fun NavEnhet.toDto() = NavEnhetDto(
-    navn = navn,
-    enhetsnummer = enhetsnummer,
-    type = type,
-    overordnetEnhet = overordnetEnhet,
-)
+fun NavEnhet.toDto(): NavEnhetDto {
+    return NavEnhetDto(
+        navn = navn,
+        enhetsnummer = enhetsnummer,
+        overordnetEnhet = overordnetEnhet,
+        egenskaper = egenskaper,
+    )
+}

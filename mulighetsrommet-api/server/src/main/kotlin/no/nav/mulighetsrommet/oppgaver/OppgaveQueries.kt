@@ -7,6 +7,8 @@ import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
+import no.nav.mulighetsrommet.api.domain.navenhet.medOverordnedeEnheter
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.api.persistence.avtale.createArrayOfAvtaleStatus
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
@@ -30,6 +32,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class OppgaveQueries(private val session: Session) {
+    private val heleKodeverket by lazy { no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries(session).getAll().map { it.toDto() } }
     fun getEnkeltplassOppgaveData(
         tiltakskoder: Set<Tiltakskode>?,
         navEnheter: Set<NavEnhetNummer>?,
@@ -223,7 +226,7 @@ class OppgaveQueries(private val session: Session) {
                     navn = row.string("ansvarlig_enhet_navn"),
                 ),
                 oppdatertTidspunkt = row.localDateTime("oppdatert_tidspunkt"),
-                kontorstruktur = Kontorstruktur.fromNavEnheter(navEnheter),
+                kontorstruktur = Kontorstruktur.fromNavEnheter(navEnheter.medOverordnedeEnheter(heleKodeverket)),
                 tiltakstype = row.toOppgaveTiltakstype(),
                 arrangor = OppgaveArrangor(
                     Organisasjonsnummer(row.string("arrangor_organisasjonsnummer")),
@@ -705,7 +708,7 @@ class OppgaveQueries(private val session: Session) {
             AvtaleManglerAdministratorOppgaveData(
                 id = it.uuid("id"),
                 navn = it.string("navn"),
-                kontorstruktur = Kontorstruktur.fromNavEnheter(navEnheter),
+                kontorstruktur = Kontorstruktur.fromNavEnheter(navEnheter.medOverordnedeEnheter(heleKodeverket)),
                 tiltakstype = it.toOppgaveTiltakstype(),
                 oppdatertTidspunkt = it.localDateTime("oppdatert_tidspunkt"),
                 arrangor = it.stringOrNull("arrangor_hovedenhet_organisasjonsnummer")?.let { orgnr ->

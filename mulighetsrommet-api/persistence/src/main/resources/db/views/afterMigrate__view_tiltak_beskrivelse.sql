@@ -35,14 +35,14 @@ from tiltak_beskrivelse ig
                             where adm.tiltak_beskrivelse_id = ig.id) on true
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(
-                                                   'enhetsnummer', enhet.enhetsnummer,
-                                                   'navn', enhet.navn,
-                                                   'type', enhet.type,
-                                                   'overordnetEnhet', enhet.overordnet_enhet
+                                                   'enhetsnummer', ig_enhet.enhetsnummer,
+                                                   'navn', kodeverk.navn,
+                                                   'egenskaper', coalesce(kodeverk.egenskaper, '{}'::text[]),
+                                                   'overordnetEnhet', kodeverk.overordnet_enhet
                                            )
                                    ) as nav_enheter_json
                             from tiltak_beskrivelse_nav_enhet ig_enhet
-                                     join nav_enhet enhet on enhet.enhetsnummer = ig_enhet.enhetsnummer
+                                     left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = ig_enhet.enhetsnummer
                             where ig_enhet.tiltak_beskrivelse_id = ig.id) on true
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(

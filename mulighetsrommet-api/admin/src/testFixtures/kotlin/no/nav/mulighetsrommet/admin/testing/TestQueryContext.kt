@@ -8,7 +8,6 @@ import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHand
 import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
-import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattDtoQueryHandler
 import no.nav.mulighetsrommet.admin.notifications.NotificationWriter
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringQueryHandler
@@ -16,12 +15,13 @@ import no.nav.mulighetsrommet.admin.tiltak.AdminTiltakstypeQueryHandler
 import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseQueryHandler
 import no.nav.mulighetsrommet.admin.totrinnskontroll.TotrinnskontrollQueryHandler
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeArrangorRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeDeltakerForslagRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeDeltakerRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeEnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeNavAnsattRepository
-import no.nav.mulighetsrommet.api.domain.testing.repository.FakeNavEnhetRepository
+import no.nav.mulighetsrommet.api.domain.testing.repository.FakeNorgEnhetRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeRedaksjoneltInnholdLenkeRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeTiltakBeskrivelseRepository
 import no.nav.mulighetsrommet.api.domain.testing.repository.FakeTiltakstypeRepository
@@ -31,7 +31,7 @@ import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellRepository
 class TestQueryContext : QueryContext() {
     private val redaksjoneltInnholdLenkeRepository = FakeRedaksjoneltInnholdLenkeRepository()
     private val tiltakstypeRepository = FakeTiltakstypeRepository()
-    private val navEnhetRepository = FakeNavEnhetRepository()
+    private val norgEnhetRepository = FakeNorgEnhetRepository()
     private val navAnsattRepository = FakeNavAnsattRepository()
     private val arrangorRepository = FakeArrangorRepository()
     private val utdanningRepository = FakeUtdanningRepository()
@@ -43,7 +43,6 @@ class TestQueryContext : QueryContext() {
 
     private var tiltakstype: AdminTiltakstypeQueryHandler = mockk(relaxed = true)
     private var endringshistorikk: EndringshistorikkQueryHandler = mockk(relaxed = true)
-    private var kostnadssted: KostnadsstedQueryHandler = mockk(relaxed = true)
     private var navAnsattDto: NavAnsattDtoQueryHandler = mockk(relaxed = true)
     private var totrinnskontroll: TotrinnskontrollQueryHandler = mockk(relaxed = true)
     private var arrangor: ArrangorQueryHandler = mockk(relaxed = true)
@@ -57,7 +56,8 @@ class TestQueryContext : QueryContext() {
     override val repository = object : Repositories() {
         override val tiltakstype get() = tiltakstypeRepository
         override val redaksjoneltInnholdLenke get() = redaksjoneltInnholdLenkeRepository
-        override val navEnhet get() = navEnhetRepository
+        override val norgEnhet get() = norgEnhetRepository
+        override val navEnhet: NavEnhetRepository = mockk(relaxed = true)
         override val navAnsatt get() = navAnsattRepository
         override val arrangor get() = arrangorRepository
         override val utdanning get() = utdanningRepository
@@ -73,7 +73,6 @@ class TestQueryContext : QueryContext() {
     override val queries = object : Queries() {
         override val tiltakstype get() = this@TestQueryContext.tiltakstype
         override val endringshistorikk get() = this@TestQueryContext.endringshistorikk
-        override val kostnadssted get() = this@TestQueryContext.kostnadssted
         override val navAnsattDto get() = this@TestQueryContext.navAnsattDto
         override val totrinnskontroll get() = this@TestQueryContext.totrinnskontroll
         override val arrangor get() = this@TestQueryContext.arrangor

@@ -27,7 +27,6 @@ class NavAnsattSyncService(
                 ansatt.skalSlettesDato == null && ansatt.entraObjectId !in ansatteEntraObjectIds
             }
             ansatteToScheduleForDeletion.forEach { ansatt ->
-                logger.info("Oppdaterer NavAnsatt med dato for sletting oid=${ansatt.entraObjectId} dato=$deletionDate")
                 repository.navAnsatt.save(ansatt.skalSlettes(deletionDate))
             }
 

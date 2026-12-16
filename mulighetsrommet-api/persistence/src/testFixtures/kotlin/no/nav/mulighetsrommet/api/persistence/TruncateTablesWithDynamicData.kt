@@ -49,4 +49,24 @@ fun truncateTablesWithDynamicData(session: Session) {
     tableNames.filter { it !in excludedTables }.forEach {
         session.execute(queryOf("truncate table $it restart identity cascade"))
     }
+
+    reseedRepeatableMigrations(session)
+}
+
+/**
+ * Tabeller som får innhold fra repeterbare migrasjoner, men som testene også skriver til.
+ * De tømmes sammen med de dynamiske tabellene og fylles igjen fra migrasjonen, slik at
+ * hver spec starter med samme innhold uavhengig av rekkefølge.
+ */
+private val reseededRepeatableMigrations = listOf(
+    "db/migration/R__nav_enhet_kodeverk_innhold.sql",
+)
+
+private fun reseedRepeatableMigrations(session: Session) {
+    reseededRepeatableMigrations.forEach { path ->
+        val sql = checkNotNull(Thread.currentThread().contextClassLoader.getResource(path)) {
+            "Fant ikke repeterbar migrasjon $path på classpath"
+        }.readText()
+        session.execute(queryOf(sql))
+    }
 }

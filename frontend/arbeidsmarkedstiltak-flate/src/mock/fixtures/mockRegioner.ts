@@ -1,4 +1,4 @@
-import { Kontorstruktur, KontorstrukturKontortype } from "@arbeidsmarkedstiltak/api-client";
+import { Kontorstruktur, KontorstrukturKontortype, NavEnhetEgenskap } from "@arbeidsmarkedstiltak/api-client";
 
 export const mockRegioner: Kontorstruktur[] = [
   {
@@ -90,4 +90,7 @@ export const mockRegioner: Kontorstruktur[] = [
       },
     ],
   },
-];
+].map((struktur) => ({
+  region: { ...struktur.region, egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA] },
+  kontorer: struktur.kontorer.map((kontor) => ({ ...kontor, egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA] })),
+}));
