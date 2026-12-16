@@ -171,18 +171,6 @@ object TilskuddBehandlingValidator {
             FieldError("/tilskuddVedtak/$index/periodeSlutt", "Periodeslutt er påkrevd")
         }
         if (periodeStart != null && periodeSlutt != null) {
-            validate(periodeStart.year <= LocalDate.now().year) {
-                FieldError(
-                    "/tilskuddVedtak/$index/periodeStart",
-                    "Periodestart kan ikke være etter siste dag i inneværende år",
-                )
-            }
-            validate(periodeSlutt.year <= LocalDate.now().year) {
-                FieldError(
-                    "/tilskuddVedtak/$index/periodeSlutt",
-                    "Periodeslutt kan ikke være etter siste dag i inneværende år",
-                )
-            }
             validate(periodeStart.year == periodeSlutt.year) {
                 FieldError(
                     pointer = "/tilskudd/$index/periodeSlutt",
@@ -198,27 +186,27 @@ object TilskuddBehandlingValidator {
                     "Periodeslutt kan ikke være etter gjennomføringsperioden",
                 )
             }
+            requireNotNull(ctx.gyldigTilsagnPeriode) {
+                FieldError(
+                    pointer = "/tilskudd/$index/periodeStart",
+                    detail = "Utbetaling for tiltakstype ${ctx.gjennomforing.tiltakstype.navn} er ikke støttet enda",
+                )
+            }
+            validate(!periodeStart.isBefore(ctx.gyldigTilsagnPeriode.start)) {
+                val dato = ctx.gyldigTilsagnPeriode.start.formaterDatoTilEuropeiskDatoformat()
+                FieldError(
+                    pointer = "/tilskudd/$index/periodeStart",
+                    detail = "Minimum startdato for tilskuddsperioden til ${ctx.gjennomforing.tiltakstype.navn} er $dato",
+                )
+            }
+            validate(!periodeSlutt.isAfter(ctx.gyldigTilsagnPeriode.getLastInclusiveDate())) {
+                val dato = ctx.gyldigTilsagnPeriode.getLastInclusiveDate().formaterDatoTilEuropeiskDatoformat()
+                FieldError(
+                    pointer = "/tilskudd/$index/periodeSlutt",
+                    detail = "Maksimum sluttdato for tilskuddsperioden til ${ctx.gjennomforing.tiltakstype.navn} er $dato",
+                )
+            }
             if (req.vedtakResultat == VedtakResultat.INNVILGELSE && req.utbetalingMottaker == TilskuddMottakerType.ARRANGOR) {
-                requireNotNull(ctx.gyldigTilsagnPeriode) {
-                    FieldError(
-                        pointer = "/tilskudd/$index/periodeStart",
-                        detail = "Tilsagn for tiltakstype ${ctx.gjennomforing.tiltakstype.navn} er ikke støttet enda",
-                    )
-                }
-                validate(!periodeStart.isBefore(ctx.gyldigTilsagnPeriode.start)) {
-                    val dato = ctx.gyldigTilsagnPeriode.start.formaterDatoTilEuropeiskDatoformat()
-                    FieldError(
-                        pointer = "/tilskudd/$index/periodeStart",
-                        detail = "Minimum startdato for tilsagn til ${ctx.gjennomforing.tiltakstype.navn} er $dato",
-                    )
-                }
-                validate(!periodeSlutt.isAfter(ctx.gyldigTilsagnPeriode.getLastInclusiveDate())) {
-                    val dato = ctx.gyldigTilsagnPeriode.getLastInclusiveDate().formaterDatoTilEuropeiskDatoformat()
-                    FieldError(
-                        pointer = "/tilskudd/$index/periodeSlutt",
-                        detail = "Maksimum sluttdato for tilsagn til ${ctx.gjennomforing.tiltakstype.navn} er $dato",
-                    )
-                }
                 validate(!ctx.gjennomforing.arrangor.slettet) {
                     FieldError(
                         "/tilskudd/$index/utbetalingMottaker",
