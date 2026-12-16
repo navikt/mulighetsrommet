@@ -4313,7 +4313,7 @@ components:
     OpenApiVersion:
       type: number
       enum:
-        - 36
+        - 37
     RedaksjoneltInnholdLenke:
       type: object
       properties:
@@ -9411,10 +9411,10 @@ components:
           $ref: "#/components/schemas/OppgaveType"
         navn:
           type: string
-        enhet:
-          oneOf:
-          - type: "null"
-          - $ref: "#/components/schemas/OppgaveEnhet"
+        enheter:
+          type: array
+          items:
+            $ref: "#/components/schemas/OppgaveEnhet"
         title:
           type: string
         description:
@@ -9436,7 +9436,7 @@ components:
       - arrangor
       - createdAt
       - description
-      - enhet
+      - enheter
       - id
       - link
       - navn
