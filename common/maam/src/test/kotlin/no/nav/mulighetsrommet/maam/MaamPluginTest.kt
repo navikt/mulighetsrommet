@@ -117,7 +117,7 @@ class MaamPluginTest : FunSpec({
         }) {
             val response = client.post("/maam/tasks/schedule")
             response.status shouldBe HttpStatusCode.Accepted
-            response.body<ScheduleTaskResponse>().id shouldBe taskId
+            response.body<ScheduleTaskResponse>().id shouldBe taskId.toString()
             client.post("/tasks/schedule").status shouldBe HttpStatusCode.NotFound
         }
     }

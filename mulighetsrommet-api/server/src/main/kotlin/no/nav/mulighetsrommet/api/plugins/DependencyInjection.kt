@@ -55,6 +55,7 @@ import no.nav.mulighetsrommet.api.arenaadapter.ArenaAdapterService
 import no.nav.mulighetsrommet.api.arrangor.AltinnArrangorMeldingSender
 import no.nav.mulighetsrommet.api.arrangor.KontoregisterOrganisasjonGateway
 import no.nav.mulighetsrommet.api.arrangor.kafka.AmtVirksomheterV1KafkaConsumer
+import no.nav.mulighetsrommet.api.arrangor.task.BackfillArrangor
 import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflateService
 import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflateUtbetalingService
 import no.nav.mulighetsrommet.api.avtale.AvtaleService
@@ -660,6 +661,7 @@ private fun services(appConfig: AppConfig) = module {
 
 private fun tasks(config: AppConfig) = module {
     val tasks = config.tasks
+    single { BackfillArrangor(get(), get()) }
     single {
         InitialLoadGjennomforinger(
             InitialLoadGjennomforinger.Config(
@@ -712,6 +714,7 @@ private fun tasks(config: AppConfig) = module {
         val notificationTask: NotificationTask by inject()
         val initialLoadGjennomforinger: InitialLoadGjennomforinger by inject()
         val initialLoadTiltakstyper: InitialLoadTiltakstyper by inject()
+        val backfillArrangor: BackfillArrangor by inject()
         val synchronizeNavAnsatte: SynchronizeNavAnsatte by inject()
         val synchronizeUtdanninger: SynchronizeUtdanninger by inject()
         val generateUtbetaling: GenerateUtbetaling by inject()
@@ -731,6 +734,7 @@ private fun tasks(config: AppConfig) = module {
                 notificationTask.task,
                 initialLoadGjennomforinger.task,
                 initialLoadTiltakstyper.task,
+                backfillArrangor.task,
                 journalforUtbetaling.task,
                 oppdaterUtbetalingBeregning.task,
                 beregnUtbetaling.task,

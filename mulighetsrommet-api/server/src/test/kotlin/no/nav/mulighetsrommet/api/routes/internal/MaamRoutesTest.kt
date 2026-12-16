@@ -105,6 +105,10 @@ class MaamRoutesTest : FunSpec({
                 client.post("/api/intern/maam/tasks/sync-gjennomforing-avtale-fts") {
                     bearerAuth(token)
                 }.status shouldBe status
+
+                client.post("/api/intern/maam/tasks/backfill-arrangor") {
+                    bearerAuth(token)
+                }.status shouldBe status
             }
         }
     }

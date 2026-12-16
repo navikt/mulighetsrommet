@@ -76,7 +76,10 @@ class MaamTasksConfig {
 }
 
 sealed interface TaskResult {
-    data class Scheduled(val id: UUID) : TaskResult
+    data class Scheduled(val id: String) : TaskResult {
+        constructor(id: UUID) : this(id.toString())
+    }
+
     data class Completed(val message: String) : TaskResult
     data class Rejected(val message: String) : TaskResult
     data class Forbidden(val message: String) : TaskResult
