@@ -112,9 +112,15 @@ export const mockEnheter = Object.fromEntries(
     {
       ...enhet,
       egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA, NavEnhetEgenskap.GEOGRAFISK_ENHET],
+      utilgjengelig: false,
     },
   ]),
-) as { [K in keyof typeof enheter]: (typeof enheter)[K] & { egenskaper: NavEnhetEgenskap[] } };
+) as {
+  [K in keyof typeof enheter]: (typeof enheter)[K] & {
+    egenskaper: NavEnhetEgenskap[];
+    utilgjengelig: boolean;
+  };
+};
 
 export const kostnadssteder: RegionKostnadssteder[] = [
   {
@@ -233,8 +239,10 @@ export const kontorstruktur: Kontorstruktur[] = [
   },
 ].map((struktur) => ({
   ...struktur,
+  region: { ...struktur.region, utilgjengelig: false },
   kontorer: struktur.kontorer.map((kontor) => ({
     ...kontor,
     egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA],
+    utilgjengelig: false,
   })),
 }));

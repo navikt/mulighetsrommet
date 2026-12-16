@@ -55,7 +55,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 class GjennomforingQueries(private val session: Session) : GjennomforingRepository, GjennomforingQueryHandler {
-    private val heleKodeverket by lazy { NavEnhetQueries(session).getAll().map { it.toDto() } }
+    private val heleKodeverket by lazy { NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { it.toDto() } }
     private fun Row.toGjennomforing(): Gjennomforing = toGjennomforing(heleKodeverket)
     private fun Row.toGjennomforingKompakt(): GjennomforingKompakt = toGjennomforingKompakt(heleKodeverket)
     private fun Row.toGjennomforingAvtale(): GjennomforingAvtale = toGjennomforingAvtale(heleKodeverket)

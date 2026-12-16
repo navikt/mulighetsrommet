@@ -24,6 +24,7 @@ import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFi
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.ArbeidsrettetRehabilitering
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.Oppfolging1
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateKontaktinfoTiltaksansvarlig
+import no.nav.mulighetsrommet.api.veilederflate.VeilederflateTiltakBeskrivelse
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateTiltaksansvarligHovedenhet
 import no.nav.mulighetsrommet.model.Innsatsgruppe
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -376,6 +377,26 @@ class VeilederflateTiltakQueriesTest : FunSpec({
                 )
                 result shouldHaveSize 2
                 result.map { it.id } shouldContainExactlyInAnyOrder listOf(medFylkeId, medEnhetId)
+            }
+        }
+
+        test("leser tiltaksbeskrivelse med utilgjengelig enhet fra felles view-JSON") {
+            database.runAndRollback {
+                AdminTestDomain().initialize()
+                val historiskEnhet = Gjovik.copy(enhetsnummer = NavEnhetNummer("8888"), navn = "Historisk kontor")
+                norgEnhet.save(historiskEnhet)
+                val dokument = minimalDokument(navEnheter = listOf(historiskEnhet.enhetsnummer))
+                tiltakBeskrivelse.save(dokument)
+
+                val forventet = VeilederflateTiltakBeskrivelse.NavEnhet(
+                    enhetsnummer = historiskEnhet.enhetsnummer,
+                    navn = historiskEnhet.navn,
+                    overordnetEnhet = historiskEnhet.overordnetEnhet,
+                    egenskaper = emptySet(),
+                )
+                veilederTiltak.getTiltakBeskrivelse(dokument.id).shouldNotBeNull().navEnheter.single() shouldBe forventet
+                veilederTiltak.getAllTiltakBeskrivelse(brukersEnheter = listOf(historiskEnhet.enhetsnummer))
+                    .single { it.id == dokument.id }.navEnheter.single() shouldBe forventet
             }
         }
 

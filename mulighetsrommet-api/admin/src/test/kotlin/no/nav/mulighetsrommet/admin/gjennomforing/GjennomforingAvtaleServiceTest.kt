@@ -86,6 +86,85 @@ class GjennomforingAvtaleServiceTest : FunSpec({
 
     val bertilNavIdent = NavIdent("B123456")
 
+    listOf(false, true).forEach { finnesINorg ->
+        test("avviser utilgjengelig eller ukjent ansvarlig enhet ved oppretting: finnesINorg=$finnesINorg") {
+            val nummer = NavEnhetNummer("8888")
+            if (finnesINorg) database.run { norgEnhet.save(Gjovik.copy(enhetsnummer = nummer)) }
+            val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging, ansvarligEnhet = nummer)
+
+            createService().create(request, bertilNavIdent).shouldBeLeft().single().pointer shouldBe "/ansvarligEnhet"
+            database.run { repository.gjennomforing.getGjennomforing(request.id).shouldBeNull() }
+        }
+    }
+
+    test("en utilgjengelig enhet på avtalen kan ikke arves av gjennomføringen") {
+        val nummer = NavEnhetNummer("8888")
+        val avtale = AvtaleFixtures.oppfolging.copy(
+            veilederinfo = AvtaleFixtures.oppfolging.veilederinfo.copy(navEnheter = setOf(Innlandet.enhetsnummer, nummer)),
+        )
+        database.run {
+            norgEnhet.save(Gjovik.copy(enhetsnummer = nummer))
+            repository.avtale.save(avtale)
+        }
+        val request = GjennomforingRequestFixtures.createGjennomforingRequest(avtale, navKontorer = setOf(nummer))
+        createService().create(request, bertilNavIdent).shouldBeLeft().single().pointer shouldBe "/veilederinformasjon/navKontorer"
+    }
+
+    test("detaljredigering validerer ikke kontorvalgene fra veilederinformasjonen") {
+        val service = createService()
+        val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
+        service.create(request, bertilNavIdent).shouldBeRight()
+        val nummer = NavEnhetNummer("8888")
+        database.run {
+            norgEnhet.save(Gjovik.copy(enhetsnummer = nummer))
+            gjennomforing.setNavEnheter(request.id, setOf(Innlandet.enhetsnummer, nummer))
+        }
+
+        service.updateDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+        val ugyldig = request.veilederinformasjon.copy(navKontorer = setOf(nummer))
+        service.updateVeilederinfo(request.id, ugyldig, bertilNavIdent).shouldBeLeft()
+        service.updateVeilederinfo(request.id, request.veilederinformasjon, bertilNavIdent).shouldBeRight()
+        service.updateDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+    }
+
+    test("veilederinformasjon kan lagres før utilgjengelig ansvarlig enhet erstattes") {
+        val service = createService()
+        val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
+        val nummer = NavEnhetNummer("8888")
+        database.run {
+            norgEnhet.save(Gjovik.copy(enhetsnummer = nummer))
+            gjennomforing.upsert(GjennomforingFixtures.Oppfolging1.copy(id = request.id, ansvarligEnhet = nummer))
+        }
+
+        service.updateDetaljer(request.id, request.detaljer.copy(ansvarligEnhet = nummer), bertilNavIdent).shouldBeLeft()
+            .single().pointer shouldBe "/ansvarligEnhet"
+        service.updateVeilederinfo(request.id, request.veilederinformasjon, bertilNavIdent).shouldBeRight()
+        service.updateDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+    }
+
+    listOf(false, true).forEach { ansvarligEnhetForst ->
+        test("utilgjengelig ansvarlig enhet og kontor kan rettes i begge rekkefølger: ansvarligEnhetForst=$ansvarligEnhetForst") {
+            val service = createService()
+            val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
+            val nummer = NavEnhetNummer("8888")
+            database.run {
+                norgEnhet.save(Gjovik.copy(enhetsnummer = nummer))
+                gjennomforing.upsert(GjennomforingFixtures.Oppfolging1.copy(id = request.id, ansvarligEnhet = nummer))
+                gjennomforing.setNavEnheter(request.id, setOf(Innlandet.enhetsnummer, nummer))
+            }
+            service.updateDetaljer(request.id, request.detaljer.copy(ansvarligEnhet = nummer), bertilNavIdent).shouldBeLeft()
+            service.updateVeilederinfo(request.id, request.veilederinformasjon.copy(navKontorer = setOf(nummer)), bertilNavIdent).shouldBeLeft()
+
+            if (ansvarligEnhetForst) {
+                service.updateDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+                service.updateVeilederinfo(request.id, request.veilederinformasjon, bertilNavIdent).shouldBeRight()
+            } else {
+                service.updateVeilederinfo(request.id, request.veilederinformasjon, bertilNavIdent).shouldBeRight()
+                service.updateDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+            }
+        }
+    }
+
     context("valideringsfeil ved opprettelse av gjennomføring") {
         test("får ikke opprettet gjennomføring som allerede er avsluttet") {
             val gjennomforing = GjennomforingRequestFixtures.createGjennomforingRequest(

@@ -5,6 +5,7 @@ import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2Type
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
 import no.nav.mulighetsrommet.api.veilederflate.EstimertVentetid
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateArrangor
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateArrangorKontaktperson
@@ -186,7 +187,16 @@ private fun toVeilederflateTiltakBeskrivelse(row: Row): VeilederflateTiltakBeskr
     val arrangorId = row.uuidOrNull("arrangor_id")
 
     val navEnheter = row.stringOrNull("nav_enheter_json")
-        ?.let { Json.decodeFromString<List<VeilederflateTiltakBeskrivelse.NavEnhet>>(it) }
+        ?.let { json ->
+            Json.decodeFromString<List<NavEnhetDto>>(json).map {
+                VeilederflateTiltakBeskrivelse.NavEnhet(
+                    enhetsnummer = it.enhetsnummer,
+                    navn = it.navn,
+                    overordnetEnhet = it.overordnetEnhet,
+                    egenskaper = it.egenskaper,
+                )
+            }
+        }
         ?: emptyList()
 
     return VeilederflateTiltakBeskrivelse(

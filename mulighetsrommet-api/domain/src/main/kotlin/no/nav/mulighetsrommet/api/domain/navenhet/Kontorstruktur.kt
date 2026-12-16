@@ -13,6 +13,7 @@ data class Kontorstruktur(
         val navn: String,
         val enhetsnummer: NavEnhetNummer,
         val egenskaper: Set<NavEnhetEgenskap> = emptySet(),
+        val utilgjengelig: Boolean = false,
     )
 
     @Serializable
@@ -21,6 +22,7 @@ data class Kontorstruktur(
         val enhetsnummer: NavEnhetNummer,
         val type: Kontortype,
         val egenskaper: Set<NavEnhetEgenskap>,
+        val utilgjengelig: Boolean = false,
     )
 
     enum class Kontortype {
@@ -35,11 +37,11 @@ data class Kontorstruktur(
             val enheterByOverordnetEnhet = unikeEnheter.groupBy { it.overordnetEnhet }
 
             val regioner = enheterByOverordnetEnhet[null].orEmpty()
-                .filter { it.egenskaper.contains(NavEnhetEgenskap.GEOGRAFISK_ENHET) && it.enhetsnummer !in enheterByOverordnetEnhet.keys }
-                .map { Kontorstruktur(region = Region(it.navn, it.enhetsnummer, it.egenskaper), kontorer = emptyList()) }
+                .filter { (it.utilgjengelig || it.egenskaper.contains(NavEnhetEgenskap.GEOGRAFISK_ENHET)) && it.enhetsnummer !in enheterByOverordnetEnhet.keys }
+                .map { Kontorstruktur(region = Region(it.navn, it.enhetsnummer, it.egenskaper, it.utilgjengelig), kontorer = emptyList()) }
 
             val kontorstrukturer = enheterByOverordnetEnhet.entries.mapNotNull { (overordnetEnhet, enheter) ->
-                val region = enheterByEnhetsnummer[overordnetEnhet]?.let { Region(it.navn, it.enhetsnummer, it.egenskaper) }
+                val region = enheterByEnhetsnummer[overordnetEnhet]?.let { Region(it.navn, it.enhetsnummer, it.egenskaper, it.utilgjengelig) }
                 region?.let {
                     val kontorer = enheter.toSet().map { enhet ->
                         val type = if (enhet.egenskaper.contains(NavEnhetEgenskap.GEOGRAFISK_ENHET)) {
@@ -47,7 +49,7 @@ data class Kontorstruktur(
                         } else {
                             Kontortype.SPESIALENHET
                         }
-                        Kontor(enhet.navn, enhet.enhetsnummer, type, enhet.egenskaper)
+                        Kontor(enhet.navn, enhet.enhetsnummer, type, enhet.egenskaper, enhet.utilgjengelig)
                     }
                     Kontorstruktur(
                         region = region,

@@ -171,6 +171,33 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         return TotrinnskontrollBehandling(UUID.randomUUID(), opprettetAv, begrunnelse)
     }
 
+    listOf(false, true).forEach { finnesINorg ->
+        test("enkeltplass avviser utilgjengelig eller ukjent ansvarlig enhet: finnesINorg=$finnesINorg") {
+            val service = createService()
+            val nummer = NavEnhetNummer("8888")
+            if (finnesINorg) database.run { norgEnhet.save(NavEnhetFixtures.Gjovik.copy(enhetsnummer = nummer)) }
+            val request = createRequest().copy(ansvarligEnhet = nummer)
+
+            service.opprettUtkast(request, opprettetAv).shouldBeLeft().single().pointer shouldBe "/ansvarligEnhet"
+            service.soktInn(request, behandling(opprettetAv)).shouldBeLeft().single().pointer shouldBe "/ansvarligEnhet"
+            service.get(request.id).shouldBeNull()
+        }
+    }
+
+    test("enkeltplass avviser beholdt utilgjengelig ansvarlig enhet når den søkes inn på nytt") {
+        val service = createService()
+        val request = createRequest()
+        service.opprettUtkast(request, opprettetAv).shouldBeRight()
+        val nummer = NavEnhetNummer("8888")
+        database.run {
+            norgEnhet.save(NavEnhetFixtures.Gjovik.copy(enhetsnummer = nummer))
+            gjennomforing.upsert(GjennomforingFixtures.EnkelAmo.copy(id = request.id, ansvarligEnhet = nummer))
+        }
+        service.soktInn(request.copy(ansvarligEnhet = nummer), behandling(opprettetAv)).shouldBeLeft()
+            .single().pointer shouldBe "/ansvarligEnhet"
+        service.soktInn(request, behandling(opprettetAv)).shouldBeRight()
+    }
+
     fun endringshistorikk(gjennomforingId: UUID) = database.run {
         queries.endringshistorikk
             .getEndringshistorikk(EndringshistorikkType.GJENNOMFORING, gjennomforingId)

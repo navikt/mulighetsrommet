@@ -8,6 +8,6 @@ interface NavEnhetRepository {
     fun get(enhetsnummer: NavEnhetNummer): NavEnhet? = getAll().find { it.enhetsnummer == enhetsnummer }
 
     fun getModiaDto(enhetsnummer: NavEnhetNummer): NavEnhetDto? {
-        return get(enhetsnummer)?.takeIf { NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }?.toDto()
+        return get(enhetsnummer)?.takeIf { !it.utilgjengelig && NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }?.toDto()
     }
 }

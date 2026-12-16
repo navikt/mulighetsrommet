@@ -32,7 +32,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class OppgaveQueries(private val session: Session) {
-    private val heleKodeverket by lazy { no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries(session).getAll().map { it.toDto() } }
+    private val heleKodeverket by lazy { no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { it.toDto() } }
     fun getEnkeltplassOppgaveData(
         tiltakskoder: Set<Tiltakskode>?,
         navEnheter: Set<NavEnhetNummer>?,

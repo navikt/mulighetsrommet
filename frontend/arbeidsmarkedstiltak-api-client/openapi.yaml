@@ -1901,10 +1901,13 @@ components:
           items:
             $ref: "#/components/schemas/NavEnhetEgenskap"
           uniqueItems: true
+        utilgjengelig:
+          type: boolean
       required:
       - egenskaper
       - enhetsnummer
       - navn
+      - utilgjengelig
     Kontorstruktur.Kontor:
       type: object
       properties:
@@ -1919,11 +1922,14 @@ components:
           items:
             $ref: "#/components/schemas/NavEnhetEgenskap"
           uniqueItems: true
+        utilgjengelig:
+          type: boolean
       required:
       - egenskaper
       - enhetsnummer
       - navn
       - type
+      - utilgjengelig
     Kontorstruktur.Kontortype:
       type: string
       enum:

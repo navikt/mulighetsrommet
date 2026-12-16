@@ -9,6 +9,7 @@ data class NavEnhet(
     val navn: String,
     val overordnetEnhet: NavEnhetNummer?,
     val egenskaper: Set<NavEnhetEgenskap>,
+    val utilgjengelig: Boolean,
 ) {
     init {
         require(enhetsnummer != overordnetEnhet)

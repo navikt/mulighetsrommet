@@ -391,7 +391,7 @@ class TiltakBeskrivelseQueries(private val session: Session) : TiltakBeskrivelse
                 beskrivelse = row.stringOrNull("beskrivelse"),
                 faneinnhold = row.stringOrNull("faneinnhold")?.let { Json.Default.decodeFromString(it) },
                 kontorstruktur = row.stringOrNull("nav_enheter_json")
-                    ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAll().map { enhet -> enhet.toDto() })) }
+                    ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { enhet -> enhet.toDto() })) }
                     ?: emptyList(),
                 kontaktpersoner = row.stringOrNull("kontaktpersoner_json")
                     ?.let { Json.decodeFromString<List<TiltakBeskrivelseDto.Kontaktperson>>(it) }
@@ -425,7 +425,7 @@ class TiltakBeskrivelseQueries(private val session: Session) : TiltakBeskrivelse
             },
             publisert = row.boolean("publisert"),
             kontorstruktur = row.stringOrNull("nav_enheter_json")
-                ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAll().map { enhet -> enhet.toDto() })) }
+                ?.let { Kontorstruktur.fromNavEnheter(Json.decodeFromString<List<NavEnhetDto>>(it).medOverordnedeEnheter(NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { enhet -> enhet.toDto() })) }
                 ?: emptyList(),
         )
     }

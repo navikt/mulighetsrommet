@@ -24,7 +24,7 @@ class NavEnhetServiceTest : FunSpec({
     }
 
     test("en geografisk enhet under syntetisk gruppe blir ikke returnert som sitt eget fylke") {
-        val gruppe = NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, emptySet())
+        val gruppe = NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, emptySet(), false)
         val lokal = kontor.toKodeverk().copy(overordnetEnhet = gruppe.enhetsnummer)
         service(listOf(gruppe, lokal)).hentOverordnetFylkesenhet(kontor.enhetsnummer) shouldBe null
     }

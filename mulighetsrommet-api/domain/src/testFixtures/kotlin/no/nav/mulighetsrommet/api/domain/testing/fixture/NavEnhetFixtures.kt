@@ -26,6 +26,7 @@ fun NorgEnhet.toKodeverk() = NavEnhet(
         if (type == NavEnhetType.LOKAL) add(NavEnhetEgenskap.KOSTNADSSTED)
         if (type in listOf(NavEnhetType.FYLKE, NavEnhetType.LOKAL)) add(NavEnhetEgenskap.GEOGRAFISK_ENHET)
     },
+    utilgjengelig = false,
 )
 
 object NavEnhetFixtures {

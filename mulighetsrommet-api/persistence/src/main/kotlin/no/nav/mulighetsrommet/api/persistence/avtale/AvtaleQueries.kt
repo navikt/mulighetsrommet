@@ -55,7 +55,7 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class AvtaleQueries(private val session: Session) : AvtaleRepository, AvtaleQueryHandler {
-    private val heleKodeverket by lazy { NavEnhetQueries(session).getAll().map { it.toDto() } }
+    private val heleKodeverket by lazy { NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { it.toDto() } }
     private fun Row.toAvtaleDto(): AvtaleDto = toAvtaleDto(heleKodeverket)
     override fun save(avtale: Avtale) = withTransaction(session) {
         upsertDetaljer(avtale.id, avtale)

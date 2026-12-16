@@ -13,6 +13,7 @@ import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseReq
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
+import no.nav.mulighetsrommet.admin.navenhet.validateTilgjengeligeEnheter
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.QueryContext
@@ -189,6 +190,7 @@ class AvtaleService(
         db.transaction {
             val previous = getOrError(avtaleId)
 
+            queries.navEnhet.validateTilgjengeligeEnheter(request.navEnheter, "/veilederinformasjon/navKontorer").bind()
             val navEnheter = request.navEnheter.mapNotNull {
                 queries.navEnhet.getModiaDto(it)
             }
@@ -404,6 +406,7 @@ class AvtaleService(
     ): Either<List<FieldError>, AvtaleValidator.Ctx> = either {
         val tiltakstype = queries.tiltakstype.getByTiltakskode(request.tiltakskode)
         val administratorer = request.administratorer.mapNotNull { queries.ansatt.get(it) }
+        queries.navEnhet.validateTilgjengeligeEnheter(navEnheter, "/veilederinformasjon/navKontorer").bind()
         val valgteEnheter = navEnheter.toSet()
         val navEnheter = navEnheter.mapNotNull { queries.navEnhet.getModiaDto(it) }
         if (navEnheter.map { it.enhetsnummer }.toSet() != valgteEnheter) {

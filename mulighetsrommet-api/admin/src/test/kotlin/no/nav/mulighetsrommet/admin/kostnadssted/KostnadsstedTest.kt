@@ -13,6 +13,7 @@ class KostnadsstedTest : FunSpec({
         navn = "Enhet $nummer",
         overordnetEnhet = forelder?.let(::NavEnhetNummer),
         egenskaper = egenskaper.toSet(),
+        utilgjengelig = false,
     )
 
     fun kostnadssted(nummer: String, region: String) = Kostnadssted(

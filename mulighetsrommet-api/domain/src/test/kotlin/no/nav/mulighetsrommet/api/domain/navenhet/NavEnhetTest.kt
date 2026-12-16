@@ -10,9 +10,9 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 
 class NavEnhetTest : FunSpec({
     test("NavEnhet serialiserer egenskaper uten Norg-type, status eller boolske kodeverksfelt") {
-        val enhet = NavEnhet(NavEnhetNummer("0502"), "Nav Gjøvik", NavEnhetNummer("0400"), NavEnhetEgenskap.entries.toSet())
+        val enhet = NavEnhet(NavEnhetNummer("0502"), "Nav Gjøvik", NavEnhetNummer("0400"), NavEnhetEgenskap.entries.toSet(), false)
         val json = Json.encodeToJsonElement(enhet).jsonObject
-        json.keys shouldBe setOf("enhetsnummer", "navn", "overordnetEnhet", "egenskaper")
+        json.keys shouldBe setOf("enhetsnummer", "navn", "overordnetEnhet", "egenskaper", "utilgjengelig")
         Json.decodeFromString<NavEnhet>(json.toString()) shouldBe enhet
     }
 
@@ -24,6 +24,7 @@ class NavEnhetTest : FunSpec({
             add(NavEnhetEgenskap.TILGJENGELIG_I_MODIA)
             if (kostnadssted) add(NavEnhetEgenskap.KOSTNADSSTED)
         },
+        utilgjengelig = false,
     )
 
     test("Modia-tilgjengelighet følger egenskapen uavhengig av kostnadssted") {
@@ -42,10 +43,34 @@ class NavEnhetTest : FunSpec({
 
     test("syntetisk gruppe kan ikke være kostnadssted eller tilgjengelig i Modia") {
         shouldThrow<IllegalArgumentException> {
-            NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, setOf(NavEnhetEgenskap.KOSTNADSSTED))
+            NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, setOf(NavEnhetEgenskap.KOSTNADSSTED), false)
         }
         shouldThrow<IllegalArgumentException> {
-            NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, setOf(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+            NavEnhet(NavEnhet.INTERN_GRUPPE, "Spesialenheter", null, setOf(NavEnhetEgenskap.TILGJENGELIG_I_MODIA), false)
         }
+    }
+
+    test("utilgjengelig videreføres fra domene til DTO og kontorstruktur") {
+        val region = enhet("0400", null).copy(utilgjengelig = true, egenskaper = emptySet())
+        val kontor = enhet("0502", "0400").copy(utilgjengelig = true, egenskaper = emptySet())
+        val struktur = Kontorstruktur.fromNavEnheter(listOf(region.toDto(), kontor.toDto())).single()
+
+        struktur.region.utilgjengelig shouldBe true
+        struktur.kontorer.single().utilgjengelig shouldBe true
+        struktur.kontorer.single().navn shouldBe kontor.navn
+        Json.encodeToJsonElement(kontor.toDto()).jsonObject.keys shouldBe setOf("navn", "enhetsnummer", "overordnetEnhet", "egenskaper", "utilgjengelig")
+        Json.decodeFromString<NavEnhetDto>(Json.encodeToString(kontor.toDto())).utilgjengelig shouldBe true
+    }
+
+    test("utilgjengelig region uten kontorer beholdes i kontorstrukturen") {
+        val region = enhet("0400", null).copy(utilgjengelig = true, egenskaper = emptySet())
+        Kontorstruktur.fromNavEnheter(listOf(region.toDto())).single().region.utilgjengelig shouldBe true
+    }
+
+    test("utilgjengelig enhet kan ikke velges i Modia selv om egenskapen er satt") {
+        val repository = object : NavEnhetRepository {
+            override fun getAll() = listOf(enhet("0502", "0400").copy(utilgjengelig = true))
+        }
+        repository.getModiaDto(NavEnhetNummer("0502")) shouldBe null
     }
 })

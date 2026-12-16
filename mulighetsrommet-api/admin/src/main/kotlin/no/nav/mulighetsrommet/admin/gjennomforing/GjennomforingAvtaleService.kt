@@ -16,6 +16,7 @@ import no.nav.mulighetsrommet.admin.QueryContext
 import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseRequest
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.navansatt.service.NavAnsattService
+import no.nav.mulighetsrommet.admin.navenhet.validateTilgjengeligeEnheter
 import no.nav.mulighetsrommet.api.domain.gjennomforing.AvbrytGjennomforingAarsak
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
@@ -66,6 +67,7 @@ class GjennomforingAvtaleService(
         val veilederinfoResult = validateVeilederinfo(request.avtaleId, request.veilederinformasjon).bind()
 
         db.transaction {
+            repository.navEnhet.validateTilgjengeligeEnheter(listOf(result.detaljer.detaljer.ansvarligEnhet), "/ansvarligEnhet").bind()
             commands.gjennomforing.upsert(result.gjennomforing)
             setDetaljer(request.id, result.detaljer, navIdent)
             setVeilederinfo(request.id, veilederinfoResult, request.veilederinformasjon)
@@ -115,6 +117,7 @@ class GjennomforingAvtaleService(
         val result = GjennomforingValidator.validateUpdateDetaljer(ctx, id, request).bind()
 
         db.transaction {
+            repository.navEnhet.validateTilgjengeligeEnheter(listOf(result.detaljer.ansvarligEnhet), "/ansvarligEnhet").bind()
             setDetaljer(id, result, navIdent)
 
             logEndring("Detaljer redigert", id, navIdent)
@@ -391,7 +394,7 @@ class GjennomforingAvtaleService(
         }
         val tilgjengeligeEnheter = db.session {
             repository.navEnhet.getAll()
-                .filter { NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }
+                .filter { !it.utilgjengelig && NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }
                 .mapTo(mutableSetOf()) { it.enhetsnummer }
         }
         return GjennomforingValidator.validateVeilederinfo(request, avtale, kontaktpersoner, tilgjengeligeEnheter)

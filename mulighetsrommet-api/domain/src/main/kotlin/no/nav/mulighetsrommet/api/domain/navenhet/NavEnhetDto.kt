@@ -9,6 +9,7 @@ data class NavEnhetDto(
     val enhetsnummer: NavEnhetNummer,
     val overordnetEnhet: NavEnhetNummer?,
     val egenskaper: Set<NavEnhetEgenskap>,
+    val utilgjengelig: Boolean = false,
 )
 
 fun NavEnhet.toDto(): NavEnhetDto {
@@ -17,5 +18,6 @@ fun NavEnhet.toDto(): NavEnhetDto {
         enhetsnummer = enhetsnummer,
         overordnetEnhet = overordnetEnhet,
         egenskaper = egenskaper,
+        utilgjengelig = utilgjengelig,
     )
 }

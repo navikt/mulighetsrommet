@@ -138,6 +138,7 @@ class NavAnsattServiceTest : FunSpec({
                 navn = enhetsnummer,
                 overordnetEnhet = region?.let(::NavEnhetNummer),
                 egenskaper = if (kostnadssted) setOf(NavEnhetEgenskap.KOSTNADSSTED) else emptySet(),
+                utilgjengelig = false,
             )
 
             every { db.repository.navEnhet.getAll() } returns listOf(

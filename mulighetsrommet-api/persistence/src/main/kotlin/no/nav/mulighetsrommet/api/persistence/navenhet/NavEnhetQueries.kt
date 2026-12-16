@@ -28,13 +28,24 @@ class NavEnhetQueries(private val session: Session) : NavEnhetRepository {
         )
     }
 
-    override fun getAll(): List<NavEnhet> = session.list(
+    override fun getAll(): List<NavEnhet> = getAll(inkluderUtilgjengelige = false)
+
+    fun getAllInkludertUtilgjengelige(): List<NavEnhet> = getAll(inkluderUtilgjengelige = true)
+
+    private fun getAll(inkluderUtilgjengelige: Boolean): List<NavEnhet> = session.list(
         queryOf(
             """
-            select k.enhetsnummer, k.overordnet_enhet, k.egenskaper, k.navn
+            select k.enhetsnummer, k.overordnet_enhet, k.egenskaper, k.navn, false as utilgjengelig
             from nav_enhet_kodeverk k
-            order by navn, k.enhetsnummer
+            union all
+            select n.enhetsnummer, n.overordnet_enhet, '{}'::text[], n.navn, true as utilgjengelig
+            from nav_enhet n
+            where :inkluder_utilgjengelige and not exists (
+                select 1 from nav_enhet_kodeverk k where k.enhetsnummer = n.enhetsnummer
+            )
+            order by navn, enhetsnummer
             """.trimIndent(),
+            mapOf("inkluder_utilgjengelige" to inkluderUtilgjengelige),
         ),
     ) { row ->
         NavEnhet(
@@ -42,6 +53,7 @@ class NavEnhetQueries(private val session: Session) : NavEnhetRepository {
             navn = row.string("navn"),
             overordnetEnhet = row.stringOrNull("overordnet_enhet")?.let(::NavEnhetNummer),
             egenskaper = row.array<String>("egenskaper").map { NavEnhetEgenskap.valueOf(it) }.toSet(),
+            utilgjengelig = row.boolean("utilgjengelig"),
         )
     }
 

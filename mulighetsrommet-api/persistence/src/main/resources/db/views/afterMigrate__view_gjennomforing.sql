@@ -54,13 +54,15 @@ from gjennomforing
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(
                                                    'enhetsnummer', gjennomforing_enhet.enhetsnummer,
-                                                   'navn', kodeverk.navn,
+                                                    'navn', coalesce(kodeverk.navn, norg.navn),
+                                                    'utilgjengelig', kodeverk.enhetsnummer is null,
                                                    'egenskaper', coalesce(kodeverk.egenskaper, '{}'::text[]),
-                                                   'overordnetEnhet', kodeverk.overordnet_enhet
+                                                    'overordnetEnhet', case when kodeverk.enhetsnummer is null then norg.overordnet_enhet else kodeverk.overordnet_enhet end
                                            )
                                    ) as nav_enheter_json
                             from gjennomforing_nav_enhet gjennomforing_enhet
-                                     left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = gjennomforing_enhet.enhetsnummer
+                                      left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = gjennomforing_enhet.enhetsnummer
+                                      left join nav_enhet norg on norg.enhetsnummer = gjennomforing_enhet.enhetsnummer
                             where gjennomforing_id = gjennomforing.id) on true
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(

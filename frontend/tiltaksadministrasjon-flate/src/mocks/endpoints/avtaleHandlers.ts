@@ -10,9 +10,15 @@ import {
   PrismodellType,
   Tiltakskode,
   RammedetaljerDto,
+  OpprettAvtaleRequest,
+  ValidationError,
+  FieldError,
+  AvtaleStatusType,
+  DataElementStatusVariant,
 } from "@tiltaksadministrasjon/api-client";
 import { mockAvtaler } from "../fixtures/mock_avtaler";
 import { mockEndringshistorikkAvtaler } from "../fixtures/mock_endringshistorikk_avtaler";
+import { kontorstruktur } from "../fixtures/mock_enheter";
 
 export const avtaleHandlers = [
   http.get<PathParams, undefined, Record<string, AvtaletypeInfo[]>>(
@@ -144,9 +150,90 @@ export const avtaleHandlers = [
     },
   ),
 
-  http.put("*/api/tiltaksadministrasjon/avtaler", () => {
-    return HttpResponse.json(mockAvtaler[0]);
-  }),
+  http.put<PathParams, OpprettAvtaleRequest, AvtaleDto | ValidationError>(
+    "*/api/tiltaksadministrasjon/avtaler",
+    async ({ request }) => {
+      const body = await request.json();
+      const valgte = new Set(body.veilederinformasjon.navEnheter);
+      const enheter = kontorstruktur.flatMap(({ region, kontorer }) => [region, ...kontorer]);
+      const errors: FieldError[] = [];
+
+      if (
+        enheter.filter((enhet) => !enhet.utilgjengelig && valgte.has(enhet.enhetsnummer)).length !==
+        valgte.size
+      ) {
+        errors.push({
+          pointer: "/veilederinformasjon/navKontorer",
+          detail:
+            "En eller flere Nav-enheter er utilgjengelige. Fjern eller erstatt dem før du lagrer.",
+        });
+      } else {
+        if (valgte.size === 0) {
+          errors.push({
+            pointer: "/veilederinformasjon/navRegioner",
+            detail: "Du må velge minst én Nav-region",
+          });
+        }
+        if (
+          !kontorstruktur.some(({ kontorer }) =>
+            kontorer.some((enhet) => valgte.has(enhet.enhetsnummer)),
+          )
+        ) {
+          errors.push({
+            pointer: "/veilederinformasjon/navKontorer",
+            detail: "Du må velge minst én Nav-enhet",
+          });
+        }
+      }
+
+      if (errors.length > 0) {
+        return HttpResponse.json(
+          {
+            type: "validation-error",
+            title: "Valideringsfeil",
+            status: 400,
+            detail: "Avtalen kunne ikke opprettes",
+            instance: null,
+            extensions: {},
+            errors,
+          },
+          { status: 400 },
+        );
+      }
+
+      const mal =
+        mockAvtaler.find(
+          (avtale) => avtale.tiltakstype.tiltakskode === body.detaljer.tiltakskode,
+        ) ?? mockAvtaler[0];
+      const avtale: AvtaleDto = {
+        ...mal,
+        id: body.id,
+        navn: body.detaljer.navn,
+        avtalenummer: null,
+        sakarkivNummer: body.detaljer.sakarkivNummer,
+        startDato: body.detaljer.startDato,
+        sluttDato: body.detaljer.sluttDato,
+        avtaletype: body.detaljer.avtaletype,
+        status: {
+          type: AvtaleStatusType.AKTIV,
+          status: { value: "Aktiv", variant: DataElementStatusVariant.SUCCESS, description: null },
+        },
+        opsjonsmodell: body.detaljer.opsjonsmodell,
+        opsjonerRegistrert: [],
+        beskrivelse: body.veilederinformasjon.beskrivelse,
+        faneinnhold: body.veilederinformasjon.faneinnhold,
+        personvernBekreftet: body.personvern.personvernBekreftet,
+        kontorstruktur: kontorstruktur
+          .map(({ region, kontorer }) => ({
+            region,
+            kontorer: kontorer.filter((enhet) => valgte.has(enhet.enhetsnummer)),
+          }))
+          .filter(({ region, kontorer }) => valgte.has(region.enhetsnummer) || kontorer.length > 0),
+      };
+      mockAvtaler.push(avtale);
+      return HttpResponse.json(avtale);
+    },
+  ),
 
   http.get<PathParams, undefined, EndringshistorikkDto>(
     "*/api/tiltaksadministrasjon/avtaler/:id/historikk",

@@ -119,6 +119,40 @@ class AvtaleServiceTest : FunSpec({
         }
     }
 
+    listOf(false, true).forEach { finnesINorg ->
+        test("avviser utilgjengelig eller ukjent Nav-enhet ved oppretting og redigering: finnesINorg=$finnesINorg") {
+            val service = createAvtaleService()
+            val nummer = NavEnhetNummer("8888")
+            if (finnesINorg) database.run { queries.enhet.save(NavEnhetFixtures.Gjovik.copy(enhetsnummer = nummer)) }
+            val request = createAvtaleRequest(Tiltakskode.OPPFOLGING)
+            val ugyldig = request.veilederinformasjon.copy(navEnheter = listOf(NavEnhetFixtures.Innlandet.enhetsnummer, nummer))
+
+            service.create(request.copy(veilederinformasjon = ugyldig), bertilNavIdent).shouldBeLeft()
+                .single().pointer shouldBe "/veilederinformasjon/navKontorer"
+            service.create(request, bertilNavIdent).shouldBeRight()
+            service.upsertVeilederinfo(request.id, ugyldig, bertilNavIdent).shouldBeLeft()
+                .single().pointer shouldBe "/veilederinformasjon/navKontorer"
+        }
+    }
+
+    test("avtalens kontorvalg valideres ved lagring av veilederinformasjon, ikke ved andre handlinger") {
+        val service = createAvtaleService()
+        val request = createAvtaleRequest(Tiltakskode.OPPFOLGING)
+        val avtale = service.create(request, bertilNavIdent).shouldBeRight()
+        val nummer = NavEnhetNummer("8888")
+        database.run {
+            queries.enhet.save(NavEnhetFixtures.Gjovik.copy(enhetsnummer = nummer))
+            repository.avtale.save(avtale.copy(veilederinfo = avtale.veilederinfo.copy(navEnheter = setOf(NavEnhetFixtures.Innlandet.enhetsnummer, nummer))))
+        }
+        service.upsertDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+        service.upsertPersonvern(request.id, PersonvernRequest(emptyList(), false, null, false), bertilNavIdent).shouldBeRight()
+        val ugyldig = request.veilederinformasjon.copy(navEnheter = listOf(NavEnhetFixtures.Innlandet.enhetsnummer, nummer))
+        service.upsertVeilederinfo(request.id, ugyldig, bertilNavIdent).shouldBeLeft()
+
+        service.upsertVeilederinfo(request.id, request.veilederinformasjon, bertilNavIdent).shouldBeRight()
+        service.upsertDetaljer(request.id, request.detaljer, bertilNavIdent).shouldBeRight()
+    }
+
     context("opprett avtale") {
         val avtaleService = createAvtaleService(gjennomforingPublisher)
 
