@@ -54,7 +54,7 @@ export default function OpprettKravTiltaksOversikt() {
           {tekster.bokmal.gjennomforing.headingTitle}
         </Heading>
         <Tabs
-          defaultValue={currentTab}
+          value={currentTab}
           onChange={(tab) => {
             setTab(tab as "aktive" | "historiske");
           }}
@@ -68,6 +68,7 @@ export default function OpprettKravTiltaksOversikt() {
           </Tabs.List>
           <Tabs.Panel value={currentTab}>
             <TiltaksOversiktContent
+              key={currentTab}
               type={
                 currentTab === "aktive"
                   ? ArrangorflateFilterType.AKTIVE
@@ -82,14 +83,14 @@ export default function OpprettKravTiltaksOversikt() {
 }
 
 function TiltaksOversiktContent({ type }: { type: ArrangorflateFilterType }) {
-  const [sok, setSok] = useState("");
-  const debouncedSok = useDebounce(sok, 300);
   const {
     data: paginertTiltaksRader,
     filter,
     setFilter,
     oppdaterSok,
   } = useArrangorTiltaksoversikt({ type });
+  const [sok, setSok] = useState(filter.sok ?? "");
+  const debouncedSok = useDebounce(sok, 300);
 
   useEffect(() => {
     oppdaterSok(debouncedSok);
@@ -162,6 +163,7 @@ function TiltaksOversiktContent({ type }: { type: ArrangorflateFilterType }) {
           hideLabel={false}
           variant="simple"
           width="30rem"
+          value={sok}
           onChange={setSok}
           onClear={clearSearch}
         />

@@ -6,9 +6,11 @@ import {
   ArrangorflateTiltakFilterOrderBy,
   GetArrangorTiltaksoversiktData,
 } from "@arrangor-utbetalinger/api-client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { queryClient } from "~/api/client";
 import { queryKeys } from "~/api/queryKeys";
+import { useAtom } from "jotai";
+import { sessionAtom } from "~/utils/session-atom";
 
 const PAGE_SIZE = 25;
 
@@ -34,11 +36,19 @@ function defaultFilter(type?: ArrangorflateTiltakFilter["type"]): ArrangorflateT
   return base;
 }
 
-export function useArrangorTiltaksoversikt(initialFilter: Partial<ArrangorflateTiltakFilter>) {
-  const [filter, setFilter] = useState<ArrangorflateTiltakFilter>({
-    ...defaultFilter(initialFilter.type),
-    ...initialFilter,
-  });
+const filterAtoms = {
+  [ArrangorflateFilterType.AKTIVE]: sessionAtom(
+    "arrangorflate-tiltak-filter-aktive",
+    defaultFilter(ArrangorflateFilterType.AKTIVE),
+  ),
+  [ArrangorflateFilterType.HISTORISKE]: sessionAtom(
+    "arrangorflate-tiltak-filter-historiske",
+    defaultFilter(ArrangorflateFilterType.HISTORISKE),
+  ),
+};
+
+export function useArrangorTiltaksoversikt({ type }: { type: ArrangorflateFilterType }) {
+  const [filter, setFilter] = useAtom(filterAtoms[type]);
 
   const oppdaterSok = useCallback(
     (val: string) => {

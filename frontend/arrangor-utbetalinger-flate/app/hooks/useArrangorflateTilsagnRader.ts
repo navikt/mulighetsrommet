@@ -5,9 +5,11 @@ import {
   ArrangorflateTilsagnFilterOrderBy,
   GetArrangorflateTilsagnRaderData,
 } from "@arrangor-utbetalinger/api-client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { queryClient } from "~/api/client";
 import { queryKeys } from "~/api/queryKeys";
+import { useAtom } from "jotai";
+import { sessionAtom } from "~/utils/session-atom";
 
 const PAGE_SIZE = 25;
 
@@ -22,10 +24,10 @@ function defaultFilter(): ArrangorflateTilsagnFilter {
   };
 }
 
+const filterAtom = sessionAtom("arrangorflate-tilsagn-filter", defaultFilter());
+
 export function useArrangorflateTilsagnRader() {
-  const [filter, setFilter] = useState<ArrangorflateTilsagnFilter>({
-    ...defaultFilter(),
-  });
+  const [filter, setFilter] = useAtom(filterAtom);
 
   const updateSearch = useCallback(
     (val: string) => {
