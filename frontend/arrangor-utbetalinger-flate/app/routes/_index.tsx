@@ -168,7 +168,7 @@ function TilsagnTabellContent() {
       <Box paddingBlock="space-16" width="30rem">
         <Search
           label="Søk i tilsagn"
-          description="Tiltaksnavn, arrangør, periode, tilsagn, kostnadssted"
+          description="Tiltaksnavn, arrangør, periode, tilsagn, enhet"
           hideLabel={false}
           variant="simple"
           width="30rem"

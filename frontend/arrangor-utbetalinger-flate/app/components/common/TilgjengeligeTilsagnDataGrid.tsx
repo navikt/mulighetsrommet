@@ -88,7 +88,7 @@ const columns: DataGrid.Columns<ArrangorflateTilsagnDto> = [
   },
   {
     id: "kostnadssted",
-    header: "Kostnadssted",
+    header: "Enhet",
     bodyCell: ({ kostnadssted }) => `${kostnadssted.navn}`,
     width: { autoResizeOnce: true },
     isSortable: true,

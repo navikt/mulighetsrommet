@@ -718,7 +718,7 @@ export function medUtbetalingsdetaljer({
               : "Overført til utbetaling",
           ),
           text("Status endret", linje.statusSistOppdatert, DataElementTextFormat.DATE),
-          text("Kostnadssted", linje.tilsagn.kostnadssted.navn),
+          text("Enhet", linje.tilsagn.kostnadssted.navn),
         ],
       })),
     },

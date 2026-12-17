@@ -1,8 +1,21 @@
-import { Heading, HGrid, InlineMessage, Box, VStack } from "@navikt/ds-react";
-import { TilsagnDetaljer } from "../tilsagn/TilsagnDetaljer";
+import { Heading, InlineMessage, Box, VStack } from "@navikt/ds-react";
 import { ArrangorflateTilsagnDto } from "@arrangor-utbetalinger/api-client";
+import { tekster } from "~/tekster";
+import { TilgjengeligeTilsagnDataGrid } from "./TilgjengeligeTilsagnDataGrid";
 
-export function TilgjengeligeTilsagn({ tilsagn }: { tilsagn: ArrangorflateTilsagnDto[] }) {
+interface TilgjengeligeTilsagnProps {
+  relevanteTilsagn: ArrangorflateTilsagnDto[];
+  velgTilsagnEnabled?: boolean;
+  valgteTilsagnIds?: string[];
+  onValgtTilsagnChange?: (tilsagnIds: string[]) => void;
+}
+
+export function TilgjengeligeTilsagn({
+  relevanteTilsagn,
+  velgTilsagnEnabled,
+  valgteTilsagnIds,
+  onValgtTilsagnChange,
+}: TilgjengeligeTilsagnProps) {
   return (
     <Box>
       <Heading level="3" size="medium" spacing>
@@ -10,14 +23,15 @@ export function TilgjengeligeTilsagn({ tilsagn }: { tilsagn: ArrangorflateTilsag
       </Heading>
       <VStack gap="space-16">
         <InlineMessage status="info">
-          Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid av
-          faktisk forbruk i perioden.
+          {tekster.bokmal.tilsagn.innsending.tilgjengeligeTilsagn}
+          {velgTilsagnEnabled ? tekster.bokmal.tilsagn.innsending.velgTilgjengeligTilsagn : ""}
         </InlineMessage>
-        <HGrid align="start" columns="1fr" gap="space-16" maxWidth="max-content">
-          {tilsagn.map((tilsagn) => (
-            <TilsagnDetaljer key={tilsagn.id} tilsagn={tilsagn} minimal headingLevel="4" />
-          ))}
-        </HGrid>
+        <TilgjengeligeTilsagnDataGrid
+          tilsagn={relevanteTilsagn}
+          selectionMode={velgTilsagnEnabled ? "multiple" : "none"}
+          onValgtTilsagnChange={onValgtTilsagnChange}
+          valgteTilsagn={valgteTilsagnIds}
+        />
       </VStack>
     </Box>
   );

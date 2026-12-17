@@ -39,6 +39,7 @@ import {
 } from "@mr/frontend-common/utils/date";
 import { pathTo } from "~/utils/navigation";
 import { TilgjengeligeTilsagnDataGrid } from "../common/TilgjengeligeTilsagnDataGrid";
+import { tekster } from "~/tekster";
 
 interface InnsendingsinformasjonStepProps {
   data: OpprettKravInnsendingSteg;
@@ -143,8 +144,10 @@ export default function InnsendingsinformasjonSteg({
             </Heading>
             <VStack gap="space-16">
               <InlineMessage status="info">
-                Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid
-                av faktisk forbruk i perioden.
+                {tekster.bokmal.tilsagn.innsending.tilgjengeligeTilsagn}
+                {data.velgTilsagnEnabled
+                  ? tekster.bokmal.tilsagn.innsending.velgTilgjengeligTilsagn
+                  : ""}
               </InlineMessage>
               <TilgjengeligeTilsagnDataGrid
                 tilsagn={relevanteTilsagn}
@@ -160,10 +163,7 @@ export default function InnsendingsinformasjonSteg({
             <InfoCard.Header>
               <InfoCard.Title>Tilsagn mangler</InfoCard.Title>
             </InfoCard.Header>
-            <InfoCard.Content>
-              Det finnes ingen godkjente tilsagn for dette kravet. Dere kan ikke sende inn kravet
-              før Nav har godkjent et tilsagn for utbetalingsperioden.
-            </InfoCard.Content>
+            <InfoCard.Content>{tekster.bokmal.tilsagn.innsending.ingenGodkjente}</InfoCard.Content>
           </InfoCard>
         )}
       </VStack>
