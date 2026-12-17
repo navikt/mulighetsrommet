@@ -1,3 +1,7 @@
+-- Hindrer at endringer fra forrige versjon under utrulling går tapt i overføringen til enkeltplass_okonomi
+lock table enkeltplass_prisendring in access exclusive mode;
+lock table totrinnskontroll in share mode;
+
 create table enkeltplass_okonomi
 (
     gjennomforing_id                uuid primary key references gjennomforing (id),
