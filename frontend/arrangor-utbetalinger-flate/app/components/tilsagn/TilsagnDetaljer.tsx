@@ -37,7 +37,7 @@ export function TilsagnDetaljer({ tilsagn, headingLevel, minimal = false }: Prop
             />
           </>
         )}
-        <MetadataHGrid label="Kostnadssted" value={tilsagn.kostnadssted.navn} />
+        <MetadataHGrid label="Enhet" value={tilsagn.kostnadssted.navn} />
         {tilsagn.beregning.entries.map((entry) => (
           <MetadataHGrid
             key={entry.label}

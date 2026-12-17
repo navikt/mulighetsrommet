@@ -20,7 +20,6 @@ import {
   VStack,
   Box,
   InfoCard,
-  InlineMessage,
 } from "@navikt/ds-react";
 import { SyntheticEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { OpprettKravFormState } from "~/routes/$orgnr.opprett-krav.$gjennomforingid";
@@ -38,7 +37,8 @@ import {
   yyyyMMddFormatting,
 } from "@mr/frontend-common/utils/date";
 import { pathTo } from "~/utils/navigation";
-import { TilgjengeligeTilsagnDataGrid } from "../common/TilgjengeligeTilsagnDataGrid";
+import { tekster } from "~/tekster";
+import { TilgjengeligeTilsagn } from "../common/TilgjengeligeTilsagn";
 
 interface InnsendingsinformasjonStepProps {
   data: OpprettKravInnsendingSteg;
@@ -137,33 +137,19 @@ export default function InnsendingsinformasjonSteg({
           />
         </Box>
         {valgtPeriode && relevanteTilsagn.length > 0 && (
-          <Box>
-            <Heading level="3" size="medium" spacing>
-              Tilgjengelige tilsagn
-            </Heading>
-            <VStack gap="space-16">
-              <InlineMessage status="info">
-                Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid
-                av faktisk forbruk i perioden.
-              </InlineMessage>
-              <TilgjengeligeTilsagnDataGrid
-                tilsagn={relevanteTilsagn}
-                selectionMode={data.velgTilsagnEnabled ? "multiple" : "none"}
-                onValgtTilsagnChange={handleValgtTilsagn}
-                valgteTilsagn={formState.valgteTilsagn}
-              />
-            </VStack>
-          </Box>
+          <TilgjengeligeTilsagn
+            relevanteTilsagn={relevanteTilsagn}
+            velgTilsagnEnabled={data.velgTilsagnEnabled}
+            onValgtTilsagnChange={handleValgtTilsagn}
+            valgteTilsagnIds={formState.valgteTilsagn}
+          />
         )}
         {valgtPeriode && relevanteTilsagn.length === 0 && (
           <InfoCard data-color="warning">
             <InfoCard.Header>
               <InfoCard.Title>Tilsagn mangler</InfoCard.Title>
             </InfoCard.Header>
-            <InfoCard.Content>
-              Det finnes ingen godkjente tilsagn for dette kravet. Dere kan ikke sende inn kravet
-              før Nav har godkjent et tilsagn for utbetalingsperioden.
-            </InfoCard.Content>
+            <InfoCard.Content>{tekster.bokmal.tilsagn.innsending.ingenGodkjente}</InfoCard.Content>
           </InfoCard>
         )}
       </VStack>

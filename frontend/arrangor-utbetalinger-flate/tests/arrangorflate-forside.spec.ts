@@ -59,7 +59,7 @@ test("Kan navigere gjennom hele innsendingen", async ({ page }) => {
   await sjekkUU(page);
 });
 
-test("Tilsagnsoversikten viser kostnadssted og detaljene for valgt tilsagn", async ({ page }) => {
+test("Tilsagnsoversikten viser enhet og detaljene for valgt tilsagn", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?forside-tab=tilsagnsoversikt");
 
@@ -71,9 +71,7 @@ test("Tilsagnsoversikten viser kostnadssted og detaljene for valgt tilsagn", asy
   await expect(ullernRow.getByText("Nav Ullern", { exact: true })).toBeVisible();
 
   const search = page.getByRole("searchbox", { name: "Søk i tilsagn" });
-  await expect(
-    page.getByText("Tiltaksnavn, arrangør, periode, tilsagn, kostnadssted"),
-  ).toBeVisible();
+  await expect(page.getByText("Tiltaksnavn, arrangør, periode, tilsagn, enhet")).toBeVisible();
   const searchRequest = page.waitForRequest((request) => {
     const url = new URL(request.url());
     return (
@@ -84,7 +82,7 @@ test("Tilsagnsoversikten viser kostnadssted og detaljene for valgt tilsagn", asy
   await search.fill("Sagene");
   await searchRequest;
 
-  const costCenterHeader = page.getByRole("columnheader", { name: "Kostnadssted" });
+  const costCenterHeader = page.getByRole("columnheader", { name: "Enhet" });
   await expect(costCenterHeader).toBeVisible();
   await expect(costCenterHeader.getByRole("button")).toHaveCount(1);
 
@@ -92,8 +90,8 @@ test("Tilsagnsoversikten viser kostnadssted og detaljene for valgt tilsagn", asy
     await page.getByRole("row").first().getByRole("columnheader").allTextContents()
   ).map((text) => text.trim());
   expect(headerTexts.indexOf("Tilsagn")).toBeGreaterThanOrEqual(0);
-  expect(headerTexts.indexOf("Kostnadssted")).toBe(headerTexts.indexOf("Tilsagn") + 1);
-  expect(headerTexts.indexOf("Status")).toBe(headerTexts.indexOf("Kostnadssted") + 1);
+  expect(headerTexts.indexOf("Enhet")).toBe(headerTexts.indexOf("Tilsagn") + 1);
+  expect(headerTexts.indexOf("Status")).toBe(headerTexts.indexOf("Enhet") + 1);
 
   const kostnadsstedSortAsc = page.waitForRequest((request) => {
     const url = new URL(request.url());
@@ -127,7 +125,7 @@ test("Tilsagnsoversikten viser kostnadssted og detaljene for valgt tilsagn", asy
   await expect(page.getByText("Nav Alna", { exact: true })).toBeVisible();
 });
 
-test("Utbetalingsdetaljer viser kostnadssted per tilsagn", async ({ page }) => {
+test("Utbetalingsdetaljer viser enhet per tilsagn", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/123456789/utbetaling/e48f9b35-855f-43aa-8b4d-a669013df34b/detaljer");
 

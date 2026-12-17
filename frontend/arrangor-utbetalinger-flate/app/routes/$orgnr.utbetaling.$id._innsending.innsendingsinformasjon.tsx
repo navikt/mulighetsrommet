@@ -47,7 +47,7 @@ export default function TilsagnDetaljerPage() {
             { key: "Utbetalingsperiode", value: formaterPeriode(utbetaling.periode) },
           ]}
         />
-        {tilsagn.length > 0 && <TilgjengeligeTilsagn tilsagn={tilsagn} />}
+        {tilsagn.length > 0 && <TilgjengeligeTilsagn relevanteTilsagn={tilsagn} />}
         <BlokkeringerVarsler
           blokkeringer={utbetaling.blokkeringer}
           advarsler={utbetaling.advarsler}

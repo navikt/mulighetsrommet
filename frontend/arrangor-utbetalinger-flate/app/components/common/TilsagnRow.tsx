@@ -12,7 +12,7 @@ export const tilsagnKolonner: Array<Kolonne> = [
   { key: "startDato", label: "Periode start", sortable: true },
   { key: "sluttDato", label: "Periode slutt", sortable: true },
   { key: "tilsagnNavn", label: "Tilsagn", sortable: true },
-  { key: "kostnadssted", label: "Kostnadssted", sortable: true },
+  { key: "kostnadssted", label: "Enhet", sortable: true },
   { key: "status", label: "Status", sortable: true },
 ];
 

@@ -20,6 +20,13 @@ export const tekster = {
             return "Tilskudd til opplæring";
         }
       },
+      innsending: {
+        tilgjengeligeTilsagn:
+          "Under vises informasjon om antatt forbruk. Hva som blir utbetalt avhenger imidlertid av faktisk forbruk i perioden.",
+        velgTilgjengeligTilsagn: "Huk av for hvilke tilsagn du skal fakturere for.",
+        ingenGodkjente:
+          "Det finnes ingen godkjente tilsagn for dette kravet. Dere kan ikke sende inn kravet før Nav har godkjent et tilsagn for utbetalingsperioden.",
+      },
     },
     gjennomforing: {
       headingTitle: "Tilgjengelige tiltak",
