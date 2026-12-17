@@ -63,6 +63,16 @@ export interface OpprettKravFormState {
   valgteTilsagn: string[];
 }
 
+export function validateValgteTilsagn(
+  velgTilsagnEnabled: boolean,
+  valgteTilsagn: string[],
+): FieldError[] {
+  if (velgTilsagnEnabled && valgteTilsagn.length === 0) {
+    return [{ pointer: "/valgteTilsagn", detail: "Du må velge minst ett tilsagn" }];
+  }
+  return [];
+}
+
 export default function OpprettKravRoute() {
   const gjennomforingId = useGjennomforingIdFromUrl();
   const orgnr = useOrgnrFromUrl();
@@ -166,6 +176,11 @@ function OpprettKravContent({ orgnr, gjennomforingId }: OpprettKravContentProps)
         data: data.innsendingSteg,
         formState,
       });
+      if (innsendingErrors.length === 0) {
+        innsendingErrors.push(
+          ...validateValgteTilsagn(innsendingSteg.velgTilsagnEnabled, formState.valgteTilsagn),
+        );
+      }
       if (innsendingErrors.length > 0) {
         setClientErrors(innsendingErrors);
         return;
@@ -207,7 +222,10 @@ function OpprettKravContent({ orgnr, gjennomforingId }: OpprettKravContentProps)
 
   const handleOpprettKrav = async (bekreftelse: boolean) => {
     setClientErrors([]);
-    const newErrors: FieldError[] = [];
+    const newErrors = validateValgteTilsagn(
+      innsendingSteg.velgTilsagnEnabled,
+      formState.valgteTilsagn,
+    );
     const acceptedFiles = formState.files.filter((f) => !f.error);
 
     if (acceptedFiles.length < vedleggSteg.minAntallVedlegg) {

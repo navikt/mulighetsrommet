@@ -61,12 +61,20 @@ object ArrangorflateUtbetalingValidator {
         val valuta: Valuta,
         val gyldigTilsagnPeriode: GyldigTilsagnPeriode,
         val tilsagnIds: Set<UUID>,
+        val harTilsagnMedDeltakere: Boolean,
+        val velgTilsagnEnabled: Boolean,
     )
 
     fun validateOpprettKravArrangorflate(
         ctx: ValidateOpprettUtbetalingContext,
         request: OpprettKravUtbetalingRequest,
     ): Either<List<FieldError>, ArrangorflateOpprettUtbetaling> = validation {
+        validate(!ctx.velgTilsagnEnabled || !ctx.harTilsagnMedDeltakere || request.valgteTilsagn.isNotEmpty()) {
+            FieldError.of(
+                "Du må velge minst ett tilsagn",
+                OpprettKravUtbetalingRequest::valgteTilsagn,
+            )
+        }
         validate(request.valgteTilsagn.all { it in ctx.tilsagnIds }) {
             FieldError.of(
                 "Du kan bare velge tilsagn som hører til denne gjennomføringen",

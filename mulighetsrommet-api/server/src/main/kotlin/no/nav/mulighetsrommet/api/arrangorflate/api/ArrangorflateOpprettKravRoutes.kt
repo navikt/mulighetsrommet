@@ -50,6 +50,7 @@ import no.nav.mulighetsrommet.api.responses.PaginatedResponse
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.responses.respondWithStatusResponse
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
+import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
@@ -91,6 +92,24 @@ fun Route.arrangorflateOpprettKravRoutes() {
     val altinnRettigheterService: AltinnRettigheterService by inject()
     val clamAvClient: ClamAvClient by inject()
     val featureToggleService: FeatureToggleService by inject()
+
+    fun tilgjengeligeTilsagn(tiltak: ArrangorflateTiltak): List<Tilsagn> = db.session {
+        val typer = if (tiltak.prismodell.type == PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED) {
+            listOf(TilsagnType.INVESTERING)
+        } else {
+            listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN)
+        }
+        queries.tilsagn.getAll(
+            arrangorer = setOf(tiltak.arrangor.organisasjonsnummer),
+            statuser = listOf(TilsagnStatus.GODKJENT),
+            typer = typer,
+            gjennomforingId = tiltak.id,
+        )
+    }
+
+    fun velgTilsagnEnabled(relevanteTilsagn: List<Tilsagn>): Boolean = featureToggleService.isEnabled(
+        FeatureToggle.ARRANGORFLATE_VELG_TILSAGN,
+    ) && relevanteTilsagn.any { it.deltakere.isNotEmpty() }
 
     fun requireGjennomforingTilArrangor(
         tiltak: ArrangorflateTiltak,
@@ -190,38 +209,20 @@ fun Route.arrangorflateOpprettKravRoutes() {
 
             val stegListe = getVeiviserSteg(tiltak)
 
-            val tilsagnstyper = if (tiltak.prismodell.type == PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED) {
-                listOf(TilsagnType.INVESTERING)
-            } else {
-                listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN)
-            }
-
-            val tilsagn = db.session {
-                queries.tilsagn
-                    .getAll(
-                        arrangorer = setOf(tiltak.arrangor.organisasjonsnummer),
-                        statuser = listOf(TilsagnStatus.GODKJENT),
-                        typer = tilsagnstyper,
-                        gjennomforingId = tiltak.id,
-                    )
-                    .map {
-                        ArrangorflateTilsagnDto.from(
-                            it,
-                            arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
-                        )
-                    }
-            }
-
+            val tilsagn = tilgjengeligeTilsagn(tiltak)
             // TODO: Inkluder filtrering på eksisternde utbetalinger
             // val tidligereUtbetalingsPerioder = db.session { queries.utbetaling.getByGjennomforing(gjennomforing.id) }.map { it.periode }.toSet()
             val innsendingsinformasjon = OpprettKravInnsendingSteg.from(
                 gyldigTilsagnPeriode,
                 tiltak,
-                tilsagn,
+                tilsagn.map {
+                    ArrangorflateTilsagnDto.from(
+                        it,
+                        arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
+                    )
+                },
                 tidligereUtbetalinger = emptyList(),
-                velgTilsagnEnabled = featureToggleService.isEnabled(
-                    FeatureToggle.ARRANGORFLATE_VELG_TILSAGN,
-                ),
+                velgTilsagnEnabled = velgTilsagnEnabled(tilsagn),
             )
 
             val kontonummer = arrangorflateService.getKontonummer(tiltak.arrangor.organisasjonsnummer)
@@ -320,18 +321,16 @@ fun Route.arrangorflateOpprettKravRoutes() {
                         return@post call.respond(BadRequest("Virus funnet i minst ett vedlegg"))
                     }
 
+                    val tilsagn = tilgjengeligeTilsagn(tiltak)
                     val ctx = ArrangorflateUtbetalingValidator.ValidateOpprettUtbetalingContext(
                         gjennomforingId = tiltak.id,
                         tiltakskode = tiltak.tiltakstype.tiltakskode,
                         prismodell = tiltak.prismodell.type,
                         valuta = tiltak.prismodell.valuta,
                         gyldigTilsagnPeriode = gyldigTilsagnPeriode,
-                        tilsagnIds = db.session {
-                            queries.tilsagn.getAll(
-                                gjennomforingId = tiltak.id,
-                                statuser = listOf(TilsagnStatus.GODKJENT),
-                            ).map { it.id }.toSet()
-                        },
+                        tilsagnIds = tilsagn.map { it.id }.toSet(),
+                        harTilsagnMedDeltakere = tilsagn.any { it.deltakere.isNotEmpty() },
+                        velgTilsagnEnabled = velgTilsagnEnabled(tilsagn),
                     )
                     ArrangorflateUtbetalingValidator
                         .validateOpprettKravArrangorflate(ctx, request)
@@ -409,7 +408,7 @@ data class OpprettKravInnsendingSteg(
                 definisjonsListe = getInnsendingsInformasjon(tiltak),
                 tilsagn = tilsagn,
                 datoVelger = datoVelger,
-                velgTilsagnEnabled = tilsagn.any { it.deltakere.isNotEmpty() } && velgTilsagnEnabled,
+                velgTilsagnEnabled = velgTilsagnEnabled,
             )
         }
 

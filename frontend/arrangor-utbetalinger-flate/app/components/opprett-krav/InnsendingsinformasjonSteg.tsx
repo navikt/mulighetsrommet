@@ -20,6 +20,7 @@ import {
   VStack,
   Box,
   InfoCard,
+  ErrorMessage,
 } from "@navikt/ds-react";
 import { SyntheticEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { OpprettKravFormState } from "~/routes/$orgnr.opprett-krav.$gjennomforingid";
@@ -59,6 +60,7 @@ export default function InnsendingsinformasjonSteg({
   updateFormState,
   errors,
 }: InnsendingsinformasjonStepProps) {
+  const tilsagnError = errorAt("/valgteTilsagn", errors);
   const [fieldErrors, setFieldErrors] = useState(errors);
   const [valgtPeriode, setValgtPeriode] = useState<Periode | undefined>(() => {
     if (formState.periodeStart && formState.periodeSlutt) {
@@ -137,12 +139,15 @@ export default function InnsendingsinformasjonSteg({
           />
         </Box>
         {valgtPeriode && relevanteTilsagn.length > 0 && (
-          <TilgjengeligeTilsagn
-            relevanteTilsagn={relevanteTilsagn}
-            velgTilsagnEnabled={data.velgTilsagnEnabled}
-            onValgtTilsagnChange={handleValgtTilsagn}
-            valgteTilsagnIds={formState.valgteTilsagn}
-          />
+          <VStack id="valgteTilsagn" tabIndex={-1} gap="space-8">
+            <TilgjengeligeTilsagn
+              relevanteTilsagn={relevanteTilsagn}
+              velgTilsagnEnabled={data.velgTilsagnEnabled}
+              onValgtTilsagnChange={handleValgtTilsagn}
+              valgteTilsagnIds={formState.valgteTilsagn}
+            />
+            {tilsagnError && <ErrorMessage>{tilsagnError}</ErrorMessage>}
+          </VStack>
         )}
         {valgtPeriode && relevanteTilsagn.length === 0 && (
           <InfoCard data-color="warning">
