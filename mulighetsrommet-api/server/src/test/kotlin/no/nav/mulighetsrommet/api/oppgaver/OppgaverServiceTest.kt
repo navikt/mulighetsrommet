@@ -66,6 +66,7 @@ import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.oppgaver.Oppgave
 import no.nav.mulighetsrommet.oppgaver.OppgaveEnhet
+import no.nav.mulighetsrommet.oppgaver.OppgaveTag
 import no.nav.mulighetsrommet.oppgaver.OppgaveType
 import no.nav.mulighetsrommet.oppgaver.OppgaverService
 import java.time.Instant
@@ -86,6 +87,38 @@ class OppgaverServiceTest : FunSpec({
     }
 
     context("tilsagn") {
+        test("merker bare tilsagnoppgaver som gjelder en enkeltplass") {
+            val enkeltplass = GjennomforingDboFixtures.EnkelAmo
+            val enkeltplassTilsagn = TilsagnFixtures.createTilsagn(gjennomforingId = enkeltplass.id, lopenummer = 2)
+            val gruppetiltakTilsagn = TilsagnFixtures.Tilsagn1
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                gjennomforinger = listOf(enkeltplass, AFT1),
+                tilsagn = listOf(enkeltplassTilsagn, gruppetiltakTilsagn),
+            ) {
+                setTilsagnStatus(enkeltplassTilsagn, TilsagnStatus.TIL_GODKJENNING)
+                setTilsagnStatus(gruppetiltakTilsagn, TilsagnStatus.TIL_GODKJENNING)
+            }.initialize(database.api)
+
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.TILSAGN_TIL_GODKJENNING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(
+                        NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_ENKELTPLASS),
+                        NavAnsattRolle.generell(Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK),
+                    ),
+                ),
+            )
+
+            oppgaver.associate { it.id to it.tags } shouldBe mapOf(
+                enkeltplassTilsagn.id to setOf(OppgaveTag.ENKELTPLASS),
+                gruppetiltakTilsagn.id to emptySet(),
+            )
+        }
+
         test("tilsagn for enkeltplass krever enkeltplassbeslutter") {
             val tilsagn =
                 TilsagnFixtures.createTilsagn(gjennomforingId = GjennomforingDboFixtures.EnkelAmo.id, lopenummer = 1)

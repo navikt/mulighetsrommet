@@ -1,7 +1,7 @@
 import { Laster } from "@/components/laster/Laster";
 import { Brodsmule, Brodsmuler } from "@/components/navigering/Brodsmuler";
 import { WhitePaddedBox } from "@/layouts/WhitePaddedBox";
-import { Box, HStack, Tabs, Tag } from "@navikt/ds-react";
+import { Box, HStack, Tabs } from "@navikt/ds-react";
 import React from "react";
 import { useGjennomforing } from "@/api/gjennomforing/useGjennomforing";
 import { useRequiredParams } from "@/hooks/useRequiredParams";
@@ -18,6 +18,7 @@ import { HeaderBanner } from "@/layouts/HeaderBanner";
 import { erGodkjent } from "@/utils/totrinnskontroll";
 import { isGjennomforingAvtaleDetaljer } from "@/api/gjennomforing/utils";
 import { GjennomforingEnkeltplassHeader } from "@/components/gjennomforing/GjennomforingEnkeltplassHeader";
+import { EnkeltplassTag } from "@/components/statuselementer/EnkeltplassTag";
 import { DataElementStatusTag } from "@mr/frontend-common";
 
 export function GjennomforingPage() {
@@ -60,11 +61,7 @@ export function GjennomforingPage() {
         heading={detaljer.gjennomforing.navn}
         tag={
           <HStack gap="space-8">
-            {!isGjennomforingAvtaleDetaljer(detaljer) && (
-              <Tag data-color="info" variant="strong" size="small">
-                Enkeltplass
-              </Tag>
-            )}
+            {!isGjennomforingAvtaleDetaljer(detaljer) && <EnkeltplassTag />}
             <DataElementStatusTag {...detaljer.gjennomforing.status} />
           </HStack>
         }

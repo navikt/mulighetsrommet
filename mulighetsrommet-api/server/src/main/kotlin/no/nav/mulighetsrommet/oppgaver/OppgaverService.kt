@@ -355,6 +355,7 @@ private fun QueryContext.toOppgave(data: TilsagnOppgaveData, ansatt: NavAnsatt):
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSAGN_TIL_GODKJENNING,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSAGN_TIL_GODKJENNING.navn,
                 enheter = listOf(data.kostnadssted),
                 title = title,
@@ -373,6 +374,7 @@ private fun QueryContext.toOppgave(data: TilsagnOppgaveData, ansatt: NavAnsatt):
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSAGN_RETURNERT,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSAGN_RETURNERT.navn,
                 enheter = listOf(data.kostnadssted),
                 title = title,
@@ -391,6 +393,7 @@ private fun QueryContext.toOppgave(data: TilsagnOppgaveData, ansatt: NavAnsatt):
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSAGN_TIL_ANNULLERING,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSAGN_TIL_ANNULLERING.navn,
                 enheter = listOf(data.kostnadssted),
                 title = title,
@@ -409,6 +412,7 @@ private fun QueryContext.toOppgave(data: TilsagnOppgaveData, ansatt: NavAnsatt):
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSAGN_TIL_OPPGJOR,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSAGN_TIL_OPPGJOR.navn,
                 enheter = listOf(data.kostnadssted),
                 title = title,
@@ -437,6 +441,7 @@ private fun toOppgave(data: UtbetalingLinjeOppgaveData, ansatt: NavAnsatt): Oppg
             Oppgave(
                 id = data.id,
                 type = OppgaveType.UTBETALING_TIL_GODKJENNING,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.UTBETALING_TIL_GODKJENNING.navn,
                 enheter = listOf(data.kostnadssted),
                 title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -462,6 +467,7 @@ private fun toOppgave(data: UtbetalingLinjeOppgaveData, ansatt: NavAnsatt): Oppg
             Oppgave(
                 id = data.id,
                 type = OppgaveType.UTBETALING_RETURNERT,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.UTBETALING_RETURNERT.navn,
                 enheter = listOf(data.kostnadssted),
                 title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -497,6 +503,7 @@ private fun toOppgave(data: UtbetalingBehandlingOppgaveData, ansatt: NavAnsatt):
             Oppgave(
                 id = data.id,
                 type = OppgaveType.UTBETALING_TIL_BEHANDLING,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.UTBETALING_TIL_BEHANDLING.navn,
                 enheter = data.arrangorValgtTilsagnKostnadssted,
                 title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -517,6 +524,7 @@ private fun toOppgave(data: UtbetalingBehandlingOppgaveData, ansatt: NavAnsatt):
 private fun toOppgave(data: UtbetalingManglerTilsagnOppgaveData, ansatt: NavAnsatt) = Oppgave(
     id = data.id,
     type = OppgaveType.UTBETALING_MANGLER_TILSAGN,
+    tags = data.gjennomforing.toOppgaveTags(),
     navn = OppgaveType.UTBETALING_MANGLER_TILSAGN.navn,
     enheter = emptyList(),
     title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -535,6 +543,7 @@ private fun toOppgave(data: UtbetalingManglerTilsagnOppgaveData, ansatt: NavAnsa
 private fun toOppgave(data: DeltakerManglerTilsagnOppgaveData, ansatt: NavAnsatt) = Oppgave(
     id = data.id,
     type = OppgaveType.DELTAKER_MANGLER_TILSAGN,
+    tags = data.gjennomforing.toOppgaveTags(),
     navn = OppgaveType.DELTAKER_MANGLER_TILSAGN.navn,
     enheter = listOf(data.oppgaveEnhet),
     title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -553,6 +562,7 @@ private fun toOppgave(data: DeltakerManglerTilsagnOppgaveData, ansatt: NavAnsatt
 private fun tilAvbrytelseOppgave(data: UtbetalingBehandlingOppgaveData, ansatt: NavAnsatt): Oppgave? = Oppgave(
     id = data.id,
     type = OppgaveType.UTBETALING_TIL_AVBRYTELSE,
+    tags = data.gjennomforing.toOppgaveTags(),
     navn = OppgaveType.UTBETALING_TIL_AVBRYTELSE.navn,
     enheter = emptyList(),
     title = getOkonomiOppgaveTitle(data.tiltakstype, data.gjennomforing),
@@ -577,6 +587,7 @@ private fun tilAvbrytelseOppgave(data: UtbetalingBehandlingOppgaveData, ansatt: 
 private fun AvtaleManglerAdministratorOppgaveData.toOppgave(ansatt: NavAnsatt) = Oppgave(
     id = id,
     type = OppgaveType.AVTALE_MANGLER_ADMINISTRATOR,
+    tags = emptySet(),
     navn = OppgaveType.AVTALE_MANGLER_ADMINISTRATOR.navn,
     enheter = (
         kontorstruktur.firstOrNull()?.region?.let {
@@ -604,6 +615,7 @@ private fun AvtaleManglerAdministratorOppgaveData.toOppgave(ansatt: NavAnsatt) =
 private fun GjennomforingManglerAdministratorOppgaveData.toOppgave(ansatt: NavAnsatt) = Oppgave(
     id = id,
     type = OppgaveType.GJENNOMFORING_MANGLER_ADMINISTRATOR,
+    tags = emptySet(),
     navn = OppgaveType.GJENNOMFORING_MANGLER_ADMINISTRATOR.navn,
     enheter = listOf(ansvarligEnhet),
     title = navn,
@@ -623,6 +635,7 @@ private fun EnkeltplassOppgaveData.toOppgave(ansatt: NavAnsatt): Oppgave? {
     return Oppgave(
         id = gjennomforing.id,
         type = OppgaveType.ENKELTPLASS_TIL_GODKJENNING,
+        tags = gjennomforing.toOppgaveTags(),
         navn = OppgaveType.ENKELTPLASS_TIL_GODKJENNING.navn,
         enheter = listOf(ansvarligEnhet),
         title = getOkonomiOppgaveTitle(tiltakstype, gjennomforing),
@@ -648,6 +661,7 @@ private fun EnkeltplassSattPaVentOppgaveData.toOppgave(ansatt: NavAnsatt): Oppga
     return Oppgave(
         id = gjennomforing.id,
         type = OppgaveType.ENKELTPLASS_SATT_PA_VENT,
+        tags = gjennomforing.toOppgaveTags(),
         navn = OppgaveType.ENKELTPLASS_SATT_PA_VENT.navn,
         enheter = listOf(ansvarligEnhet),
         title = getOkonomiOppgaveTitle(tiltakstype, gjennomforing),
@@ -682,6 +696,7 @@ private fun toTilskuddBehandlingOppgave(data: TilskuddBehandlingOppgaveData, ans
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSKUDDBEHANDLING_TIL_GODKJENNING,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSKUDDBEHANDLING_TIL_GODKJENNING.navn,
                 enheter = listOf(data.kostnadssteder.first()),
                 title = title,
@@ -706,6 +721,7 @@ private fun toTilskuddBehandlingOppgave(data: TilskuddBehandlingOppgaveData, ans
             Oppgave(
                 id = data.id,
                 type = OppgaveType.TILSKUDDBEHANDLING_RETURNERT,
+                tags = data.gjennomforing.toOppgaveTags(),
                 navn = OppgaveType.TILSKUDDBEHANDLING_RETURNERT.navn,
                 enheter = listOf(data.kostnadssteder.first()),
                 title = title,
@@ -751,3 +767,8 @@ private val OppgaveGjennomforing.type: GjennomforingType
         is OppgaveGjennomforing.Gruppetiltak -> GjennomforingType.AVTALE
         is OppgaveGjennomforing.Enkeltplass -> GjennomforingType.ENKELTPLASS
     }
+
+private fun OppgaveGjennomforing.toOppgaveTags(): Set<OppgaveTag> = when (this) {
+    is OppgaveGjennomforing.Gruppetiltak -> emptySet()
+    is OppgaveGjennomforing.Enkeltplass -> setOf(OppgaveTag.ENKELTPLASS)
+}

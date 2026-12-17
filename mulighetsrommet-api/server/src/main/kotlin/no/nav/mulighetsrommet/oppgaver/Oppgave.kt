@@ -14,6 +14,7 @@ data class Oppgave(
     @Serializable(with = UUIDSerializer::class)
     val id: UUID,
     val type: OppgaveType,
+    val tags: Set<OppgaveTag>,
     val navn: String,
     val enheter: List<OppgaveEnhet>,
     val title: String,
@@ -24,6 +25,10 @@ data class Oppgave(
     val createdAt: LocalDateTime,
     val arrangor: OppgaveArrangor?,
 )
+
+enum class OppgaveTag {
+    ENKELTPLASS,
+}
 
 @Serializable
 data class OppgaveArrangor(
