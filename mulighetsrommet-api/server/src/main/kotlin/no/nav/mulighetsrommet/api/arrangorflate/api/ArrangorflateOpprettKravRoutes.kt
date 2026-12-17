@@ -50,6 +50,7 @@ import no.nav.mulighetsrommet.api.responses.PaginatedResponse
 import no.nav.mulighetsrommet.api.responses.ValidationError
 import no.nav.mulighetsrommet.api.responses.respondWithStatusResponse
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
+import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
@@ -92,7 +93,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
     val clamAvClient: ClamAvClient by inject()
     val featureToggleService: FeatureToggleService by inject()
 
-    fun tilgjengeligeTilsagn(tiltak: ArrangorflateTiltak) = db.session {
+    fun tilgjengeligeTilsagn(tiltak: ArrangorflateTiltak): List<Tilsagn> = db.session {
         val typer = if (tiltak.prismodell.type == PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED) {
             listOf(TilsagnType.INVESTERING)
         } else {
@@ -105,6 +106,10 @@ fun Route.arrangorflateOpprettKravRoutes() {
             gjennomforingId = tiltak.id,
         )
     }
+
+    fun velgTilsagnEnabled(relevanteTilsagn: List<Tilsagn>): Boolean = featureToggleService.isEnabled(
+        FeatureToggle.ARRANGORFLATE_VELG_TILSAGN,
+    ) && relevanteTilsagn.any { it.deltakere.isNotEmpty() }
 
     fun requireGjennomforingTilArrangor(
         tiltak: ArrangorflateTiltak,
@@ -204,23 +209,20 @@ fun Route.arrangorflateOpprettKravRoutes() {
 
             val stegListe = getVeiviserSteg(tiltak)
 
-            val tilsagn = tilgjengeligeTilsagn(tiltak).map {
-                ArrangorflateTilsagnDto.from(
-                    it,
-                    arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
-                )
-            }
-
+            val tilsagn = tilgjengeligeTilsagn(tiltak)
             // TODO: Inkluder filtrering på eksisternde utbetalinger
             // val tidligereUtbetalingsPerioder = db.session { queries.utbetaling.getByGjennomforing(gjennomforing.id) }.map { it.periode }.toSet()
             val innsendingsinformasjon = OpprettKravInnsendingSteg.from(
                 gyldigTilsagnPeriode,
                 tiltak,
-                tilsagn,
+                tilsagn.map {
+                    ArrangorflateTilsagnDto.from(
+                        it,
+                        arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
+                    )
+                },
                 tidligereUtbetalinger = emptyList(),
-                velgTilsagnEnabled = featureToggleService.isEnabled(
-                    FeatureToggle.ARRANGORFLATE_VELG_TILSAGN,
-                ),
+                velgTilsagnEnabled = velgTilsagnEnabled(tilsagn),
             )
 
             val kontonummer = arrangorflateService.getKontonummer(tiltak.arrangor.organisasjonsnummer)
@@ -328,7 +330,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
                         gyldigTilsagnPeriode = gyldigTilsagnPeriode,
                         tilsagnIds = tilsagn.map { it.id }.toSet(),
                         harTilsagnMedDeltakere = tilsagn.any { it.deltakere.isNotEmpty() },
-                        velgTilsagnEnabled = featureToggleService.isEnabled(FeatureToggle.ARRANGORFLATE_VELG_TILSAGN),
+                        velgTilsagnEnabled = velgTilsagnEnabled(tilsagn),
                     )
                     ArrangorflateUtbetalingValidator
                         .validateOpprettKravArrangorflate(ctx, request)
@@ -406,7 +408,7 @@ data class OpprettKravInnsendingSteg(
                 definisjonsListe = getInnsendingsInformasjon(tiltak),
                 tilsagn = tilsagn,
                 datoVelger = datoVelger,
-                velgTilsagnEnabled = tilsagn.any { it.deltakere.isNotEmpty() } && velgTilsagnEnabled,
+                velgTilsagnEnabled = velgTilsagnEnabled,
             )
         }
 
