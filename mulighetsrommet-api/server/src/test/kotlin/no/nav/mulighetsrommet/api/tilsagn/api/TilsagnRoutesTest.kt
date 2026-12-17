@@ -188,7 +188,7 @@ class TilsagnRoutesTest : FunSpec({
                 "gjennomforingId=$gjennomforingId&kostnadssteder=0502" to listOf("A-2025/1-2"),
                 "gjennomforingId=$gjennomforingId&kostnadssteder=0400&kostnadssteder=0502" to listOf("A-2025/1-1", "A-2025/1-2"),
                 "gjennomforingId=$gjennomforingId&kostnadssteder=0400&kostnadssteder=0400" to listOf("A-2025/1-1"),
-                "gjennomforingId=$gjennomforingId&kostnadssteder=9999" to emptyList(),
+                "gjennomforingId=$gjennomforingId&kostnadssteder=0000" to emptyList(),
                 "gjennomforingId=$gjennomforingId&kostnadssteder=0400&statuser=GODKJENT" to listOf("A-2025/1-1"),
                 "gjennomforingId=$gjennomforingId&kostnadssteder=0502&statuser=GODKJENT" to emptyList(),
                 "kostnadssteder=0400&gjennomforingId=${UUID.randomUUID()}" to emptyList(),
@@ -319,7 +319,7 @@ class TilsagnRoutesTest : FunSpec({
             val kostnadsstedCases = listOf(
                 NavEnhetNummer("0502") to NavEnhetNummer("0502"),
                 NavEnhetNummer("0400") to null,
-                NavEnhetNummer("9999") to null,
+                NavEnhetNummer("0000") to null,
                 null to null,
             )
 

@@ -6,7 +6,7 @@ import { DelMedBruker } from "@/apps/modia/delMedBruker/DelMedBruker";
 import { Tilbakeknapp } from "@/components/tilbakeknapp/Tilbakeknapp";
 import { ViewTiltakDetaljer } from "@/layouts/ViewTiltakDetaljer";
 import { Alert } from "@navikt/ds-react";
-import { Innsatsgruppe, NavEnhetType } from "@arbeidsmarkedstiltak/api-client";
+import { Innsatsgruppe, NavEnhetEgenskap } from "@arbeidsmarkedstiltak/api-client";
 import { ArbeidsmarkedstiltakErrorBoundary } from "@/ErrorBoundary";
 import { PersonvernContainer } from "@/components/personvern/PersonvernContainer";
 import { SidemenyLenker } from "@/components/sidemeny/SidemenyLenker";
@@ -42,9 +42,9 @@ export function PreviewArbeidsmarkedstiltakDetaljer() {
                 enheter: [
                   {
                     navn: "{GEOGRAFISK_ENHET}",
+                    egenskaper: [NavEnhetEgenskap.GEOGRAFISK_ENHET],
                     enhetsnummer: "0",
                     overordnetEnhet: "0100",
-                    type: NavEnhetType.LOKAL,
                   },
                 ],
               }}

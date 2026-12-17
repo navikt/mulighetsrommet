@@ -27,7 +27,6 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassS
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
-import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
@@ -46,6 +45,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import no.nav.mulighetsrommet.api.domain.testing.fixture.toKodeverkDto as toDto
 
 class GjennomforingDetaljerServiceTest : FunSpec({
     val norskIdent = NorskIdent("12345678910")

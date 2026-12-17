@@ -51,7 +51,9 @@ export function RedigerTiltakBeskrivelsePage() {
 }
 
 function toDefaultValues(ig: TiltakBeskrivelseDto): TiltakBeskrivelseFormInput {
-  const navRegioner = ig.veilederinfo.kontorstruktur.map((k) => k.region.enhetsnummer);
+  const navRegioner = ig.veilederinfo.kontorstruktur
+    .filter((k) => k.region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+    .map((k) => k.region.enhetsnummer);
   const navKontorer = ig.veilederinfo.kontorstruktur
     .flatMap((k) => k.kontorer)
     .filter((k) => k.type === KontorstrukturKontortype.LOKAL)
@@ -152,3 +154,4 @@ function RedigerForm({ tiltakBeskrivelse }: { tiltakBeskrivelse: TiltakBeskrivel
     </FormProvider>
   );
 }
+import { NavEnhetEgenskap } from "@tiltaksadministrasjon/api-client";

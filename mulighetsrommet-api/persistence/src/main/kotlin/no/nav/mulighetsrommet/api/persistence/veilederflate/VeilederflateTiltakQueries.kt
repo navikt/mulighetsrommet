@@ -5,6 +5,7 @@ import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.clients.norg2.Norg2Type
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
 import no.nav.mulighetsrommet.api.veilederflate.EstimertVentetid
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateArrangor
 import no.nav.mulighetsrommet.api.veilederflate.VeilederflateArrangorKontaktperson
@@ -102,7 +103,7 @@ class VeilederflateTiltakQueries(private val session: Session) : VeilederflateTi
                 where doc_enhet ->> 'enhetsnummer' = any(:brukers_enheter)
                    or (jsonb_array_length(nav_enheter_json) = 1
                        and doc_enhet ->> 'enhetsnummer' in (
-                           select overordnet_enhet from nav_enhet
+                           select overordnet_enhet from nav_enhet_kodeverk
                            where enhetsnummer = any(:brukers_enheter)
                              and overordnet_enhet is not null
                        )))
@@ -186,7 +187,16 @@ private fun toVeilederflateTiltakBeskrivelse(row: Row): VeilederflateTiltakBeskr
     val arrangorId = row.uuidOrNull("arrangor_id")
 
     val navEnheter = row.stringOrNull("nav_enheter_json")
-        ?.let { Json.decodeFromString<List<VeilederflateTiltakBeskrivelse.NavEnhet>>(it) }
+        ?.let { json ->
+            Json.decodeFromString<List<NavEnhetDto>>(json).map {
+                VeilederflateTiltakBeskrivelse.NavEnhet(
+                    enhetsnummer = it.enhetsnummer,
+                    navn = it.navn,
+                    overordnetEnhet = it.overordnetEnhet,
+                    egenskaper = it.egenskaper,
+                )
+            }
+        }
         ?: emptyList()
 
     return VeilederflateTiltakBeskrivelse(

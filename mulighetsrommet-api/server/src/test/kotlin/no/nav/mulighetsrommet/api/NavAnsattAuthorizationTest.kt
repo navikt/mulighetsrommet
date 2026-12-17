@@ -29,7 +29,7 @@ class NavAnsattAuthorizationTest : FunSpec({
 
     val domain = MulighetsrommetTestDomain(
         ansatte = listOf(NavAnsattFixture.DonaldDuck),
-        navEnheter = listOf(NavEnhetFixtures.Innlandet),
+        norgEnheter = listOf(NavEnhetFixtures.Innlandet),
         arrangorer = listOf(),
     )
 

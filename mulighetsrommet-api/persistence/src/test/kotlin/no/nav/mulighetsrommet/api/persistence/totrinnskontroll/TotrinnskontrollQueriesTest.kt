@@ -186,7 +186,7 @@ class TotrinnskontrollQueriesTest : FunSpec({
 
     test("getDto returnerer navn for NavIdent behandletAv og besluttetAv") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet)
             repository.navAnsatt.save(NavAnsattFixture.DonaldDuck)
             repository.navAnsatt.save(NavAnsattFixture.MikkeMus)
 

@@ -33,10 +33,12 @@ export function TiltakBeskrivelseVeilederinformasjonForm({ lagredeKontaktpersone
   const { watch } = useFormContext<TiltakBeskrivelseFormValues>();
 
   const { data: kontorstruktur } = useKontorstruktur();
-  const regionOptions = kontorstruktur.map((k) => ({
-    value: k.region.enhetsnummer,
-    label: k.region.navn,
-  }));
+  const regionOptions = kontorstruktur
+    .filter((k) => k.region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA))
+    .map((k) => ({
+      value: k.region.enhetsnummer,
+      label: k.region.navn,
+    }));
   const navRegioner = watch("veilederinformasjon.navRegioner");
   const kontorOptions = getLokaleUnderenheterAsSelectOptions(navRegioner, kontorstruktur);
   const andreEnheterOptions = getAndreUnderenheterAsSelectOptions(navRegioner, kontorstruktur);
@@ -177,3 +179,4 @@ function NavKontaktpersonFields({
     </>
   );
 }
+import { NavEnhetEgenskap } from "@tiltaksadministrasjon/api-client";

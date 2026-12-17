@@ -5,6 +5,7 @@ import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import no.nav.mulighetsrommet.admin.tiltakbeskrivelse.TiltakBeskrivelseDto
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
@@ -80,17 +81,29 @@ class TiltakBeskrivelseValidatorTest : FunSpec({
     }
 
     context("validateVeilederinfo") {
-        test("ingen navRegioner gir valideringsfeil") {
-            val errors = TiltakBeskrivelseValidator.validate(
+        test("Modia-tilgjengelig barn kan lagres uten valgt region") {
+            val result = TiltakBeskrivelseValidator.validate(
                 validRequest.copy(veilederinformasjon = validVeilederinfo.copy(navRegioner = emptySet())),
                 validTiltakstype,
                 previous = null,
+                tilgjengeligeEnheter = validVeilederinfo.navKontorer,
+            ).shouldBeRight()
+
+            result.navEnheter shouldContainExactly validVeilederinfo.navKontorer.toList()
+        }
+
+        test("enhet uten Modia-tilgjengelighet avvises også når den sendes som region") {
+            val errors = TiltakBeskrivelseValidator.validate(
+                validRequest,
+                validTiltakstype,
+                previous = null,
+                tilgjengeligeEnheter = validVeilederinfo.navKontorer,
             ).shouldBeLeft()
 
             errors shouldContain FieldError.of(
-                "Du må velge minst én Nav-region fra avtalen",
+                "En eller flere Nav-enheter er ikke tilgjengelige i Modia",
                 TiltakBeskrivelseRequest::veilederinformasjon,
-                TiltakBeskrivelseRequest.VeilederinfoRequest::navRegioner,
+                TiltakBeskrivelseRequest.VeilederinfoRequest::navKontorer,
             )
         }
 

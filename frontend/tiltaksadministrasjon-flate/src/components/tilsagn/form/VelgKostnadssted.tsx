@@ -2,7 +2,7 @@ import { FormCombobox } from "@/components/skjema/FormCombobox";
 import { tilsagnTekster } from "../TilsagnTekster";
 import { FieldPath, FieldValues } from "react-hook-form";
 import { ReactNode } from "react";
-import { RegionKostnadssteder } from "@tiltaksadministrasjon/api-client";
+import { RegionKostnadssteder } from "@/api/enhet/useKostnadssteder";
 import { useKostnadssteder } from "@/api/enhet/useKostnadssteder";
 
 interface Props<T extends FieldValues> {

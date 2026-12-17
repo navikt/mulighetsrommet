@@ -6,6 +6,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import no.nav.mulighetsrommet.admin.AdminDatabase
+import no.nav.mulighetsrommet.admin.kostnadssted.Kostnadssted
 import no.nav.mulighetsrommet.admin.navansatt.EntraGroupNavAnsattRolleMapping
 import no.nav.mulighetsrommet.api.clients.msgraph.EntraNavAnsatt
 import no.nav.mulighetsrommet.api.clients.msgraph.MsGraphClient
@@ -148,7 +149,7 @@ class NavAnsattService(
     }
 
     private fun withKostnadssteder(enhetsnummer: NavEnhetNummer): Set<NavEnhetNummer> = db.session {
-        queries.kostnadssted.getAll(regioner = listOf(enhetsnummer))
+        Kostnadssted.fromNavEnheter(repository.navEnhet.getAll(), regioner = listOf(enhetsnummer))
             .mapTo(mutableSetOf()) { it.enhetsnummer }
             .plus(enhetsnummer)
     }

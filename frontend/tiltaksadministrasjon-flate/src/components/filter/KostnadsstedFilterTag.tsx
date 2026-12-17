@@ -1,5 +1,4 @@
-import { RegionKostnadssteder } from "@tiltaksadministrasjon/api-client";
-import { useKostnadssteder } from "@/api/enhet/useKostnadssteder";
+import { RegionKostnadssteder, useKostnadssteder } from "@/api/enhet/useKostnadssteder";
 import { Chips } from "@navikt/ds-react";
 import { useKostnadsstedTracking } from "@/sporing/useKostnadsstedTracking";
 

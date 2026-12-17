@@ -9,6 +9,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.util.getValue
 import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerService
+import no.nav.mulighetsrommet.admin.kostnadssted.Kostnadssted
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
@@ -164,7 +165,7 @@ fun Route.tilsagnRoutesBeregning() {
                     )
             }
 
-            val kostnadssteder = db.session { queries.kostnadssted.getAll() }
+            val kostnadssteder = db.session { Kostnadssted.fromNavEnheter(queries.navEnhet.getAll()) }
                 .map { it.enhetsnummer }
                 .toSet()
             val defaultsWithValidKostnadssted = defaults.copy(

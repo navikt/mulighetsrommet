@@ -26,7 +26,7 @@ select tilsagn.id,
        gjennomforing.lopenummer          as gjennomforing_lopenummer,
        gjennomforing.navn                as gjennomforing_navn,
        nav_enhet.navn                    as kostnadssted_navn,
-       nav_enhet.overordnet_enhet        as kostnadssted_overordnet_enhet,
+       kodeverk.overordnet_enhet         as kostnadssted_overordnet_enhet,
        nav_enhet.type                    as kostnadssted_type,
        nav_enhet.status                  as kostnadssted_status,
        arrangor.id                       as arrangor_id,
@@ -39,6 +39,7 @@ select tilsagn.id,
        gjennomforing.gjennomforing_type  as gjennomforing_type
 from tilsagn
          inner join nav_enhet on nav_enhet.enhetsnummer = tilsagn.kostnadssted
+         left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = tilsagn.kostnadssted
          inner join gjennomforing on gjennomforing.id = tilsagn.gjennomforing_id
          inner join arrangor on arrangor.id = gjennomforing.arrangor_id
          inner join tiltakstype on tiltakstype.id = gjennomforing.tiltakstype_id

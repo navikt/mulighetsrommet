@@ -5,9 +5,8 @@ import { Kontorstruktur, RegionKostnadssteder } from "@tiltaksadministrasjon/api
 export const enhetHandlers = [
   http.get<PathParams, RegionKostnadssteder[]>(
     "*/api/tiltaksadministrasjon/kodeverk/kostnadssteder",
-    () => HttpResponse.json(Object.values(kostnadssteder)),
+    () => HttpResponse.json(kostnadssteder),
   ),
-
   http.get<PathParams, Kontorstruktur[]>(
     "*/api/tiltaksadministrasjon/kodeverk/kontorstruktur",
     () => HttpResponse.json(Object.values(kontorstruktur)),

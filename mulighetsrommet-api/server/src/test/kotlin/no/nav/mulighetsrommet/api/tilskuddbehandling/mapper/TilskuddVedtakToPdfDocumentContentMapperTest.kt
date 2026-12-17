@@ -61,7 +61,7 @@ class TilskuddVedtakToPdfDocumentContentMapperTest : FunSpec({
     beforeEach {
         MulighetsrommetTestDomain(
             tiltakstyper = listOf(TiltakstypeFixtures.HoyereUtdanning),
-            navEnheter = listOf(NavEnhetFixtures.Innlandet),
+            norgEnheter = listOf(NavEnhetFixtures.Innlandet),
             ansatte = listOf(DonaldDuck, MikkeMus),
             arrangorer = listOf(ArrangorFixtures.underenhet1),
             gjennomforinger = listOf(HoyereUtdanning),

@@ -71,7 +71,7 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
     )
 
     val domain = MulighetsrommetTestDomain(
-        navEnheter = listOf(
+        norgEnheter = listOf(
             NavEnhetFixtures.Innlandet,
             NavEnhetFixtures.Gjovik,
             NavEnhetFixtures.Oslo,

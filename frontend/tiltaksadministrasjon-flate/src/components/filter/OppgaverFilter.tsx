@@ -10,7 +10,7 @@ import { OppgaveType } from "@tiltaksadministrasjon/api-client";
 import { OppgaveTypeFilter } from "@/components/filter/OppgaveTypeFilter";
 import { GjennomforingTiltakstypeFilter } from "./GjennomforingTiltakstypeFilter";
 import { ArrangorerFilter } from "./ArrangorerFilter";
-import { KontorstrukturOgKostnadsstedFilter } from "./KontorstrukturOgKostnadsstedFilter";
+import { NavEnhetFilter } from "./NavEnhetFilter";
 
 interface Props {
   filter: OppgaverFilterType;
@@ -54,7 +54,7 @@ export function OppgaverFilter({ filter, updateFilter, lagredeFilterOversikt }: 
           setAccordionsOpen([...addOrRemove(accordionsOpen, "navEnhet")]);
         }}
       >
-        <KontorstrukturOgKostnadsstedFilter
+        <NavEnhetFilter
           value={filter.navEnheter}
           onChange={(navEnheter) => {
             updateFilter({ navEnheter });

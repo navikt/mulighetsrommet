@@ -157,7 +157,7 @@ export type PrismodellValues = z.infer<typeof PrismodellSchema>;
 export const VeilederinformasjonSchema = z.object({
   beskrivelse: z.string().nullable(),
   faneinnhold: FaneinnholdSchema.nullable(),
-  navRegioner: z.string().array().nonempty({ message: "Du må velge minst én region" }),
+  navRegioner: z.string().array(),
   navKontorer: z.string().array(),
   navAndreEnheter: z.string().array(),
 });

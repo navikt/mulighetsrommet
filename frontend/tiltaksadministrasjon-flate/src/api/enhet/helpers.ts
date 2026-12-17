@@ -2,6 +2,7 @@ import {
   Kontorstruktur,
   KontorstrukturKontor,
   KontorstrukturKontortype,
+  NavEnhetEgenskap,
 } from "@tiltaksadministrasjon/api-client";
 
 export function getLokaleUnderenheterAsSelectOptions(
@@ -32,12 +33,23 @@ function getUnderenheterAsSelectOptionsBy(
   predicate: (item: KontorstrukturKontor) => boolean,
 ) {
   return regioner
-    .filter(({ region }) => valgteRegioner.includes(region.enhetsnummer))
-    .flatMap(({ kontorer }) =>
-      kontorer.filter(predicate).map((enhet) => ({
-        value: enhet.enhetsnummer,
-        label: enhet.navn,
-      })),
+    .filter(
+      ({ region }) =>
+        valgteRegioner.includes(region.enhetsnummer) ||
+        !region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+    )
+    .flatMap(({ region, kontorer }) =>
+      kontorer
+        .filter(
+          (enhet) =>
+            predicate(enhet) && enhet.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA),
+        )
+        .map((enhet) => ({
+          value: enhet.enhetsnummer,
+          label: region.egenskaper.includes(NavEnhetEgenskap.TILGJENGELIG_I_MODIA)
+            ? enhet.navn
+            : `${region.navn}: ${enhet.navn}`,
+        })),
     );
 }
 

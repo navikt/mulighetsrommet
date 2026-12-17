@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Laster } from "@/components/laster/Laster";
 import UtbetalingBeregning from "./UtbetalingBeregning";
 import { useUtbetalingBeregning } from "@/pages/gjennomforing/utbetaling/utbetalingPageLoader";
-import { NavEnhetFilter } from "@/components/filter/NavEnhetFilter";
+import { KontorstrukturNavEnhetFilter } from "@/components/filter/KontorstrukturNavEnhetFilter";
 import { Kontorstruktur } from "@tiltaksadministrasjon/api-client";
 
 interface Props {
@@ -28,7 +28,11 @@ export function UtbetalingBeregningModal({ utbetalingId, modalOpen, onClose }: P
             <Heading size="xsmall" level="3" spacing>
               Oppfølgingsenhet
             </Heading>
-            <NavEnhetFilter value={navEnheter} onChange={setNavEnheter} regioner={regioner} />
+            <KontorstrukturNavEnhetFilter
+              value={navEnheter}
+              onChange={setNavEnheter}
+              regioner={regioner}
+            />
           </VStack>
           <Suspense fallback={<Laster tekst="Laster..." />}>
             <UtbetalingBeregningInner

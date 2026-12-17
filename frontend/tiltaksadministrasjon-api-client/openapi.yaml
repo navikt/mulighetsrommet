@@ -5298,9 +5298,24 @@ components:
           type: string
         enhetsnummer:
           type: string
+        egenskaper:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavEnhetEgenskap"
+          uniqueItems: true
+        utilgjengelig:
+          type: boolean
       required:
+      - egenskaper
       - enhetsnummer
       - navn
+      - utilgjengelig
+    NavEnhetEgenskap:
+      type: string
+      enum:
+      - TILGJENGELIG_I_MODIA
+      - KOSTNADSSTED
+      - GEOGRAFISK_ENHET
     Kontorstruktur.Kontor:
       type: object
       properties:
@@ -5310,10 +5325,19 @@ components:
           type: string
         type:
           $ref: "#/components/schemas/Kontorstruktur.Kontortype"
+        egenskaper:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavEnhetEgenskap"
+          uniqueItems: true
+        utilgjengelig:
+          type: boolean
       required:
+      - egenskaper
       - enhetsnummer
       - navn
       - type
+      - utilgjengelig
     Kontorstruktur.Kontortype:
       type: string
       enum:
@@ -6874,50 +6898,23 @@ components:
           type: string
         enhetsnummer:
           type: string
-        type:
-          $ref: "#/components/schemas/NavEnhetType"
         overordnetEnhet:
           type:
           - "null"
           - string
+        egenskaper:
+          type: array
+          items:
+            $ref: "#/components/schemas/NavEnhetEgenskap"
+          uniqueItems: true
+        utilgjengelig:
+          type: boolean
       required:
+      - egenskaper
       - enhetsnummer
       - navn
       - overordnetEnhet
-      - type
-    NavEnhetType:
-      type: string
-      enum:
-      - KO
-      - FYLKE
-      - TILTAK
-      - AAREG
-      - ALS
-      - ARK
-      - DIR
-      - DOKSENTER
-      - EKSTERN
-      - FORVALTNING
-      - FPY
-      - HELFO
-      - HMS
-      - INNKREV
-      - INTRO
-      - IT
-      - KLAGE
-      - KONTAKT
-      - KONTROLL
-      - LOKAL
-      - OKONOMI
-      - OTENESTE
-      - OPPFUTLAND
-      - OTENESE
-      - RIKSREV
-      - ROBOT
-      - ROL
-      - TILLIT
-      - UTLAND
-      - YTA
+      - utilgjengelig
     AvvistGrunn:
       type: string
       enum:

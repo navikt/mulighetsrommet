@@ -18,7 +18,7 @@ import {
   GjennomforingType,
 } from "@tiltaksadministrasjon/api-client";
 import { GjennomforingTiltakstypeFilter } from "@/components/filter/GjennomforingTiltakstypeFilter";
-import { KontorstrukturFilter } from "@/components/filter/KontorstrukturFilter";
+import { NavEnhetFilter } from "@/components/filter/NavEnhetFilter";
 import { ArrangorerFilter } from "./ArrangorerFilter";
 import { gjennomforingTypeToString } from "@/utils/Utils";
 import { DebouncedSearch } from "./DebouncedSearch";
@@ -89,7 +89,7 @@ export function GjennomforingFilter({
           open={accordionsOpen.includes("navEnhet")}
           onClick={() => toggleAccordion("navEnhet")}
         >
-          <KontorstrukturFilter
+          <NavEnhetFilter
             value={filter.navEnheter}
             onChange={(navEnheter) => {
               updateFilter({ navEnheter, page: 1 });

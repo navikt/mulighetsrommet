@@ -13,6 +13,7 @@ import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseReq
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
+import no.nav.mulighetsrommet.admin.navenhet.validateTilgjengeligeEnheter
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.QueryContext
@@ -33,7 +34,6 @@ import no.nav.mulighetsrommet.api.domain.avtale.OpsjonLoggStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
-import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.gjennomforing.task.InitialLoadGjennomforinger
 import no.nav.mulighetsrommet.api.tilsagn.model.GyldigTilsagnPeriode
 import no.nav.mulighetsrommet.model.Agent
@@ -190,8 +190,12 @@ class AvtaleService(
         db.transaction {
             val previous = getOrError(avtaleId)
 
+            queries.navEnhet.validateTilgjengeligeEnheter(request.navEnheter, "/veilederinformasjon/navKontorer").bind()
             val navEnheter = request.navEnheter.mapNotNull {
-                queries.enhet.get(it)?.toDto()
+                queries.navEnhet.getModiaDto(it)
+            }
+            if (navEnheter.map { it.enhetsnummer }.toSet() != request.navEnheter.toSet()) {
+                raise(listOf(FieldError("/veilederinformasjon/navKontorer", "En eller flere Nav-enheter er ikke tilgjengelige i kodeverket")))
             }
             val validatedNavEnheter = AvtaleValidator.validateNavEnheter(navEnheter).bind()
             val veilederinfo = Avtale.VeilederInfo(
@@ -402,7 +406,12 @@ class AvtaleService(
     ): Either<List<FieldError>, AvtaleValidator.Ctx> = either {
         val tiltakstype = queries.tiltakstype.getByTiltakskode(request.tiltakskode)
         val administratorer = request.administratorer.mapNotNull { queries.ansatt.get(it) }
-        val navEnheter = navEnheter.mapNotNull { queries.enhet.get(it)?.toDto() }
+        queries.navEnhet.validateTilgjengeligeEnheter(navEnheter, "/veilederinformasjon/navKontorer").bind()
+        val valgteEnheter = navEnheter.toSet()
+        val navEnheter = navEnheter.mapNotNull { queries.navEnhet.getModiaDto(it) }
+        if (navEnheter.map { it.enhetsnummer }.toSet() != valgteEnheter) {
+            raise(listOf(FieldError("/veilederinformasjon/navKontorer", "En eller flere Nav-enheter er ikke tilgjengelige i kodeverket")))
+        }
 
         val arrangor = request.arrangor?.let {
             val (hovedenhet, underenheter) = syncArrangorerFromBrreg(it.hovedenhet, it.underenheter).bind()

@@ -22,21 +22,28 @@ select gjennomforing.id,
        ansvarlig_enhet.navn                     as ansvarlig_enhet_navn,
        ansvarlig_enhet.type                     as ansvarlig_enhet_type,
        ansvarlig_enhet_overordnet.enhetsnummer  as ansvarlig_enhet_overordnet_enhetsnummer,
-       ansvarlig_enhet_overordnet.navn          as ansvarlig_enhet_overordnet_navn
+       ansvarlig_enhet_overordnet.navn          as ansvarlig_enhet_overordnet_navn,
+       ansvarlig_enhet_kodeverk.overordnet_enhet as ansvarlig_enhet_overordnet_gruppe_id,
+       coalesce(ansvarlig_gruppe.navn, ansvarlig_enhet_overordnet.navn) as ansvarlig_enhet_overordnet_gruppe_navn,
+       coalesce('GEOGRAFISK_ENHET' = any(ansvarlig_enhet_kodeverk.egenskaper), false) as ansvarlig_enhet_geografisk
 from gjennomforing
          join tiltakstype on gjennomforing.tiltakstype_id = tiltakstype.id
          join arrangor on arrangor.id = gjennomforing.arrangor_id
          left join nav_enhet ansvarlig_enhet on ansvarlig_enhet.enhetsnummer = gjennomforing.ansvarlig_enhet
+         left join nav_enhet_kodeverk ansvarlig_enhet_kodeverk on ansvarlig_enhet_kodeverk.enhetsnummer = gjennomforing.ansvarlig_enhet
+         left join nav_enhet_kodeverk ansvarlig_gruppe on ansvarlig_gruppe.enhetsnummer = ansvarlig_enhet_kodeverk.overordnet_enhet
          left join nav_enhet ansvarlig_enhet_overordnet
-                   on ansvarlig_enhet_overordnet.enhetsnummer = ansvarlig_enhet.overordnet_enhet
+                   on ansvarlig_enhet_overordnet.enhetsnummer = ansvarlig_enhet_kodeverk.overordnet_enhet
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(
-                                                   'enhetsnummer', enhet.enhetsnummer,
-                                                   'navn', enhet.navn,
-                                                   'type', enhet.type,
-                                                   'overordnetEnhet', enhet.overordnet_enhet
+                                                   'enhetsnummer', gjennomforing_enhet.enhetsnummer,
+                                                    'navn', coalesce(kodeverk.navn, norg.navn),
+                                                    'utilgjengelig', kodeverk.enhetsnummer is null,
+                                                   'egenskaper', coalesce(kodeverk.egenskaper, '{}'::text[]),
+                                                    'overordnetEnhet', case when kodeverk.enhetsnummer is null then norg.overordnet_enhet else kodeverk.overordnet_enhet end
                                            )
                                    ) as nav_enheter_json
                             from gjennomforing_nav_enhet gjennomforing_enhet
-                                     join nav_enhet enhet on enhet.enhetsnummer = gjennomforing_enhet.enhetsnummer
+                                      left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = gjennomforing_enhet.enhetsnummer
+                                      left join nav_enhet norg on norg.enhetsnummer = gjennomforing_enhet.enhetsnummer
                             where gjennomforing_id = gjennomforing.id) on true;

@@ -5,10 +5,9 @@ import io.kotest.core.spec.style.FunSpec
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetStatus
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
-import no.nav.mulighetsrommet.api.domain.navenhet.toDto
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
@@ -29,6 +28,7 @@ import no.nav.tiltak.okonomi.BestillingStatusType
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
+import no.nav.mulighetsrommet.api.domain.testing.fixture.toKodeverkDto as toDto
 
 class BekreftelsesbrevToPdfDocumentContentMapperTest : FunSpec({
     val jsonPrettyPrint = Json {
@@ -101,7 +101,7 @@ class BekreftelsesbrevToPdfDocumentContentMapperTest : FunSpec({
             bestillingsnummer = "A-2026/9999-1",
             status = BestillingStatusType.AKTIV,
         ),
-        kostnadssted = NavEnhet(
+        kostnadssted = NorgEnhet(
             enhetsnummer = NavEnhetNummer("0387"),
             navn = "Nav tiltak Oslo",
             type = NavEnhetType.TILTAK,

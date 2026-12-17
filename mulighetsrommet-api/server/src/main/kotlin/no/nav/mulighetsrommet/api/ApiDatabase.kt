@@ -22,9 +22,9 @@ import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerQueries
 import no.nav.mulighetsrommet.api.persistence.endringshistorikk.EndringshistorikkQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.EnkeltplassPrisendringQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
-import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattQueries
 import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
+import no.nav.mulighetsrommet.api.persistence.navenhet.NorgEnhetQueries
 import no.nav.mulighetsrommet.api.persistence.opplaring.OpplaringKategoriseringQueries
 import no.nav.mulighetsrommet.api.persistence.redaksjoneltinnhold.RedaksjoneltInnholdLenkeQueries
 import no.nav.mulighetsrommet.api.persistence.tiltak.AdminTiltakstypeQueries
@@ -78,8 +78,8 @@ open class QueryContext(open val session: Session, topics: KafkaTopics) {
     val outbox by lazy { OutboxEventPublisher(session, topics) }
 
     inner class Queries {
-        val enhet = NavEnhetQueries(session)
-        val kostnadssted = KostnadsstedQueries(session)
+        val enhet = NorgEnhetQueries(session)
+        val navEnhet = NavEnhetQueries(session)
         val ansatt = NavAnsattQueries(session)
         val arrangor = ArrangorQueries(session)
         val tiltakstype = AdminTiltakstypeQueries(session)

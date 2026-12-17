@@ -29,6 +29,7 @@ import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorizationError
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiBeslutningContext
+import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetEgenskap
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.tilsagn.db.TilsagnDbo
@@ -108,6 +109,14 @@ class TilsagnService(
             }
 
             val previous = queries.tilsagn.getAndAcquireLockOrNull(request.id)
+
+            if (request.kostnadssted != null && queries.navEnhet.get(request.kostnadssted)?.egenskaper?.contains(NavEnhetEgenskap.KOSTNADSSTED) != true) {
+                raise(
+                    TilsagnError.Valideringsfeil(
+                        FieldError.of("Enheten kan ikke velges som kostnadssted", TilsagnRequest::kostnadssted).nel(),
+                    ),
+                )
+            }
 
             request.deltakere?.takeIf { it.isNotEmpty() }?.let { deltakere ->
                 val gyldigeDeltakere = repository.deltaker.getByGjennomforing(gjennomforing.id).map { it.id }.toSet()

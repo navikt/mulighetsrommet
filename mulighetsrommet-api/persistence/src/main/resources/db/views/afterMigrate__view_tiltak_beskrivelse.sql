@@ -35,14 +35,16 @@ from tiltak_beskrivelse ig
                             where adm.tiltak_beskrivelse_id = ig.id) on true
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(
-                                                   'enhetsnummer', enhet.enhetsnummer,
-                                                   'navn', enhet.navn,
-                                                   'type', enhet.type,
-                                                   'overordnetEnhet', enhet.overordnet_enhet
+                                                   'enhetsnummer', ig_enhet.enhetsnummer,
+                                                    'navn', coalesce(kodeverk.navn, norg.navn),
+                                                    'utilgjengelig', kodeverk.enhetsnummer is null,
+                                                   'egenskaper', coalesce(kodeverk.egenskaper, '{}'::text[]),
+                                                    'overordnetEnhet', case when kodeverk.enhetsnummer is null then norg.overordnet_enhet else kodeverk.overordnet_enhet end
                                            )
                                    ) as nav_enheter_json
                             from tiltak_beskrivelse_nav_enhet ig_enhet
-                                     join nav_enhet enhet on enhet.enhetsnummer = ig_enhet.enhetsnummer
+                                      left join nav_enhet_kodeverk kodeverk on kodeverk.enhetsnummer = ig_enhet.enhetsnummer
+                                      left join nav_enhet norg on norg.enhetsnummer = ig_enhet.enhetsnummer
                             where ig_enhet.tiltak_beskrivelse_id = ig.id) on true
          left join lateral (select jsonb_agg(
                                            jsonb_build_object(

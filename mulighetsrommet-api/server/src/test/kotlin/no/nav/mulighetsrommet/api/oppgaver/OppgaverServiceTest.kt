@@ -22,7 +22,6 @@ import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
-import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures.underenhet1
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
@@ -67,6 +66,7 @@ import no.nav.mulighetsrommet.oppgaver.OppgaverService
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import no.nav.mulighetsrommet.api.domain.testing.fixture.toKodeverkDto as toDto
 
 class OppgaverServiceTest : FunSpec({
     val database = extension(ApiDatabaseTestListener())
@@ -315,7 +315,7 @@ class OppgaverServiceTest : FunSpec({
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1),
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 tilsagn = listOf(
                     TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Innlandet.enhetsnummer),
                     TilsagnFixtures.Tilsagn2.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer),
@@ -380,7 +380,7 @@ class OppgaverServiceTest : FunSpec({
                 tiltakstyper = listOf(TiltakstypeFixtures.AFT),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1),
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 tilsagn = listOf(
                     TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Innlandet.enhetsnummer),
                     TilsagnFixtures.Tilsagn2.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer),
@@ -578,7 +578,7 @@ class OppgaverServiceTest : FunSpec({
             val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -665,7 +665,7 @@ class OppgaverServiceTest : FunSpec({
             val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, underenhet1),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1),
@@ -699,7 +699,7 @@ class OppgaverServiceTest : FunSpec({
             val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, underenhet1),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1),
@@ -753,7 +753,7 @@ class OppgaverServiceTest : FunSpec({
             val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, underenhet1),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1),
@@ -813,7 +813,7 @@ class OppgaverServiceTest : FunSpec({
             val service = OppgaverService(database.api, personaliaService)
             MulighetsrommetTestDomain(
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -980,7 +980,7 @@ class OppgaverServiceTest : FunSpec({
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, underenhet1),
                 avtaler = listOf(AvtaleFixtures.AFT, AvtaleFixtures.VTA),
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -1116,7 +1116,7 @@ class OppgaverServiceTest : FunSpec({
         test("avbrytelsesoppgave krever attestant ved ansvarlig enhet, ikke tilsagnets kostnadssted") {
             val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 avtaler = listOf(AvtaleFixtures.AFT),
                 gjennomforinger = listOf(AFT1.copy(ansvarligEnhet = NavEnhetFixtures.Oslo.enhetsnummer)),
                 tilsagn = listOf(TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Innlandet.enhetsnummer)),
@@ -1158,7 +1158,7 @@ class OppgaverServiceTest : FunSpec({
         test("Skal bruke gjennomføringens Nav-enheter for utbetaling uten tilsagn") {
             MulighetsrommetTestDomain(
                 avtaler = listOf(AvtaleFixtures.AFT),
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -1202,7 +1202,7 @@ class OppgaverServiceTest : FunSpec({
                 ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
                 arrangorer = listOf(ArrangorFixtures.hovedenhet, underenhet1),
                 avtaler = listOf(AvtaleFixtures.AFT, AvtaleFixtures.VTA),
-                navEnheter = listOf(
+                norgEnheter = listOf(
                     NavEnhetFixtures.Innlandet,
                     NavEnhetFixtures.Gjovik,
                     NavEnhetFixtures.Oslo,
@@ -1964,7 +1964,7 @@ class OppgaverServiceTest : FunSpec({
             )
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 gjennomforinger = listOf(enkeltplassInnlandet, enkeltplassOslo),
                 deltakere = listOf(
                     DeltakerFixtures.createDeltaker(
@@ -2043,7 +2043,7 @@ class OppgaverServiceTest : FunSpec({
             )
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
             ) {
                 queries.tilskuddBehandling.upsert(behandling)
@@ -2093,7 +2093,7 @@ class OppgaverServiceTest : FunSpec({
                 ),
             )
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
             ) {
                 queries.tilskuddBehandling.upsert(behandling)
@@ -2235,7 +2235,7 @@ class OppgaverServiceTest : FunSpec({
             )
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
             ) {
                 queries.tilskuddBehandling.upsert(TilskuddFixtures.Behandling)
@@ -2273,7 +2273,7 @@ class OppgaverServiceTest : FunSpec({
             )
 
             MulighetsrommetTestDomain(
-                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                norgEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
                 gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo, GjennomforingDboFixtures.EnkelFagOgYrke),
             ) {
                 queries.tilskuddBehandling.upsert(TilskuddFixtures.Behandling)

@@ -8,9 +8,9 @@ import no.nav.mulighetsrommet.admin.navansatt.NavAnsattDto
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
-import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhet
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetStatus
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhet
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NavIdent
@@ -19,7 +19,7 @@ import java.util.UUID
 class NavAnsattQueriesTest : FunSpec({
     val database = extension(SqlAdminDatabaseTestListener())
 
-    val enhet1 = NavEnhet(
+    val enhet1 = NorgEnhet(
         enhetsnummer = NavEnhetNummer("1000"),
         navn = "Andeby",
         status = NavEnhetStatus.AKTIV,
@@ -27,7 +27,7 @@ class NavAnsattQueriesTest : FunSpec({
         overordnetEnhet = null,
     )
 
-    val enhet2 = NavEnhet(
+    val enhet2 = NorgEnhet(
         enhetsnummer = NavEnhetNummer("2000"),
         navn = "Gåseby",
         status = NavEnhetStatus.AKTIV,
@@ -39,7 +39,7 @@ class NavAnsattQueriesTest : FunSpec({
         navIdent: NavIdent,
         fornavn: String,
         etternavn: String,
-        hovedenhet: NavEnhet,
+        hovedenhet: NorgEnhet,
         roller: Set<NavAnsattRolle> = setOf(),
     ) = NavAnsatt.opprett(
         entraObjectId = UUID.randomUUID(),
@@ -57,7 +57,7 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("CRUD") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet1)
                 repository.navAnsatt.save(ansatt1)
 
                 repository.navAnsatt.getByEntraObjectId(ansatt1.entraObjectId) shouldBe ansatt1
@@ -72,7 +72,7 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("oppdatere roller") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet1)
                 repository.navAnsatt.save(ansatt1)
 
                 val enRolle = setOf(
@@ -98,8 +98,8 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("oppdatere roller med kontortilhørlighet") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
-                repository.navEnhet.save(enhet2)
+                repository.norgEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet2)
                 repository.navAnsatt.save(ansatt1)
 
                 val enRolle = setOf(
@@ -131,7 +131,7 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("henter ansatt med hovedenhet") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet1)
                 repository.navAnsatt.save(ansatt1)
 
                 queries.navAnsattDto.getByNavIdent(NavIdent("D1")) shouldBe NavAnsattDto(
@@ -148,8 +148,8 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("hent alle ansatte") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
-                repository.navEnhet.save(enhet2)
+                repository.norgEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet2)
 
                 repository.navAnsatt.save(ansatt1)
                 repository.navAnsatt.save(ansatt2)
@@ -161,8 +161,8 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("hent ansatte gitt rolle") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
-                repository.navEnhet.save(enhet2)
+                repository.norgEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet2)
 
                 val generell = NavAnsattRolle.generell(Rolle.TILTAKADMINISTRASJON_GENERELL)
                 val kontaktperson = NavAnsattRolle.generell(Rolle.KONTAKTPERSON)
@@ -191,8 +191,8 @@ class NavAnsattQueriesTest : FunSpec({
 
         test("hent ansatte gitt rolle med kontortilhørlighet") {
             database.runAndRollback {
-                repository.navEnhet.save(enhet1)
-                repository.navEnhet.save(enhet2)
+                repository.norgEnhet.save(enhet1)
+                repository.norgEnhet.save(enhet2)
 
                 val beslutterGruppetiltakAndeby = NavAnsattRolle.kontorspesifikk(
                     Rolle.OKONOMI_BESLUTTER_GRUPPETILTAK,

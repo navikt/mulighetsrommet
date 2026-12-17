@@ -12,6 +12,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.toKodeverk
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelse
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import java.util.UUID
@@ -44,8 +45,8 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("upsert og get") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
-            repository.navEnhet.save(NavEnhetFixtures.Gjovik)
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet)
+            repository.norgEnhet.save(NavEnhetFixtures.Gjovik)
             repository.navAnsatt.save(NavAnsattFixture.DonaldDuck)
             repository.arrangor.save(ArrangorFixtures.hovedenhet)
             repository.arrangor.save(ArrangorFixtures.underenhet1)
@@ -168,8 +169,8 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("getAll filtrerer på navEnhet") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
-            repository.navEnhet.save(NavEnhetFixtures.Gjovik)
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet)
+            repository.norgEnhet.save(NavEnhetFixtures.Gjovik)
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
 
             val medEnhetId = UUID.randomUUID()
@@ -192,8 +193,14 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("getAll filtrerer på navEnhet inkluderer dokument med kun fylke når enhet i fylket filtreres") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet) // FYLKE 0400
-            repository.navEnhet.save(NavEnhetFixtures.Gjovik) // LOKAL 0502, overordnet 0400
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet) // FYLKE 0400
+            repository.norgEnhet.save(NavEnhetFixtures.Gjovik) // LOKAL 0502, overordnet 0400
+            navEnhet.save(
+                NavEnhetFixtures.Gjovik.toKodeverk(),
+            )
+            navEnhet.save(
+                NavEnhetFixtures.Innlandet.toKodeverk(),
+            )
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
 
             val medFylkeId = UUID.randomUUID()
@@ -222,9 +229,9 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("getAll filtrerer på navEnhet ekskluderer dokument med annen fylke") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet) // FYLKE 0400
-            repository.navEnhet.save(NavEnhetFixtures.Oslo) // FYLKE 0300
-            repository.navEnhet.save(NavEnhetFixtures.Gjovik) // LOKAL 0502, overordnet 0400
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet) // FYLKE 0400
+            repository.norgEnhet.save(NavEnhetFixtures.Oslo) // FYLKE 0300
+            repository.norgEnhet.save(NavEnhetFixtures.Gjovik) // LOKAL 0502, overordnet 0400
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
 
             val medAnnenFylkeId = UUID.randomUUID()
@@ -257,7 +264,7 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("setAdministratorer legger til og fjerner") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet)
             repository.navAnsatt.save(NavAnsattFixture.DonaldDuck)
             repository.navAnsatt.save(NavAnsattFixture.MikkeMus)
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
@@ -283,8 +290,7 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("setNavEnheter legger til og fjerner") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
-            repository.navEnhet.save(NavEnhetFixtures.Gjovik)
+            no.nav.mulighetsrommet.api.persistence.AdminTestDomain().initialize()
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
             repository.tiltakBeskrivelse.save(minimalDokument(id = gjennomforingId))
 
@@ -308,7 +314,7 @@ class TiltakBeskrivelseQueriesTest : FunSpec({
 
     test("setKontaktpersoner legger til og fjerner") {
         database.runAndRollback {
-            repository.navEnhet.save(NavEnhetFixtures.Innlandet)
+            repository.norgEnhet.save(NavEnhetFixtures.Innlandet)
             repository.navAnsatt.save(NavAnsattFixture.DonaldDuck)
             repository.tiltakstype.save(TiltakstypeFixtures.Oppfolging)
             repository.tiltakBeskrivelse.save(minimalDokument(id = gjennomforingId))

@@ -11,6 +11,8 @@ import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorizationError
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiBeslutningContext
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
+import no.nav.mulighetsrommet.api.domain.navenhet.medOverordnedeEnheter
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.tilsagn.api.TilsagnDeltakerDto
 import no.nav.mulighetsrommet.api.tilsagn.api.TilsagnDto
@@ -154,7 +156,9 @@ class UtbetalingDtoQuery(
             val enheter = personalia.flatMap {
                 listOfNotNull(it.oppfolgingEnhet(), it.region())
             }
-            val kontorstruktur = Kontorstruktur.fromNavEnheter(enheter)
+            val kontorstruktur = Kontorstruktur.fromNavEnheter(
+                enheter.medOverordnedeEnheter(queries.navEnhet.getAll().map { it.toDto() }),
+            )
 
             val deltakelsePersoner = personalia
                 .filter { filter.navEnheter.isEmpty() || it.oppfolgingEnhet()?.enhetsnummer in filter.navEnheter }

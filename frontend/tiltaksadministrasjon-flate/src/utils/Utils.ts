@@ -87,7 +87,7 @@ export function validEmail(email: string | undefined): boolean {
 export function formaterNavEnheter(
   navEnheter: {
     navn: string;
-    enhetsnummer: string;
+    enhetsnummer: string | null;
   }[],
 ) {
   if (navEnheter.length < 1) return "-";

@@ -1,10 +1,11 @@
 import {
   Kontorstruktur,
   KontorstrukturKontortype,
+  NavEnhetEgenskap,
   RegionKostnadssteder,
 } from "@tiltaksadministrasjon/api-client";
 
-export const mockEnheter = {
+const enheter = {
   // Innlandet
   _0425: {
     navn: "Nav Solør",
@@ -105,6 +106,22 @@ export const mockEnheter = {
   },
 } as const;
 
+export const mockEnheter = Object.fromEntries(
+  Object.entries(enheter).map(([key, enhet]) => [
+    key,
+    {
+      ...enhet,
+      egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA, NavEnhetEgenskap.GEOGRAFISK_ENHET],
+      utilgjengelig: false,
+    },
+  ]),
+) as {
+  [K in keyof typeof enheter]: (typeof enheter)[K] & {
+    egenskaper: NavEnhetEgenskap[];
+    utilgjengelig: boolean;
+  };
+};
+
 export const kostnadssteder: RegionKostnadssteder[] = [
   {
     region: {
@@ -132,6 +149,7 @@ export const kontorstruktur: Kontorstruktur[] = [
     region: {
       navn: "Nav Oslo",
       enhetsnummer: "0300",
+      egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA],
     },
     kontorer: [
       {
@@ -165,6 +183,7 @@ export const kontorstruktur: Kontorstruktur[] = [
     region: {
       navn: "Nav Innlandet",
       enhetsnummer: "0400",
+      egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA],
     },
     kontorer: [
       {
@@ -203,6 +222,7 @@ export const kontorstruktur: Kontorstruktur[] = [
     region: {
       navn: "Nav Øst-Viken",
       enhetsnummer: "0200",
+      egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA],
     },
     kontorer: [
       {
@@ -217,4 +237,12 @@ export const kontorstruktur: Kontorstruktur[] = [
       },
     ],
   },
-];
+].map((struktur) => ({
+  ...struktur,
+  region: { ...struktur.region, utilgjengelig: false },
+  kontorer: struktur.kontorer.map((kontor) => ({
+    ...kontor,
+    egenskaper: [NavEnhetEgenskap.TILGJENGELIG_I_MODIA],
+    utilgjengelig: false,
+  })),
+}));

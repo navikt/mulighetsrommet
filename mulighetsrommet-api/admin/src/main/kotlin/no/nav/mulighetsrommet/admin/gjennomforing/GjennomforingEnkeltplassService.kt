@@ -17,6 +17,7 @@ import no.nav.mulighetsrommet.admin.AdminDatabase
 import no.nav.mulighetsrommet.admin.QueryContext
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
+import no.nav.mulighetsrommet.admin.navenhet.validateTilgjengeligeEnheter
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.admin.personalia.PersonaliaPort
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
@@ -123,6 +124,9 @@ class GjennomforingEnkeltplassService(
             return@transaction enkeltplass.right()
         }
 
+        repository.navEnhet.validateTilgjengeligeEnheter(listOf(utkast.ansvarligEnhet), "/ansvarligEnhet")
+            .getOrElse { return@transaction it.left() }
+
         upsert(utkast.toUpsert())
             .also { upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering) }
             .also { updateFreeTextSearch(it, norskIdent = null) }
@@ -137,6 +141,9 @@ class GjennomforingEnkeltplassService(
         if (enkeltplass?.okonomi?.status == TotrinnskontrollStatus.GODKJENT) {
             return@transaction enkeltplass.right()
         }
+
+        repository.navEnhet.validateTilgjengeligeEnheter(listOf(soktInn.ansvarligEnhet), "/ansvarligEnhet")
+            .getOrElse { return@transaction it.left() }
 
         val gjennomforing = when (enkeltplass) {
             null -> upsert(soktInn.toUpsert())
@@ -514,6 +521,7 @@ class GjennomforingEnkeltplassService(
 
         val prismodell = validerPrisinformasjon(prisinformasjon, gjennomforing.tiltakstype.tiltakskode).bind()
         val kandidat = validerMigreringskandidat(gjennomforing, tiltakstyper).bind()
+        repository.navEnhet.validateTilgjengeligeEnheter(listOf(kandidat.ansvarligEnhet), "/ansvarligEnhet").bind()
         val upsert = UpsertArenaEnkeltplass(
             id = gjennomforing.id,
             tiltakskode = gjennomforing.tiltakstype.tiltakskode,

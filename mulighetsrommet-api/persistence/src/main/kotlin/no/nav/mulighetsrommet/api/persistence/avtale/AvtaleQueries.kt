@@ -16,12 +16,15 @@ import no.nav.mulighetsrommet.api.domain.avtale.Opsjonsmodell
 import no.nav.mulighetsrommet.api.domain.avtale.OpsjonsmodellType
 import no.nav.mulighetsrommet.api.domain.navenhet.Kontorstruktur
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
+import no.nav.mulighetsrommet.api.domain.navenhet.medOverordnedeEnheter
+import no.nav.mulighetsrommet.api.domain.navenhet.toDto
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.opplaring.toOpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.tiltak.AvtaltSats
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
+import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
 import no.nav.mulighetsrommet.api.persistence.opplaring.OpplaringKategoriseringQueries
 import no.nav.mulighetsrommet.api.persistence.tiltak.PrismodellQueries
 import no.nav.mulighetsrommet.api.shared.PaginatedResult
@@ -52,6 +55,8 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class AvtaleQueries(private val session: Session) : AvtaleRepository, AvtaleQueryHandler {
+    private val heleKodeverket by lazy { NavEnhetQueries(session).getAllInkludertUtilgjengelige().map { it.toDto() } }
+    private fun Row.toAvtaleDto(): AvtaleDto = toAvtaleDto(heleKodeverket)
     override fun save(avtale: Avtale) = withTransaction(session) {
         upsertDetaljer(avtale.id, avtale)
         upsertAdministratorer(avtale.id, avtale.administratorer)
@@ -531,7 +536,7 @@ class AvtaleQueries(private val session: Session) : AvtaleRepository, AvtaleQuer
     }
 }
 
-private fun Row.toAvtaleDto(): AvtaleDto {
+private fun Row.toAvtaleDto(heleKodeverket: List<NavEnhetDto>): AvtaleDto {
     val arrangor = uuidOrNull("arrangor_hovedenhet_id")?.let { id ->
         val underenheter = stringOrNull("arrangor_underenheter_json")
             ?.let { Json.decodeFromString<List<AvtaleDto.ArrangorUnderenhet>>(it) }
@@ -578,7 +583,7 @@ private fun Row.toAvtaleDto(): AvtaleDto {
         avtaletype = Avtaletype.valueOf(string("avtaletype")),
         status = status,
         administratorer = toAdministratorer(),
-        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter()),
+        kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter().medOverordnedeEnheter(heleKodeverket)),
         beskrivelse = stringOrNull("beskrivelse"),
         faneinnhold = stringOrNull("faneinnhold")?.let { Json.decodeFromString(it) },
         personopplysninger = toPersonopplysninger(),

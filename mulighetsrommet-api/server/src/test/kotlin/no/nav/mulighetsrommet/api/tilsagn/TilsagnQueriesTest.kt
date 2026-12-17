@@ -453,7 +453,7 @@ class TilsagnQueriesTest : FunSpec({
                     kostnadssteder = setOf(Gjovik.enhetsnummer, Innlandet.enhetsnummer),
                 ).shouldHaveSize(3)
                 queries.tilsagn.getAll(
-                    kostnadssteder = setOf(NavEnhetNummer("9999")),
+                    kostnadssteder = setOf(NavEnhetNummer("0000")),
                 ).shouldHaveSize(0)
                 queries.tilsagn.getAll(kostnadssteder = emptySet()).shouldHaveSize(0)
             }

@@ -1,5 +1,5 @@
 import { useKontorstruktur } from "@/api/enhet/useKontorstruktur";
-import { NavEnhetFilter } from "@/components/filter/NavEnhetFilter";
+import { KontorstrukturNavEnhetFilter } from "@/components/filter/KontorstrukturNavEnhetFilter";
 
 interface Props {
   value: string[];
@@ -8,5 +8,5 @@ interface Props {
 
 export function KontorstrukturFilter({ value, onChange }: Props) {
   const { data: regioner } = useKontorstruktur();
-  return <NavEnhetFilter value={value} onChange={onChange} regioner={regioner} />;
+  return <KontorstrukturNavEnhetFilter value={value} onChange={onChange} regioner={regioner} />;
 }

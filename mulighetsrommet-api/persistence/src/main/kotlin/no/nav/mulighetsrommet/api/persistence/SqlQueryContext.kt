@@ -8,7 +8,6 @@ import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkQueryHand
 import no.nav.mulighetsrommet.admin.gjennomforing.EnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingQueryHandler
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingWriter
-import no.nav.mulighetsrommet.admin.kostnadssted.KostnadsstedQueryHandler
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattDtoQueryHandler
 import no.nav.mulighetsrommet.admin.notifications.NotificationWriter
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringQueryHandler
@@ -23,6 +22,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingRepository
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRepository
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetRepository
+import no.nav.mulighetsrommet.api.domain.navenhet.NorgEnhetRepository
 import no.nav.mulighetsrommet.api.domain.redaksjoneltinnhold.RedaksjoneltInnholdLenkeRepository
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellRepository
 import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeRepository
@@ -38,10 +38,10 @@ import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassPrisendringHandler
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlEnkeltplassRepository
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlGjennomforingWriter
-import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattDtoQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattQueries
 import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
+import no.nav.mulighetsrommet.api.persistence.navenhet.NorgEnhetQueries
 import no.nav.mulighetsrommet.api.persistence.opplaring.OpplaringKategoriseringQueries
 import no.nav.mulighetsrommet.api.persistence.redaksjoneltinnhold.RedaksjoneltInnholdLenkeQueries
 import no.nav.mulighetsrommet.api.persistence.tiltak.AdminTiltakstypeQueries
@@ -64,9 +64,9 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
     val prismodell = PrismodellQueries(session)
     val endringshistorikk = EndringshistorikkQueries(session)
     val redaksjoneltInnholdLenke = RedaksjoneltInnholdLenkeQueries(session)
+    val norgEnhet = NorgEnhetQueries(session)
     val navEnhet = NavEnhetQueries(session)
     val navAnsatt = NavAnsattQueries(session)
-    val kostnadssted = KostnadsstedQueries(session)
     val navAnsattDto = NavAnsattDtoQueries(session)
     val totrinnskontroll = TotrinnskontrollQueries(session)
     val arrangor = ArrangorQueries(session)
@@ -86,6 +86,7 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
         override val tiltakstype: TiltakstypeRepository = this@SqlQueryContext.tiltakstype
         override val avtale: AvtaleRepository = this@SqlQueryContext.avtale
         override val redaksjoneltInnholdLenke: RedaksjoneltInnholdLenkeRepository = this@SqlQueryContext.redaksjoneltInnholdLenke
+        override val norgEnhet: NorgEnhetRepository = this@SqlQueryContext.norgEnhet
         override val navEnhet: NavEnhetRepository = this@SqlQueryContext.navEnhet
         override val navAnsatt: NavAnsattRepository = this@SqlQueryContext.navAnsatt
         override val arrangor: ArrangorRepository = this@SqlQueryContext.arrangor
@@ -102,7 +103,6 @@ class SqlQueryContext(session: Session, topics: OutboxTopics) : QueryContext() {
         override val tiltakstype: AdminTiltakstypeQueryHandler = this@SqlQueryContext.tiltakstype
         override val avtale: AvtaleQueryHandler = this@SqlQueryContext.avtale
         override val endringshistorikk: EndringshistorikkQueryHandler = this@SqlQueryContext.endringshistorikk
-        override val kostnadssted: KostnadsstedQueryHandler = this@SqlQueryContext.kostnadssted
         override val navAnsattDto: NavAnsattDtoQueryHandler = this@SqlQueryContext.navAnsattDto
         override val totrinnskontroll: TotrinnskontrollQueryHandler = this@SqlQueryContext.totrinnskontroll
         override val arrangor: ArrangorQueryHandler = this@SqlQueryContext.arrangor

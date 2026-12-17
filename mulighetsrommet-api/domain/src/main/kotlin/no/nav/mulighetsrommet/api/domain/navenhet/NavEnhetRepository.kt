@@ -3,13 +3,11 @@ package no.nav.mulighetsrommet.api.domain.navenhet
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 
 interface NavEnhetRepository {
-    fun save(navEnhet: NavEnhet)
+    fun getAll(): List<NavEnhet>
 
-    fun get(enhetsnummer: NavEnhetNummer): NavEnhet?
+    fun get(enhetsnummer: NavEnhetNummer): NavEnhet? = getAll().find { it.enhetsnummer == enhetsnummer }
 
-    fun getAll(
-        statuser: List<NavEnhetStatus>? = null,
-        typer: List<NavEnhetType>? = null,
-        overordnetEnhet: NavEnhetNummer? = null,
-    ): List<NavEnhet>
+    fun getModiaDto(enhetsnummer: NavEnhetNummer): NavEnhetDto? {
+        return get(enhetsnummer)?.takeIf { !it.utilgjengelig && NavEnhetEgenskap.TILGJENGELIG_I_MODIA in it.egenskaper }?.toDto()
+    }
 }
