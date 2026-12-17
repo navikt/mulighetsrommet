@@ -55,7 +55,12 @@ class TilskuddArrangorUtbetalingConsumerTest : FunSpec({
     beforeEach {
         MulighetsrommetTestDomain(
             ansatte = listOf(NavAnsattFixture.DonaldDuck, NavAnsattFixture.MikkeMus),
-            gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
+            gjennomforinger = listOf(
+                GjennomforingDboFixtures.EnkelAmo.copy(
+                    startDato = LocalDate.of(2026, 1, 1),
+                    sluttDato = LocalDate.of(2026, 12, 31),
+                ),
+            ),
             deltakere = listOf(
                 DeltakerFixtures.createDeltaker(
                     id = UUID.randomUUID(),
@@ -88,8 +93,8 @@ class TilskuddArrangorUtbetalingConsumerTest : FunSpec({
                 tilskuddOpplaeringType = Opplaeringtilskudd.Kode.SKOLEPENGER,
                 soknadJournalpostId = "12345",
                 soknadDato = LocalDate.of(2024, 1, 15),
-                periodeStart = "2025-01-01",
-                periodeSlutt = "2025-07-01",
+                periodeStart = "2026-01-01",
+                periodeSlutt = "2026-07-01",
                 kostnadssted = NavEnhetNummer("0502"),
                 soknadBelop = ValutaBelopRequest(belop = 100, valuta = Valuta.NOK),
                 vedtakResultat = VedtakResultat.INNVILGELSE,
@@ -123,8 +128,8 @@ class TilskuddArrangorUtbetalingConsumerTest : FunSpec({
     val gyldigTilsagnPeriode = GyldigTilsagnPeriode(
         mapOf(
             Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to Periode(
-                LocalDate.of(2025, 1, 1),
                 LocalDate.of(2026, 1, 1),
+                LocalDate.of(2027, 1, 1),
             ),
         ),
     )
