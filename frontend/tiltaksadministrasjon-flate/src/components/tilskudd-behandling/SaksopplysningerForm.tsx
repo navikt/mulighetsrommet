@@ -36,7 +36,8 @@ export function SaksopplysningerForm({ arrangorId, ansvarligEnhet }: Props) {
     name: "tilskuddVedtak",
   });
 
-  const sisteDatoIAar = new Date(new Date().getFullYear(), 11, 31);
+  // TODO: Midlertidig fiks for tilskuddsbehandling
+  const sisteDatoIAar = new Date(2027, 11, 31);
 
   function totaltBelop(): ValutaBelop {
     const tilskuddVedtak = watch("tilskuddVedtak");
