@@ -101,8 +101,8 @@ class TilskuddBehandlingServiceTest : FunSpec({
                 fakturanummer = null,
                 brukerUtbetalingType = null,
                 belop = 100,
-                periodeStart = "2025-01-01",
-                periodeSlutt = "2025-07-01",
+                periodeStart = "2026-01-01",
+                periodeSlutt = "2026-07-01",
                 kostnadssted = NavEnhetNummer("0502"),
                 kommentarIntern = "kommentar intern",
             ),
@@ -172,6 +172,8 @@ class TilskuddBehandlingServiceTest : FunSpec({
     context("status som sperrer ny økonomi") {
         test("upsert sperres for ikke aktuell enkeltplass med deltaker") {
             val enkeltplass = GjennomforingDboFixtures.EnkelAmo.copy(
+                startDato = LocalDate.of(2026, 1, 1),
+                sluttDato = LocalDate.of(2026, 12, 31),
                 status = GjennomforingStatusType.ENKELTPLASS_IKKE_AKTUELL,
             )
             val deltaker = DeltakerFixtures.createDeltaker(
