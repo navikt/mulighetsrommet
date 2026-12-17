@@ -175,14 +175,14 @@ object TilskuddBehandlingValidator {
             val gyldigeTilskuddUtbetalingPeriode = listOf(2026, 2027)
             validate(gyldigeTilskuddUtbetalingPeriode.contains(periodeStart.year)) {
                 FieldError(
-                    "/tilskuddVedtak/$index/periodeStart",
-                    "Periodestart må være i 2026 eller 2027",
+                    pointer = "/tilskuddVedtak/$index/periodeStart",
+                    detail = "Periodestart må være i 2026 eller 2027",
                 )
             }
             validate(gyldigeTilskuddUtbetalingPeriode.contains(periodeSlutt.year)) {
                 FieldError(
-                    "/tilskuddVedtak/$index/periodeSlutt",
-                    "Periodeslutt må være i 2026 eller 2027",
+                    pointer = "/tilskuddVedtak/$index/periodeSlutt",
+                    detail = "Periodeslutt må være i 2026 eller 2027",
                 )
             }
             validate(periodeStart.year == periodeSlutt.year) {
@@ -192,12 +192,15 @@ object TilskuddBehandlingValidator {
                 )
             }
             validate(!periodeStart.isAfter(periodeSlutt)) {
-                FieldError("/tilskuddVedtak/$index/periodeStart", "Periodestart må være før sluttdato")
+                FieldError(
+                    pointer = "/tilskuddVedtak/$index/periodeStart",
+                    detail = "Periodestart må være før sluttdato",
+                )
             }
             validate(ctx.gjennomforing.sluttDato == null || !periodeSlutt.isAfter(ctx.gjennomforing.sluttDato)) {
                 FieldError(
-                    "/tilskuddVedtak/$index/periodeSlutt",
-                    "Periodeslutt kan ikke være etter gjennomføringsperioden",
+                    pointer = "/tilskuddVedtak/$index/periodeSlutt",
+                    detail = "Periodeslutt kan ikke være etter gjennomføringsperioden",
                 )
             }
             if (req.vedtakResultat == VedtakResultat.INNVILGELSE && req.utbetalingMottaker == TilskuddMottakerType.ARRANGOR) {
