@@ -7,6 +7,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.data.forAll
 import io.kotest.data.row
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSingleElement
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -17,6 +18,9 @@ import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import no.nav.mulighetsrommet.api.clients.amtDeltaker.AmtDeltakerError
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
@@ -854,6 +858,165 @@ class OppgaverServiceTest : FunSpec({
     }
 
     context("utbetalinger") {
+        test("valgt tilsagn bruker kostnadsstedet selv om det er ulikt ansvarlig enhet") {
+            val tilsagn = TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer)
+            val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                gjennomforinger = listOf(AFT1.copy(ansvarligEnhet = NavEnhetFixtures.Innlandet.enhetsnummer)),
+                tilsagn = listOf(tilsagn),
+                utbetalinger = listOf(utbetaling),
+                additionalSetup = {
+                    queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(tilsagn.id))
+                },
+            ).initialize(database.api)
+
+            val oppgave = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            ).single()
+
+            oppgave.enheter shouldBe listOf(OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik"))
+            val json = Json.encodeToJsonElement(oppgave).jsonObject
+            json["enheter"] shouldBe Json.encodeToJsonElement(listOf(OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik")))
+            json.containsKey("enhet") shouldBe false
+        }
+
+        test("flere valgte tilsagn gir hver sin enhet i én oppgave") {
+            val tilsagnInnlandet = TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Innlandet.enhetsnummer)
+            val tilsagnGjovik = TilsagnFixtures.Tilsagn2.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer)
+            val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(tilsagnInnlandet, tilsagnGjovik),
+                utbetalinger = listOf(utbetaling),
+                additionalSetup = {
+                    queries.utbetaling.setValgteTilsagnFraInnsending(
+                        utbetaling.id,
+                        setOf(tilsagnInnlandet.id, tilsagnGjovik.id),
+                    )
+                },
+            ).initialize(database.api)
+
+            val oppgave = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            ).single()
+
+            oppgave.enheter shouldContainExactlyInAnyOrder listOf(
+                OppgaveEnhet(NavEnhetNummer("0400"), NavEnhetFixtures.Innlandet.navn),
+                OppgaveEnhet(NavEnhetNummer("0502"), NavEnhetFixtures.Gjovik.navn),
+            )
+        }
+
+        test("utbetaling uten valgte tilsagn har tom enhetsliste selv om gjennomføringen har tilsagn") {
+            val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(TilsagnFixtures.Tilsagn1),
+                utbetalinger = listOf(utbetaling),
+            ).initialize(database.api)
+
+            val oppgave = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            ).single()
+
+            oppgave.enheter shouldBe emptyList()
+        }
+
+        test("utbetalingsoppgaven viser bare valgte tilsagn") {
+            val valgtTilsagn = TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer)
+            val ikkeValgtTilsagn = TilsagnFixtures.Tilsagn2.copy(kostnadssted = NavEnhetFixtures.Oslo.enhetsnummer)
+            val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik, NavEnhetFixtures.Oslo),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(valgtTilsagn, ikkeValgtTilsagn),
+                utbetalinger = listOf(utbetaling),
+                additionalSetup = {
+                    queries.utbetaling.setValgteTilsagnFraInnsending(utbetaling.id, setOf(valgtTilsagn.id))
+                },
+            ).initialize(database.api)
+
+            val oppgave = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            ).single()
+
+            oppgave.enheter shouldBe listOf(OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik"))
+        }
+
+        test("valg av tilsagn er isolert mellom utbetalinger på samme gjennomføring") {
+            val tilsagnInnlandet = TilsagnFixtures.Tilsagn1.copy(kostnadssted = NavEnhetFixtures.Innlandet.enhetsnummer)
+            val tilsagnGjovik = TilsagnFixtures.Tilsagn2.copy(kostnadssted = NavEnhetFixtures.Gjovik.enhetsnummer)
+            val utbetalingInnlandet = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.TIL_BEHANDLING)
+            val utbetalingGjovik = UtbetalingFixtures.utbetaling2.copy(
+                status = UtbetalingStatusType.TIL_BEHANDLING,
+                periode = Periode.forMonthOf(LocalDate.of(2025, 2, 1)),
+            )
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.AFT),
+                navEnheter = listOf(NavEnhetFixtures.Innlandet, NavEnhetFixtures.Gjovik),
+                gjennomforinger = listOf(AFT1),
+                tilsagn = listOf(tilsagnInnlandet, tilsagnGjovik),
+                utbetalinger = listOf(utbetalingInnlandet, utbetalingGjovik),
+                additionalSetup = {
+                    queries.utbetaling.setValgteTilsagnFraInnsending(utbetalingInnlandet.id, setOf(tilsagnInnlandet.id))
+                    queries.utbetaling.setValgteTilsagnFraInnsending(utbetalingGjovik.id, setOf(tilsagnGjovik.id))
+                },
+            ).initialize(database.api)
+
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.UTBETALING_TIL_BEHANDLING),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.MikkeMus.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            )
+
+            oppgaver shouldHaveSize 2
+            oppgaver.single { it.id == utbetalingInnlandet.id }.enheter shouldBe listOf(
+                OppgaveEnhet(NavEnhetNummer("0400"), NavEnhetFixtures.Innlandet.navn),
+            )
+            oppgaver.single { it.id == utbetalingGjovik.id }.enheter shouldBe listOf(
+                OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik"),
+            )
+        }
+
         test("utbetaling til avbrytelse erstatter oppgaven for returnert utbetalingslinje") {
             val utbetaling = UtbetalingFixtures.utbetaling1.copy(status = UtbetalingStatusType.RETURNERT)
             val linje = UtbetalingFixtures.utbetalingLinje1
@@ -1374,7 +1537,7 @@ class OppgaverServiceTest : FunSpec({
             )
 
             oppgaver shouldHaveSize 1
-            oppgaver.single().enhet shouldBe OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik")
+            oppgaver.single().enheter shouldBe listOf(OppgaveEnhet(NavEnhetNummer("0502"), "Nav Gjøvik"))
             oppgaver.single().link.link shouldEndWith "&kostnadssted=0502"
 
             service.oppgaver(
@@ -1425,7 +1588,9 @@ class OppgaverServiceTest : FunSpec({
             )
 
             oppgaver shouldHaveSize 1
-            oppgaver.single().enhet?.nummer shouldBe NavEnhetNummer("0400")
+            oppgaver.single().enheter shouldBe listOf(
+                OppgaveEnhet(NavEnhetNummer("0400"), NavEnhetFixtures.Innlandet.navn),
+            )
         }
 
         test("henter ikke oppfølgingsenhet når oppgavetypen ikke er valgt") {

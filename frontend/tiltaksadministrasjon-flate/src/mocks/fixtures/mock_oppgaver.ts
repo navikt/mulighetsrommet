@@ -3,7 +3,7 @@ import { Oppgave, OppgaveType, Tiltakskode } from "@tiltaksadministrasjon/api-cl
 export const mockOppgaver: Oppgave[] = [
   {
     id: "1",
-    enhet: null,
+    enheter: [],
     type: OppgaveType.TILSAGN_TIL_ANNULLERING,
     navn: "Tilsagn til annullering",
     title: "Tilsagn til godkjenning",
@@ -25,7 +25,7 @@ export const mockOppgaver: Oppgave[] = [
   },
   {
     id: "2",
-    enhet: null,
+    enheter: [],
     type: OppgaveType.TILSAGN_TIL_GODKJENNING,
     navn: "Tilsagn til godkjenning",
     title: "Send tilsagn til godkjenning",
@@ -47,7 +47,7 @@ export const mockOppgaver: Oppgave[] = [
   },
   {
     id: "3",
-    enhet: null,
+    enheter: [],
     type: OppgaveType.TILSAGN_TIL_GODKJENNING,
     navn: "Tilsagn til godkjenning",
     title: "Send tilsagn til godkjenning",
@@ -69,7 +69,7 @@ export const mockOppgaver: Oppgave[] = [
   },
   {
     id: "4",
-    enhet: null,
+    enheter: [],
     type: OppgaveType.UTBETALING_TIL_GODKJENNING,
     navn: "Utbetaling til godkjenning",
     title: "Utbetaling til godkjenning",

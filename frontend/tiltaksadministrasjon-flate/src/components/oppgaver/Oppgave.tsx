@@ -6,8 +6,18 @@ import {
   HandshakeIcon,
   PiggybankIcon,
 } from "@navikt/aksel-icons";
-import { BodyShort, Box, Link, LinkCard, Spacer, Tag, TagProps, VStack } from "@navikt/ds-react";
-import { ReactNode } from "react";
+import {
+  BodyShort,
+  Box,
+  Link,
+  LinkCard,
+  Spacer,
+  Tag,
+  TagProps,
+  Tooltip,
+  VStack,
+} from "@navikt/ds-react";
+import { type ComponentPropsWithRef, ReactNode } from "react";
 import { Link as ReactRouterLink } from "react-router";
 
 interface OppgaveProps {
@@ -46,7 +56,7 @@ export function Oppgave({ oppgave }: OppgaveProps) {
           label={navn}
           icon={<OppgaveIcon type={type} />}
         />
-        {oppgave.enhet && <OppgaveEnhetTag enhet={oppgave.enhet} />}
+        <OppgaveEnheter enheter={oppgave.enheter} />
         <Spacer />
         <BodyShort textColor="subtle" size="small">
           Opprettet {formaterDato(createdAt)}
@@ -120,10 +130,37 @@ function OppgaveStatus({ variant, label, icon }: OppgaveStatusProps) {
   );
 }
 
-function OppgaveEnhetTag({ enhet }: { enhet: OppgaveEnhet }) {
+function OppgaveEnheter({ enheter }: { enheter: OppgaveEnhet[] }) {
+  switch (enheter.length) {
+    case 0:
+      return null;
+    case 1:
+      return <OppgaveEnhetTag enhet={enheter[0]} />;
+    default:
+      return <OppgaveEnheterTag enheter={enheter} />;
+  }
+}
+
+type OppgaveEnhetTagProps = Omit<ComponentPropsWithRef<typeof Tag>, "children"> & {
+  enhet: OppgaveEnhet;
+  antallAndreEnheter?: number;
+};
+
+function OppgaveEnhetTag({ enhet, antallAndreEnheter = 0, ...tagProps }: OppgaveEnhetTagProps) {
   return (
-    <Tag data-color="neutral" size="small" variant="moderate">
+    <Tag data-color="neutral" size="small" variant="moderate" {...tagProps}>
       {enhet.navn}
+      {antallAndreEnheter > 0 ? ` + ${antallAndreEnheter}` : ""}
     </Tag>
+  );
+}
+
+function OppgaveEnheterTag({ enheter }: { enheter: OppgaveEnhet[] }) {
+  const andreEnheter = enheter.slice(1);
+  const andreEnheterNavn = andreEnheter.map((e) => e.navn).join(", ");
+  return (
+    <Tooltip content={andreEnheterNavn} describesChild>
+      <OppgaveEnhetTag enhet={enheter[0]} antallAndreEnheter={andreEnheter.length} />
+    </Tooltip>
   );
 }

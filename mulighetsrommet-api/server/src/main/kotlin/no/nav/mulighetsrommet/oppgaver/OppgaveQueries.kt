@@ -406,7 +406,8 @@ class OppgaveQueries(private val session: Session) {
                 arrangor.id as arrangor_id,
                 arrangor.organisasjonsnummer as arrangor_organisasjonsnummer,
                 avbrytelse.avbrytelse_behandlet_tidspunkt,
-                avbrytelse.avbrytelse_behandlet_av
+                avbrytelse.avbrytelse_behandlet_av,
+                tilsagn_innsending_kostnadssteder.enheter as arrangor_valgt_tilsagn_kostnadssted
             from utbetaling
                 join gjennomforing on gjennomforing.id = utbetaling.gjennomforing_id
                 inner join nav_enhet on gjennomforing.ansvarlig_enhet = nav_enhet.enhetsnummer
@@ -431,6 +432,18 @@ class OppgaveQueries(private val session: Session) {
                     inner join totrinnskontroll t on utbetaling_avbrytelse.totrinnskontroll_id = t.id
                     where utbetaling_avbrytelse.utbetaling_id = utbetaling.id
                 ) avbrytelse on true
+                left join lateral (
+                   select jsonb_agg(
+                       jsonb_build_object(
+                           'navn', nav_enhet.navn,
+                           'nummer', nav_enhet.enhetsnummer
+                       )
+                   ) as enheter
+                   from tilsagn
+                   inner join nav_enhet on tilsagn.kostnadssted = nav_enhet.enhetsnummer
+                   inner join utbetaling_tilsagn_innsending on tilsagn.id = utbetaling_tilsagn_innsending.tilsagn_id
+                   where utbetaling_tilsagn_innsending.utbetaling_id = utbetaling.id
+                ) tilsagn_innsending_kostnadssteder on true
             where
                 (:tiltakskoder::text[] is null or tiltakstype.tiltakskode = any(:tiltakskoder))
                 and (:arrangorer::uuid[] is null or arrangor.id = any(:arrangorer))
@@ -463,6 +476,7 @@ class OppgaveQueries(private val session: Session) {
                 ),
                 avbrytelseBehandletTidspunkt = row.localDateTimeOrNull("avbrytelse_behandlet_tidspunkt"),
                 avbrytelseBehandletAv = row.stringOrNull("avbrytelse_behandlet_av")?.toAgent(),
+                arrangorValgtTilsagnKostnadssted = row.stringOrNull("arrangor_valgt_tilsagn_kostnadssted")?.let { Json.decodeFromString<List<OppgaveEnhet>>(it) } ?: emptyList(),
             )
         }
     }
@@ -867,6 +881,7 @@ data class UtbetalingBehandlingOppgaveData(
     val arrangor: OppgaveArrangor,
     val avbrytelseBehandletTidspunkt: LocalDateTime?,
     val avbrytelseBehandletAv: Agent?,
+    val arrangorValgtTilsagnKostnadssted: List<OppgaveEnhet>,
 )
 
 data class UtbetalingManglerTilsagnOppgaveData(

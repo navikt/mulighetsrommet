@@ -15,7 +15,7 @@ data class Oppgave(
     val id: UUID,
     val type: OppgaveType,
     val navn: String,
-    val enhet: OppgaveEnhet?,
+    val enheter: List<OppgaveEnhet>,
     val title: String,
     val description: String? = null,
     val tiltakstype: OppgaveTiltakstype,
