@@ -9,13 +9,20 @@ import io.kotest.data.row
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
+import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
-import java.time.Instant
+import no.nav.mulighetsrommet.model.NOK
+import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import no.nav.mulighetsrommet.model.Valuta
 import java.util.UUID
 
 class EnkeltplassTest : FunSpec({
@@ -23,49 +30,344 @@ class EnkeltplassTest : FunSpec({
     val okonomi = EnkeltplassFixtures.okonomi
     val prisendring = EnkeltplassFixtures.prisendring
     val besluttetAv = NavAnsattFixture.MikkeMus.navIdent
-    val beslutning = Totrinnskontroll.Beslutning(
-        utfortAv = besluttetAv,
-        tidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
-        begrunnelse = null,
-        aarsaker = emptyList(),
+    val ventendeOkonomi = okonomi.settPaVent(besluttetAv).shouldBeRight()
+    val returnertOkonomi = okonomi.returner(NavAnsattFixture.DonaldDuck.navIdent).shouldBeRight()
+    val godkjentOkonomi = okonomi.godkjenn(besluttetAv).shouldBeRight()
+    val ventendePrisendring = prisendring.copy(
+        totrinnskontroll = prisendring.totrinnskontroll.settPaVent(besluttetAv).shouldBeRight(),
     )
-    val godkjentOkonomi = okonomi.copy(status = TotrinnskontrollStatus.GODKJENT, beslutning = beslutning)
+    val returnertPrisendring = prisendring.totrinnskontroll.returner(NavAnsattFixture.DonaldDuck.navIdent).shouldBeRight()
+    val godkjentPrisendring = prisendring.totrinnskontroll.godkjenn(besluttetAv).shouldBeRight()
 
-    context("settOkonomiPaVent") {
-        test("setter økonomi på vent og returnerer oppdatert enkeltplass") {
-            val enkeltplass = Enkeltplass(gjennomforing, okonomi)
+    context("sendOkonomiTilGodkjenning") {
+        val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
 
-            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, "Trenger mer informasjon").shouldBeRight()
+        test("sender økonomi til godkjenning for ny enkeltplass") {
+            val enkeltplass = Enkeltplass(gjennomforing, null)
 
-            val paVent = endret.okonomi.shouldNotBeNull()
-            paVent.id shouldBe UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a03")
-            paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-            paVent.behandling shouldBe okonomi.behandling
-            paVent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
-            paVent.beslutning.begrunnelse shouldBe "Trenger mer informasjon"
+            val (endret, hendelser) = enkeltplass
+                .sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Skolepenger"))
+                .shouldBeRight()
+
+            val tilGodkjenning = endret.okonomi.shouldNotBeNull()
+            tilGodkjenning.id shouldBe nyKontrollId
+            tilGodkjenning.entityId shouldBe gjennomforing.id
+            tilGodkjenning.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+            tilGodkjenning.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            tilGodkjenning.behandling.utfortAv shouldBe behandletAv
+            tilGodkjenning.behandling.begrunnelse shouldBe "Skolepenger"
+            tilGodkjenning.beslutning.shouldBeNull()
             endret.gjennomforing shouldBe gjennomforing
             endret.prisendring.shouldBeNull()
-            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
-        }
-
-        test("setter prisendring på vent uten å endre godkjent økonomi eller gjeldende pris") {
-            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
-
-            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(prisendring.totrinnskontroll.id, besluttetAv, null).shouldBeRight()
-
-            val oppdatertPrisendring = endret.prisendring.shouldNotBeNull()
-            oppdatertPrisendring.totrinnskontroll.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-            oppdatertPrisendring.totrinnskontroll.beslutning.shouldNotBeNull().begrunnelse.shouldBeNull()
-            oppdatertPrisendring.prismodell shouldBe prisendring.prismodell
-            endret.okonomi shouldBe godkjentOkonomi
-            endret.gjennomforing shouldBe gjennomforing
+            endret.historikk shouldBe emptySet()
             hendelser shouldBe listOf(
-                EnkeltplassHendelse.PrisendringSattPaVent(oppdatertPrisendring.totrinnskontroll, prisendring.prismodell),
+                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, gjennomforing.prismodell),
             )
         }
 
+        test("gjør ingenting når samme innsending behandles på nytt") {
+            val nyOkonomi = Totrinnskontroll.opprett(
+                id = nyKontrollId,
+                entityId = gjennomforing.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = behandletAv,
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi)),
+                row(Enkeltplass(gjennomforing, ventendeOkonomi)),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
+                row(Enkeltplass(gjennomforing, nyOkonomi, historikk = setOf(returnertOkonomi))),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass
+                    .sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(okonomi.id, behandletAv))
+                    .shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("avviser ny innsending når økonomi allerede er sendt til godkjenning") {
+            forAll(
+                row(okonomi),
+                row(ventendeOkonomi),
+                row(returnertOkonomi),
+                row(godkjentOkonomi),
+            ) { eksisterende ->
+                Enkeltplass(gjennomforing, eksisterende)
+                    .sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                    .shouldBeLeft(EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning)
+            }
+        }
+    }
+
+    context("endrePrisinformasjon") {
+        val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+        val nyPris = Prismodell.AnskaffetEnkeltplass(
+            id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a08"),
+            valuta = Valuta.NOK,
+            totalbelop = 3000.NOK,
+        )
+
+        test("endrer pris og returnerer økonomi som er til beslutning") {
+            forAll(
+                row(okonomi),
+                row(ventendeOkonomi),
+            ) { tilBeslutning ->
+                val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
+
+                val (endret, hendelser) = enkeltplass
+                    .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Ny pris"))
+                    .shouldBeRight()
+
+                val tilGodkjenning = endret.okonomi.shouldNotBeNull()
+                tilGodkjenning.id shouldBe nyKontrollId
+                tilGodkjenning.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+                tilGodkjenning.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+                tilGodkjenning.behandling.utfortAv shouldBe behandletAv
+                tilGodkjenning.behandling.begrunnelse shouldBe "Ny pris"
+                val returnert = endret.historikk.single()
+                returnert.id shouldBe tilBeslutning.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+                endret.gjennomforing shouldBe gjennomforing.copy(prismodell = nyPris)
+                endret.prisendring.shouldBeNull()
+                hendelser shouldBe listOf(
+                    EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell),
+                    EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, nyPris),
+                )
+            }
+        }
+
+        test("endrer pris for returnert økonomi uten å returnere den på nytt") {
+            val enkeltplass = Enkeltplass(gjennomforing, returnertOkonomi)
+
+            val (endret, hendelser) = enkeltplass
+                .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                .shouldBeRight()
+
+            val tilGodkjenning = endret.okonomi.shouldNotBeNull()
+            tilGodkjenning.id shouldBe nyKontrollId
+            tilGodkjenning.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            endret.historikk shouldBe setOf(returnertOkonomi)
+            endret.gjennomforing shouldBe gjennomforing.copy(prismodell = nyPris)
+            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, nyPris))
+        }
+
+        test("sender prisendring til godkjenning når økonomien er godkjent") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi)
+
+            val (endret, hendelser) = enkeltplass
+                .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Ny pris"))
+                .shouldBeRight()
+
+            val nyPrisendring = endret.prisendring.shouldNotBeNull()
+            nyPrisendring.prismodell shouldBe nyPris
+            nyPrisendring.totrinnskontroll.id shouldBe nyKontrollId
+            nyPrisendring.totrinnskontroll.type shouldBe TotrinnskontrollType.ENKELTPLASS_PRISENDRING
+            nyPrisendring.totrinnskontroll.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            nyPrisendring.totrinnskontroll.behandling.utfortAv shouldBe behandletAv
+            nyPrisendring.totrinnskontroll.behandling.begrunnelse shouldBe "Ny pris"
+            endret.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.historikk shouldBe emptySet()
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, nyPrisendring.totrinnskontroll, nyPris),
+            )
+        }
+
+        test("ny prisendring returnerer ventende prisendring") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass
+                .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                .shouldBeRight()
+
+            val nyPrisendring = endret.prisendring.shouldNotBeNull()
+            nyPrisendring.totrinnskontroll.id shouldBe nyKontrollId
+            nyPrisendring.prismodell shouldBe nyPris
+            val returnert = endret.historikk.single()
+            returnert.id shouldBe prisendring.totrinnskontroll.id
+            returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+            returnert.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+            endret.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell),
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, nyPrisendring.totrinnskontroll, nyPris),
+            )
+        }
+
+        test("returnerer prisendring som endrer prismodelltype etter at økonomien er godkjent") {
+            val ingenKostnader = Prismodell.IngenKostnader(
+                id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a08"),
+                valuta = Valuta.NOK,
+                prisbetingelser = "Ingen kostnader",
+            )
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass
+                .endrePrisinformasjon(ingenKostnader, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                .shouldBeRight()
+
+            val avvist = endret.historikk.single()
+            avvist.id shouldBe nyKontrollId
+            avvist.type shouldBe TotrinnskontrollType.ENKELTPLASS_PRISENDRING
+            avvist.status shouldBe TotrinnskontrollStatus.RETURNERT
+            avvist.behandling.utfortAv shouldBe behandletAv
+            avvist.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+            avvist.beslutning.shouldNotBeNull().begrunnelse shouldBe "Kan ikke endre prismodelltype etter at økonomien er godkjent"
+            endret.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.prisendring shouldBe prisendring
+            hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(PRISENDRING, avvist, ingenKostnader))
+        }
+
+        test("gjør ingenting når samme endring behandles på nytt") {
+            val nyOkonomi = Totrinnskontroll.opprett(
+                id = nyKontrollId,
+                entityId = gjennomforing.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = behandletAv,
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi), okonomi.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring), prisendring.totrinnskontroll.id),
+                row(Enkeltplass(gjennomforing, nyOkonomi, historikk = setOf(returnertOkonomi)), okonomi.id),
+            ) { enkeltplass, kontrollId ->
+                val (endret, hendelser) = enkeltplass
+                    .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(kontrollId, behandletAv))
+                    .shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("avviser endring før økonomi er sendt til godkjenning") {
+            Enkeltplass(gjennomforing, null)
+                .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                .shouldBeLeft(EnkeltplassError.OkonomiIkkeSendtTilGodkjenning)
+        }
+    }
+
+    context("tilbakekall") {
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+
+        test("trekker tilbake økonomi som er til beslutning") {
+            forAll(
+                row(okonomi),
+                row(ventendeOkonomi),
+            ) { tilBeslutning ->
+                val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
+
+                val (endret, hendelser) = enkeltplass.tilbakekall(okonomi.id, behandletAv).shouldBeRight()
+
+                val tilbakekalt = endret.okonomi.shouldNotBeNull()
+                tilbakekalt.id shouldBe tilBeslutning.id
+                tilbakekalt.status shouldBe TotrinnskontrollStatus.RETURNERT
+                tilbakekalt.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+                endret.gjennomforing shouldBe gjennomforing
+                endret.prisendring.shouldBeNull()
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.Tilbakekalt(OKONOMI, tilbakekalt, gjennomforing.prismodell))
+            }
+        }
+
+        test("trekker tilbake ventende prisendring") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass.tilbakekall(prisendring.totrinnskontroll.id, behandletAv)
+                .shouldBeRight()
+
+            val tilbakekalt = endret.historikk.single()
+            tilbakekalt.id shouldBe prisendring.totrinnskontroll.id
+            tilbakekalt.status shouldBe TotrinnskontrollStatus.RETURNERT
+            tilbakekalt.beslutning.shouldNotBeNull().utfortAv shouldBe behandletAv
+            endret.gjennomforing shouldBe gjennomforing
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.prisendring.shouldBeNull()
+            hendelser shouldBe listOf(EnkeltplassHendelse.Tilbakekalt(PRISENDRING, tilbakekalt, prisendring.prismodell))
+        }
+
+        test("avviser tilbaketrekking av avsluttet totrinnskontroll") {
+            forAll(
+                row(Enkeltplass(gjennomforing, godkjentOkonomi), okonomi.id, TotrinnskontrollStatus.GODKJENT),
+                row(Enkeltplass(gjennomforing, returnertOkonomi), okonomi.id, TotrinnskontrollStatus.RETURNERT),
+                row(
+                    Enkeltplass(gjennomforing, godkjentOkonomi, historikk = setOf(returnertPrisendring)),
+                    returnertPrisendring.id,
+                    TotrinnskontrollStatus.RETURNERT,
+                ),
+            ) { enkeltplass, kontrollId, status ->
+                enkeltplass.tilbakekall(kontrollId, Tiltaksadministrasjon)
+                    .shouldBeLeft(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(status)))
+            }
+        }
+
+        test("gjør ingenting når totrinnskontrollen er ukjent") {
+            val ukjentId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+
+            forAll(
+                row(Enkeltplass(gjennomforing, null)),
+                row(Enkeltplass(gjennomforing, okonomi)),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass.tilbakekall(ukjentId, behandletAv).shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+    }
+
+    context("godkjennOkonomi") {
+        test("godkjenner økonomi som er til beslutning") {
+            forAll(
+                row(okonomi),
+                row(ventendeOkonomi),
+            ) { tilBeslutning ->
+                val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
+
+                val (endret, hendelser) = enkeltplass
+                    .godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
+                    .shouldBeRight()
+
+                val godkjent = endret.okonomi.shouldNotBeNull()
+                godkjent.id shouldBe tilBeslutning.id
+                godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+                godkjent.behandling shouldBe okonomi.behandling
+                godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+                endret.gjennomforing shouldBe gjennomforing
+                endret.prisendring.shouldBeNull()
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.Godkjent(OKONOMI, godkjent, gjennomforing.prismodell))
+            }
+        }
+
+        test("godkjent prisendring blir gjeldende økonomi og pris") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass
+                .godkjennOkonomi(TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv))
+                .shouldBeRight()
+
+            val godkjent = endret.okonomi.shouldNotBeNull()
+            godkjent.id shouldBe prisendring.totrinnskontroll.id
+            godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+            godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+            endret.gjennomforing shouldBe gjennomforing.copy(prismodell = prisendring.prismodell)
+            endret.prisendring.shouldBeNull()
+            endret.historikk shouldBe setOf(godkjentOkonomi)
+            hendelser shouldBe listOf(EnkeltplassHendelse.Godkjent(PRISENDRING, godkjent, prisendring.prismodell))
+        }
+
         test("avviser beslutning når økonomi ikke er sendt til godkjenning") {
-            Enkeltplass(gjennomforing, null).settOkonomiPaVent(okonomi.id, besluttetAv, null)
+            Enkeltplass(gjennomforing, null).godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
                 .shouldBeLeft(EnkeltplassError.OkonomiIkkeSendtTilGodkjenning)
         }
 
@@ -74,68 +376,332 @@ class EnkeltplassTest : FunSpec({
                 row(Enkeltplass(gjennomforing, okonomi), prisendring.totrinnskontroll.id),
                 row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring), okonomi.id),
             ) { enkeltplass, utdatertId ->
-                enkeltplass.settOkonomiPaVent(utdatertId, besluttetAv, null)
+                enkeltplass.godkjennOkonomi(TotrinnskontrollBeslutning(utdatertId, besluttetAv))
                     .shouldBeLeft(EnkeltplassError.GrunnlagEndret)
             }
         }
 
+        test("avviser forslag som er trukket tilbake") {
+            val nyPrisendring = prisendring.copy(
+                totrinnskontroll = Totrinnskontroll.opprett(
+                    id = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a06"),
+                    entityId = gjennomforing.id,
+                    type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+                    behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+                ),
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, returnertOkonomi), okonomi.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, historikk = setOf(returnertPrisendring)), returnertPrisendring.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, nyPrisendring, setOf(returnertPrisendring)), returnertPrisendring.id),
+            ) { enkeltplass, tilbaketrukketId ->
+                enkeltplass.godkjennOkonomi(TotrinnskontrollBeslutning(tilbaketrukketId, besluttetAv))
+                    .shouldBeLeft(EnkeltplassError.ForslagTrukketTilbake)
+            }
+        }
+
+        test("avviser økonomi som allerede er godkjent") {
+            Enkeltplass(gjennomforing, godkjentOkonomi)
+                .godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
+                .shouldBeLeft(
+                    EnkeltplassError.Totrinnskontroll(
+                        TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.GODKJENT),
+                    ),
+                )
+        }
+
+        test("behandler kan ikke godkjenne egen økonomi") {
+            Enkeltplass(gjennomforing, okonomi)
+                .godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, NavAnsattFixture.DonaldDuck.navIdent))
+                .shouldBeLeft(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.KanIkkeBesluttesAvBehandler))
+        }
+    }
+
+    context("settOkonomiPaVent") {
+        test("setter økonomi på vent og returnerer oppdatert enkeltplass") {
+            val enkeltplass = Enkeltplass(gjennomforing, okonomi)
+
+            val (endret, hendelser) = enkeltplass
+                .settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv, "Trenger mer informasjon"))
+                .shouldBeRight()
+
+            val paVent = endret.okonomi.shouldNotBeNull()
+            paVent.id shouldBe okonomi.id
+            paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+            paVent.behandling shouldBe okonomi.behandling
+            paVent.beslutning.shouldNotBeNull().utfortAv shouldBe besluttetAv
+            paVent.beslutning.begrunnelse shouldBe "Trenger mer informasjon"
+            endret.gjennomforing shouldBe gjennomforing
+            endret.prisendring.shouldBeNull()
+            hendelser shouldBe listOf(EnkeltplassHendelse.SattPaVent(OKONOMI, paVent, gjennomforing.prismodell))
+        }
+
+        test("setter prisendring på vent uten å endre godkjent økonomi eller gjeldende pris") {
+            val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
+
+            val (endret, hendelser) = enkeltplass
+                .settOkonomiPaVent(TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv))
+                .shouldBeRight()
+
+            val oppdatertPrisendring = endret.prisendring.shouldNotBeNull()
+            oppdatertPrisendring.totrinnskontroll.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
+            oppdatertPrisendring.totrinnskontroll.beslutning.shouldNotBeNull().begrunnelse.shouldBeNull()
+            oppdatertPrisendring.prismodell shouldBe prisendring.prismodell
+            endret.okonomi shouldBe godkjentOkonomi
+            endret.gjennomforing shouldBe gjennomforing
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.SattPaVent(PRISENDRING, oppdatertPrisendring.totrinnskontroll, prisendring.prismodell),
+            )
+        }
+
+        test("avviser beslutning når økonomi ikke er sendt til godkjenning") {
+            Enkeltplass(gjennomforing, null).settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
+                .shouldBeLeft(EnkeltplassError.OkonomiIkkeSendtTilGodkjenning)
+        }
+
+        test("avviser utdatert grunnlag både for økonomi og prisendring") {
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi), prisendring.totrinnskontroll.id),
+                row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring), okonomi.id),
+            ) { enkeltplass, utdatertId ->
+                enkeltplass.settOkonomiPaVent(TotrinnskontrollBeslutning(utdatertId, besluttetAv))
+                    .shouldBeLeft(EnkeltplassError.GrunnlagEndret)
+            }
+        }
+
+        test("avviser å sette forslag som er trukket tilbake på vent") {
+            Enkeltplass(gjennomforing, returnertOkonomi)
+                .settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
+                .shouldBeLeft(EnkeltplassError.ForslagTrukketTilbake)
+        }
+
         test("beholder totrinnskontrollens regler for allerede besluttet økonomi og prisendring") {
             forAll(
-                row(TotrinnskontrollStatus.GODKJENT),
-                row(TotrinnskontrollStatus.RETURNERT),
-                row(TotrinnskontrollStatus.SATT_PA_VENT),
-            ) { status ->
-                val besluttetOkonomi = okonomi.copy(status = status, beslutning = beslutning)
-                Enkeltplass(gjennomforing, besluttetOkonomi).settOkonomiPaVent(okonomi.id, besluttetAv, null)
+                row(godkjentOkonomi, TotrinnskontrollStatus.GODKJENT),
+                row(ventendeOkonomi, TotrinnskontrollStatus.SATT_PA_VENT),
+            ) { besluttetOkonomi, status ->
+                Enkeltplass(gjennomforing, besluttetOkonomi)
+                    .settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
                     .shouldBeLeft(EnkeltplassError.Totrinnskontroll(TotrinnskontrollError.AlleredeBesluttet(status)))
             }
 
-            val paVent = prisendring.copy(
-                totrinnskontroll = prisendring.totrinnskontroll.copy(
-                    status = TotrinnskontrollStatus.SATT_PA_VENT,
-                    beslutning = beslutning,
-                ),
-            )
-            Enkeltplass(gjennomforing, godkjentOkonomi, paVent)
-                .settOkonomiPaVent(paVent.totrinnskontroll.id, besluttetAv, null)
+            Enkeltplass(gjennomforing, godkjentOkonomi, ventendePrisendring)
+                .settOkonomiPaVent(TotrinnskontrollBeslutning(ventendePrisendring.totrinnskontroll.id, besluttetAv))
                 .shouldBeLeft(
                     EnkeltplassError.Totrinnskontroll(
                         TotrinnskontrollError.AlleredeBesluttet(TotrinnskontrollStatus.SATT_PA_VENT),
                     ),
                 )
         }
+    }
 
-        test("en returnert prisendring overtar ikke beslutningen av økonomi") {
-            val returnert = prisendring.copy(
-                totrinnskontroll = prisendring.totrinnskontroll.copy(
-                    status = TotrinnskontrollStatus.RETURNERT,
-                    beslutning = beslutning,
-                ),
-            )
-            val enkeltplass = Enkeltplass(gjennomforing, okonomi, returnert)
+    context("opprettGodkjentOkonomi") {
+        val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
 
-            val (endret, hendelser) = enkeltplass.settOkonomiPaVent(okonomi.id, besluttetAv, null).shouldBeRight()
+        test("oppretter økonomi som godkjennes av systemet") {
+            val enkeltplass = Enkeltplass(gjennomforing, null)
 
-            val paVent = endret.okonomi.shouldNotBeNull()
-            paVent.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-            endret.prisendring shouldBe returnert
-            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiSattPaVent(paVent, gjennomforing.prismodell))
+            val (endret, hendelser) = enkeltplass
+                .opprettGodkjentOkonomi(TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Overført"))
+                .shouldBeRight()
+
+            val godkjent = endret.okonomi.shouldNotBeNull()
+            godkjent.id shouldBe nyKontrollId
+            godkjent.entityId shouldBe gjennomforing.id
+            godkjent.type shouldBe TotrinnskontrollType.ENKELTPLASS_OKONOMI
+            godkjent.status shouldBe TotrinnskontrollStatus.GODKJENT
+            godkjent.behandling.utfortAv shouldBe behandletAv
+            godkjent.behandling.begrunnelse shouldBe "Overført"
+            godkjent.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+            endret.gjennomforing shouldBe gjennomforing
+            endret.prisendring.shouldBeNull()
+            endret.historikk shouldBe emptySet()
+            hendelser shouldBe listOf(EnkeltplassHendelse.OkonomiOpprettet(godkjent, gjennomforing.prismodell))
+        }
+
+        test("avviser opprettelse når økonomi allerede finnes") {
+            forAll(
+                row(okonomi),
+                row(ventendeOkonomi),
+                row(returnertOkonomi),
+                row(godkjentOkonomi),
+            ) { eksisterende ->
+                Enkeltplass(gjennomforing, eksisterende)
+                    .opprettGodkjentOkonomi(TotrinnskontrollBehandling(nyKontrollId, behandletAv))
+                    .shouldBeLeft(EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning)
+            }
+        }
+    }
+
+    context("avbrytGodkjenningHvisNodvendig") {
+        test("returnerer økonomi til godkjenning når enkeltplassen avbrytes") {
+            forAll(
+                row(GjennomforingEnkeltplassStatus.IkkeAktuell, okonomi),
+                row(GjennomforingEnkeltplassStatus.AvbruttUtkast, okonomi),
+                row(GjennomforingEnkeltplassStatus.Feilregistrert, okonomi),
+                row(GjennomforingEnkeltplassStatus.IkkeAktuell, ventendeOkonomi),
+            ) { status, ventende ->
+                val avbrutt = gjennomforing.copy(status = status)
+                val enkeltplass = Enkeltplass(avbrutt, ventende)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                val returnert = endret.okonomi.shouldNotBeNull()
+                returnert.id shouldBe okonomi.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+                endret.gjennomforing shouldBe avbrutt
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell))
+            }
+        }
+
+        test("returnerer prisendring og beholder godkjent økonomi når enkeltplassen avbrytes") {
+            forAll(
+                row(prisendring),
+                row(ventendePrisendring),
+            ) { ventende ->
+                val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
+                val enkeltplass = Enkeltplass(avbrutt, godkjentOkonomi, ventende)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                val returnert = endret.historikk.single()
+                returnert.id shouldBe prisendring.totrinnskontroll.id
+                returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
+                returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
+                endret.okonomi shouldBe godkjentOkonomi
+                endret.prisendring.shouldBeNull()
+                endret.gjennomforing shouldBe avbrutt
+                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell))
+            }
+        }
+
+        test("gjør ingenting når enkeltplassen ikke avbrytes") {
+            forAll(
+                row(GjennomforingEnkeltplassStatus.UtkastTilPamelding),
+                row(GjennomforingEnkeltplassStatus.SoktInn),
+                row(GjennomforingEnkeltplassStatus.VenterPaOppstart),
+                row(GjennomforingEnkeltplassStatus.Deltar),
+                row(GjennomforingEnkeltplassStatus.Fullfort),
+                row(GjennomforingEnkeltplassStatus.Avbrutt),
+            ) { status ->
+                val enkeltplass = Enkeltplass(gjennomforing.copy(status = status), okonomi)
+
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("gjør ingenting når ingen godkjenning venter") {
+            val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
+
+            forAll(
+                row(Enkeltplass(avbrutt, null)),
+                row(Enkeltplass(avbrutt, godkjentOkonomi)),
+                row(Enkeltplass(avbrutt, returnertOkonomi)),
+            ) { enkeltplass ->
+                val (endret, hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
         }
     }
 
     context("eierskap") {
         test("økonomi og prisendring må tilhøre enkeltplassen og ha riktig kontrolltype") {
+            val annenGjennomforingId = UUID.randomUUID()
+            val fremmedOkonomi = Totrinnskontroll.opprett(
+                id = okonomi.id,
+                entityId = annenGjennomforingId,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+            )
+            val fremmedPrisendring = Totrinnskontroll.opprett(
+                id = prisendring.totrinnskontroll.id,
+                entityId = annenGjennomforingId,
+                type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
+                behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+            )
+            val prisendringMedFeilType = Totrinnskontroll.opprett(
+                id = prisendring.totrinnskontroll.id,
+                entityId = gjennomforing.id,
+                type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+            )
+
             forAll(
-                row(okonomi.copy(entityId = UUID.randomUUID()), null),
-                row(okonomi.copy(type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING), null),
-                row(okonomi, prisendring.copy(totrinnskontroll = prisendring.totrinnskontroll.copy(entityId = UUID.randomUUID()))),
-                row(okonomi, prisendring.copy(totrinnskontroll = okonomi)),
-                row(okonomi, prisendring.copy(prismodell = gjennomforing.prismodell)),
+                row(fremmedOkonomi, null),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = fremmedPrisendring)),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = prisendringMedFeilType)),
+                row(godkjentOkonomi, prisendring.copy(totrinnskontroll = godkjentOkonomi)),
+                row(godkjentOkonomi, prisendring.copy(prismodell = gjennomforing.prismodell)),
             ) { ugyldigOkonomi, ugyldigPrisendring ->
                 shouldThrow<IllegalArgumentException> {
                     Enkeltplass(gjennomforing, ugyldigOkonomi, ugyldigPrisendring)
                 }
             }
+        }
+
+        test("historikken må tilhøre enkeltplassen og ikke gjenbruke kontroll-ID-er") {
+            forAll(
+                row(
+                    Totrinnskontroll.opprett(
+                        id = UUID.randomUUID(),
+                        entityId = UUID.randomUUID(),
+                        type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
+                        behandletAv = NavAnsattFixture.DonaldDuck.navIdent,
+                    ),
+                ),
+                row(godkjentOkonomi),
+                row(prisendring.totrinnskontroll),
+            ) { ugyldigHistorikk ->
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, godkjentOkonomi, prisendring, setOf(ugyldigHistorikk))
+                }
+            }
+        }
+    }
+
+    context("prisendring") {
+        test("prisendring krever godkjent økonomi") {
+            forAll(
+                row(null),
+                row(okonomi),
+                row(ventendeOkonomi),
+                row(returnertOkonomi),
+            ) { ikkeGodkjentOkonomi ->
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, ikkeGodkjentOkonomi, prisendring)
+                }
+            }
+        }
+
+        test("prisendring må være til beslutning") {
+            forAll(
+                row(godkjentPrisendring),
+                row(returnertPrisendring),
+            ) { besluttet ->
+                shouldThrow<IllegalArgumentException> {
+                    Enkeltplass(gjennomforing, godkjentOkonomi, prisendring.copy(totrinnskontroll = besluttet))
+                }
+            }
+        }
+
+        test("godkjent prisendring kan bli gjeldende økonomi") {
+            val enkeltplass = Enkeltplass(
+                gjennomforing = gjennomforing.copy(prismodell = prisendring.prismodell),
+                okonomi = godkjentPrisendring,
+                historikk = setOf(godkjentOkonomi),
+            )
+
+            enkeltplass.okonomi shouldBe godkjentPrisendring
+            enkeltplass.gjennomforing.prismodell shouldBe prisendring.prismodell
         }
     }
 })

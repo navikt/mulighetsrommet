@@ -20,12 +20,14 @@ import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.admin.personalia.PersonaliaPort
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
-import no.nav.mulighetsrommet.admin.totrinnskontroll.toFieldErrors
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.EnkeltplassHendelseV1
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassEndring
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
@@ -41,9 +43,8 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
-import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
@@ -106,12 +107,6 @@ data class UpsertArenaEnkeltplass(
     val arenaAnsvarligEnhet: String? = null,
 )
 
-data class TotrinnskontrollBehandling(
-    val id: UUID,
-    val behandletAv: NavIdent,
-    val begrunnelse: String?,
-)
-
 class GjennomforingEnkeltplassService(
     private val db: AdminDatabase,
     private val personaliaPort: PersonaliaPort,
@@ -134,22 +129,21 @@ class GjennomforingEnkeltplassService(
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
         val enkeltplass = getEnkeltplass(soktInn.id)
 
-        if (enkeltplass?.okonomi?.status == TotrinnskontrollStatus.GODKJENT) {
-            return@transaction enkeltplass.right()
-        }
-
-        val gjennomforing = when (enkeltplass) {
-            null -> upsert(soktInn.toUpsert())
+        when {
+            enkeltplass == null -> upsert(soktInn.toUpsert())
                 .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
                 .also { updateFreeTextSearch(it, norskIdent = null) }
                 .also { publishTiltaksgjennomforingV2ToKafka(it) }
 
-            else -> upsert(soktInn.toUpsert(enkeltplass.gjennomforing))
+            enkeltplass.okonomi == null -> upsert(soktInn.toUpsert(enkeltplass.gjennomforing))
                 .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
                 .also { publishTiltaksgjennomforingV2ToKafka(it) }
         }
 
-        settOkonomiTilGodkjenning(gjennomforing, behandling, operation = "Deltaker søkt inn").right()
+        getEnkeltplassOrError(soktInn.id)
+            .sendOkonomiTilGodkjenning(behandling)
+            .mapLeft { it.toFieldErrors() }
+            .map { lagre(it, behandling.behandletAv) { "Deltaker søkt inn" } }
     }
 
     fun endreInnhold(
@@ -172,80 +166,24 @@ class GjennomforingEnkeltplassService(
         prisinformasjon: UpsertEnkeltplass.Prismodell,
         behandling: TotrinnskontrollBehandling,
     ): Validated<Enkeltplass> = db.transaction {
-        either {
-            if (queries.totrinnskontroll.findById(behandling.id) != null) {
-                return@either getEnkeltplassOrError(gjennomforingId)
-            }
-
-            val enkeltplass = getAndAcquireLock(gjennomforingId)
-            val prismodell = validerPrisinformasjon(prisinformasjon, enkeltplass.gjennomforing.tiltakstype.tiltakskode)
-                .getOrElse { return@transaction it.left() }
-            val okonomi = ensureNotNull(enkeltplass.okonomi) {
-                FieldError.of("Kan ikke endre prismodell før deltaker er søkt inn").nel()
-            }
-
-            when (okonomi.status) {
-                TotrinnskontrollStatus.TIL_BEHANDLING,
-                TotrinnskontrollStatus.SATT_PA_VENT,
-                -> {
-                    val returnert = okonomi.returner(behandling.behandletAv).mapLeft { it.toFieldErrors() }.bind()
-                    queries.totrinnskontroll.upsert(returnert)
-                    publishPrisinformasjonReturnert(returnert, enkeltplass.gjennomforing.prismodell)
-                    return@either endrePrismodell(gjennomforingId, prismodell, behandling)
-                }
-
-                TotrinnskontrollStatus.GODKJENT -> {
-                    val godkjentPrismodell = enkeltplass.gjennomforing.prismodell
-                    val foreslattPrismodell = toPrismodell(godkjentPrismodell.id, prismodell)
-                    if (foreslattPrismodell.type != godkjentPrismodell.type) {
-                        returnerUgyldigPrisendring(gjennomforingId, behandling, foreslattPrismodell)
-                        return@transaction enkeltplass.right()
-                    }
-
-                    enkeltplass.prisendring?.let { slettEksisterendePrisendring(it) }
-                    val prisendring = upsertPrisendring(gjennomforingId, prismodell, behandling)
-                    publishSendtTilBehandling(prisendring.totrinnskontroll, prisendring.prismodell)
-                    return@either logEndring(
-                        "Prisendring sendt til godkjenning",
-                        gjennomforingId,
-                        behandling.behandletAv,
-                    )
-                }
-
-                TotrinnskontrollStatus.RETURNERT -> endrePrismodell(gjennomforingId, prismodell, behandling)
-            }
-        }
+        val enkeltplass = getAndAcquireLock(gjennomforingId)
+        validerPrisinformasjon(
+            prisinformasjon,
+            enkeltplass.gjennomforing.tiltakstype.tiltakskode,
+        ).flatMap { prismodell ->
+            enkeltplass
+                .endrePrisinformasjon(toPrismodell(UUID.randomUUID(), prismodell), behandling)
+                .mapLeft { it.toFieldErrors() }
+        }.map { lagre(it, behandling.behandletAv) }
     }
 
     fun tilbakekallPrisinformasjon(
         gjennomforingId: UUID,
         behandling: TotrinnskontrollBehandling,
-    ): Either<TotrinnskontrollError, Enkeltplass> = db.transaction {
-        either {
-            val enkeltplass = getAndAcquireLock(gjennomforingId)
-
-            val totrinnskontroll = queries.totrinnskontroll.findById(behandling.id)
-                ?: return@either enkeltplass
-
-            val returnert = totrinnskontroll.returner(behandling.behandletAv).bind()
-            val prismodell = if (returnert.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING) {
-                requireNotNull(enkeltplass.prisendring).prismodell
-            } else {
-                enkeltplass.gjennomforing.prismodell
-            }
-
-            queries.totrinnskontroll.upsert(returnert)
-
-            if (returnert.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING) {
-                commands.enkeltplassPrisendring.getByGjennomforingId(gjennomforingId)?.let { pending ->
-                    commands.enkeltplassPrisendring.deleteByTotrinnskontrollId(pending.totrinnskontrollId)
-                    repository.prismodell.deletePrismodell(pending.prismodellId)
-                }
-            }
-            publishPrisinformasjonReturnert(returnert, prismodell)
-
-            logEndring("Prisendring tilbakekalt", gjennomforingId, behandling.behandletAv)
-        }
+    ): Either<EnkeltplassError, Enkeltplass> = db.transaction {
+        getAndAcquireLock(gjennomforingId)
+            .tilbakekall(behandling.id, behandling.behandletAv)
+            .map { lagre(it, behandling.behandletAv) }
     }
 
     suspend fun migrerEnkeltplass(
@@ -269,8 +207,11 @@ class GjennomforingEnkeltplassService(
             commands.gjennomforing.acquireLock(command.id)
             migrerFraArena(command.id, command.prismodell, norskIdent)
                 .flatMap { gjennomforing ->
-                    opprettOgGodkjennOkonomi(gjennomforing, behandling, endring = "Overført fra Arena")
+                    getEnkeltplassOrError(gjennomforing.id)
+                        .opprettGodkjentOkonomi(behandling)
+                        .mapLeft { it.toFieldErrors() }
                 }
+                .map { lagre(it, behandling.behandletAv) }
                 .mapLeft { MigrerEnkeltplassError.Valideringsfeil(it) }
         }
     }
@@ -285,9 +226,12 @@ class GjennomforingEnkeltplassService(
         return db.transaction {
             commands.gjennomforing.acquireLock(gjennomforingId)
             migrerFraArena(gjennomforingId, prismodell, norskIdent)
-                .map { gjennomforing ->
-                    settOkonomiTilGodkjenning(gjennomforing, behandling, operation = "Overført fra Arena")
+                .flatMap { gjennomforing ->
+                    getEnkeltplassOrError(gjennomforing.id)
+                        .sendOkonomiTilGodkjenning(behandling)
+                        .mapLeft { it.toFieldErrors() }
                 }
+                .map { lagre(it, behandling.behandletAv) { "Overført fra Arena" } }
                 .mapLeft { MigrerEnkeltplassError.Valideringsfeil(it) }
         }
     }
@@ -352,12 +296,16 @@ class GjennomforingEnkeltplassService(
             return@transaction enkeltplass
         }
 
-        upsert(upsert)
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
-            .also { haandterAvbrytendeStatus(enkeltplass, deltaker.status.type) }
-            .let {
-                logEndring(endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing), it.id, Tiltaksadministrasjon)
-            }
+        publishTiltaksgjennomforingV2ToKafka(upsert(upsert))
+        getEnkeltplassOrError(deltaker.gjennomforingId)
+            .avbrytGodkjenningHvisNodvendig()
+            .map { lagre(it, Tiltaksadministrasjon) }
+            .getOrElse { error("Klarte ikke avbryte godkjenning av økonomi for enkeltplass: $it") }
+        logEndring(
+            endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing),
+            deltaker.gjennomforingId,
+            Tiltaksadministrasjon,
+        )
     }
 
     fun get(id: UUID): Enkeltplass? = db.session {
@@ -366,74 +314,31 @@ class GjennomforingEnkeltplassService(
 
     fun settOkonomiGodkjent(
         id: UUID,
-        forventetTotrinnskontrollId: UUID,
-        navIdent: NavIdent,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassBeslutningError, Enkeltplass> = db.transaction {
         either {
             val enkeltplass = getAndAcquireLock(id)
-            kanBeslutteEnkeltplass(enkeltplass, navIdent)
+            kanBeslutteEnkeltplass(enkeltplass, beslutning.besluttetAv)
 
-            val prisendring = enkeltplass.prisendring
-            if (prisendring?.totrinnskontroll?.kanBesluttes() == true) {
-                if (prisendring.totrinnskontroll.id != forventetTotrinnskontrollId) {
-                    ensure(!erPrisendringTrukketTilbake(id, forventetTotrinnskontrollId)) {
-                        EnkeltplassBeslutningError.ForslagTrukketTilbake(
-                            "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes.",
-                        )
-                    }
-                    raise(
-                        EnkeltplassBeslutningError.Valideringsfeil(
-                            FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.").nel(),
-                        ),
-                    )
-                }
-
-                return@either godkjennPrisendring(prisendring, navIdent)
-                    .mapLeft(EnkeltplassBeslutningError::Valideringsfeil)
-                    .bind()
-            }
-
-            val okonomi = ensureNotNull(enkeltplass.okonomi) {
-                EnkeltplassBeslutningError.Valideringsfeil(
-                    FieldError.of("Økonomi har ikke blitt sendt til godkjenning").nel(),
-                )
-            }
-
-            if (okonomi.id != forventetTotrinnskontrollId) {
-                ensure(!erPrisendringTrukketTilbake(id, forventetTotrinnskontrollId)) {
-                    EnkeltplassBeslutningError.ForslagTrukketTilbake(
-                        "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes.",
-                    )
-                }
-                raise(
-                    EnkeltplassBeslutningError.Valideringsfeil(
-                        FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.").nel(),
-                    ),
-                )
-            }
-
-            settOkonomiGodkjent(
-                enkeltplass.gjennomforing,
-                okonomi,
-                navIdent,
-            ).mapLeft(EnkeltplassBeslutningError::Valideringsfeil).bind()
+            val endring = enkeltplass.godkjennOkonomi(beslutning)
+                .mapLeft { it.toBeslutningError() }
+                .bind()
+            lagre(endring, beslutning.besluttetAv)
         }
     }
 
     fun settOkonomiPaVent(
         id: UUID,
-        forventetTotrinnskontrollId: UUID,
-        navIdent: NavIdent,
-        begrunnelse: String?,
+        beslutning: TotrinnskontrollBeslutning,
     ): Either<EnkeltplassBeslutningError, Enkeltplass> = db.transaction {
         either {
             val enkeltplass = getAndAcquireLock(id)
-            kanBeslutteEnkeltplass(enkeltplass, navIdent)
+            kanBeslutteEnkeltplass(enkeltplass, beslutning.besluttetAv)
 
-            val endring = enkeltplass.settOkonomiPaVent(forventetTotrinnskontrollId, navIdent, begrunnelse)
+            val endring = enkeltplass.settOkonomiPaVent(beslutning)
                 .mapLeft { it.toBeslutningError() }
                 .bind()
-            lagre(endring, navIdent)
+            lagre(endring, beslutning.besluttetAv)
         }
     }
 
@@ -560,16 +465,6 @@ class GjennomforingEnkeltplassService(
         return "$endringer er oppdatert på deltakelsen"
     }
 
-    private fun QueryContext.erPrisendringTrukketTilbake(
-        gjennomforingId: UUID,
-        totrinnskontrollId: UUID,
-    ): Boolean {
-        val historiskKontroll = queries.totrinnskontroll.findById(totrinnskontrollId) ?: return false
-        return historiskKontroll.entityId == gjennomforingId &&
-            historiskKontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING &&
-            historiskKontroll.status == TotrinnskontrollStatus.RETURNERT
-    }
-
     context(errors: Raise<EnkeltplassBeslutningError>)
     private fun QueryContext.kanBeslutteEnkeltplass(enkeltplass: Enkeltplass, navIdent: NavIdent) {
         val ansatt = repository.navAnsatt.getOrError(navIdent)
@@ -642,139 +537,17 @@ class GjennomforingEnkeltplassService(
         commands.gjennomforing.setFreeTextSearch(gjennomforing.id, fts)
     }
 
-    private fun QueryContext.endrePrismodell(
-        gjennomforingId: UUID,
-        prismodell: UpsertEnkeltplass.Prismodell,
-        behandling: TotrinnskontrollBehandling,
+    private fun QueryContext.lagre(
+        endring: EnkeltplassEndring,
+        endretAv: Agent,
+        endringstekst: (EnkeltplassHendelse) -> String? = { it.endringstekst() },
     ): Enkeltplass {
-        upsertPrismodell(gjennomforingId, prismodell)
-
-        val oppdatert = repository.gjennomforing.getGjennomforingEnkeltplassOrError(gjennomforingId)
-        publishTiltaksgjennomforingV2ToKafka(oppdatert)
-
-        val okonomi = Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforingId,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        )
-        queries.totrinnskontroll.upsert(okonomi)
-        publishSendtTilBehandling(okonomi, oppdatert.prismodell)
-
-        return logEndring("Pris og betalingsbetingelser endret", gjennomforingId, behandling.behandletAv)
-    }
-
-    private fun QueryContext.haandterAvbrytendeStatus(
-        enkeltplass: Enkeltplass,
-        status: DeltakerStatusType,
-    ) {
-        when (status) {
-            DeltakerStatusType.DELTAR,
-            DeltakerStatusType.FULLFORT,
-            DeltakerStatusType.HAR_SLUTTET,
-            DeltakerStatusType.KLADD,
-            DeltakerStatusType.PABEGYNT_REGISTRERING,
-            DeltakerStatusType.SOKT_INN,
-            DeltakerStatusType.UTKAST_TIL_PAMELDING,
-            DeltakerStatusType.VENTELISTE,
-            DeltakerStatusType.VENTER_PA_OPPSTART,
-            DeltakerStatusType.VURDERES,
-            DeltakerStatusType.AVBRUTT,
-            -> return
-
-            DeltakerStatusType.IKKE_AKTUELL,
-            DeltakerStatusType.FEILREGISTRERT,
-            DeltakerStatusType.AVBRUTT_UTKAST,
-            -> {
-                enkeltplass.okonomi
-                    ?.takeIf { it.kanBesluttes() }
-                    ?.let { okonomi ->
-                        okonomi.returner(Tiltaksadministrasjon).fold(
-                            { error("Systemet klarte ikke returnere enkeltplass okonomi") },
-                            { returnert ->
-                                queries.totrinnskontroll.upsert(returnert)
-                                publishPrisinformasjonReturnert(returnert, enkeltplass.gjennomforing.prismodell)
-                            },
-                        )
-                    }
-
-                enkeltplass.prisendring
-                    ?.takeIf { it.totrinnskontroll.kanBesluttes() }
-                    ?.let { slettEksisterendePrisendring(it) }
-            }
-        }
-    }
-
-    private fun QueryContext.returnerUgyldigPrisendring(
-        gjennomforingId: UUID,
-        behandling: TotrinnskontrollBehandling,
-        prismodell: Prismodell,
-    ) {
-        val returnert = Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforingId,
-            type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        ).returner(
-            besluttetAv = Tiltaksadministrasjon,
-            besluttetBegrunnelse = "Kan ikke endre prismodelltype etter at økonomien er godkjent",
-        ).getOrElse {
-            error("Klarte ikke returnere prisendring med endret prismodelltype")
-        }
-        queries.totrinnskontroll.upsert(returnert)
-        publishPrisinformasjonReturnert(returnert, prismodell)
-    }
-
-    private fun QueryContext.slettEksisterendePrisendring(prisendring: Enkeltplass.Prisendring) {
-        val returnert = prisendring.totrinnskontroll.returner(Tiltaksadministrasjon).getOrElse {
-            error("Klarte ikke returnere prisendring")
-        }
-        queries.totrinnskontroll.upsert(returnert)
-        publishPrisinformasjonReturnert(returnert, prisendring.prismodell)
-
-        commands.enkeltplassPrisendring.getByGjennomforingId(prisendring.totrinnskontroll.entityId)?.let { pending ->
-            commands.enkeltplassPrisendring.deleteByTotrinnskontrollId(pending.totrinnskontrollId)
-            repository.prismodell.deletePrismodell(pending.prismodellId)
-        }
-    }
-
-    private fun QueryContext.upsertPrisendring(
-        gjennomforingId: UUID,
-        prismodell: UpsertEnkeltplass.Prismodell,
-        behandling: TotrinnskontrollBehandling,
-    ): Enkeltplass.Prisendring {
-        val prismodellId = UUID.randomUUID()
-        val nyPrismodell = toPrismodell(prismodellId, prismodell)
-        repository.prismodell.upsert(nyPrismodell)
-
-        val prisendring = Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforingId,
-            type = TotrinnskontrollType.ENKELTPLASS_PRISENDRING,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        )
-        queries.totrinnskontroll.upsert(prisendring)
-
-        commands.enkeltplassPrisendring.insert(
-            EnkeltplassPrisendringRef(
-                totrinnskontrollId = behandling.id,
-                gjennomforingId = gjennomforingId,
-                prismodellId = prismodellId,
-            ),
-        )
-        return Enkeltplass.Prisendring(nyPrismodell, prisendring)
-    }
-
-    private fun QueryContext.lagre(endring: EnkeltplassEndring, endretAv: Agent): Enkeltplass {
         repository.enkeltplass.save(endring.enkeltplass)
         val gjennomforingId = endring.enkeltplass.gjennomforing.id
         return endring.hendelser
-            .map { hendelse ->
+            .mapNotNull { hendelse ->
                 publiser(hendelse)
-                logEndring(hendelse.endringstekst(), gjennomforingId, endretAv)
+                endringstekst(hendelse)?.let { logEndring(it, gjennomforingId, endretAv) }
             }
             .lastOrNull()
             ?: endring.enkeltplass
@@ -782,15 +555,57 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
         when (hendelse) {
-            is EnkeltplassHendelse.OkonomiSattPaVent,
-            is EnkeltplassHendelse.PrisendringSattPaVent,
+            is EnkeltplassHendelse.SendtTilGodkjenning,
+            -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.OkonomiEndret -> {
+                publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
+                publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
+            }
+
+            is EnkeltplassHendelse.Returnert,
+            is EnkeltplassHendelse.Tilbakekalt,
+            -> publishPrisinformasjonReturnert(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.Godkjent -> {
+                publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
+                publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
+            }
+
+            is EnkeltplassHendelse.SattPaVent,
             -> publishPrisinformasjonSattPaVent(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.OkonomiOpprettet,
+            -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
         }
     }
 
-    private fun EnkeltplassHendelse.endringstekst(): String = when (this) {
-        is EnkeltplassHendelse.OkonomiSattPaVent -> "Godkjenning ble satt på vent"
-        is EnkeltplassHendelse.PrisendringSattPaVent -> "Prisendring ble satt på vent"
+    private fun EnkeltplassHendelse.endringstekst(): String? = when (this) {
+        is EnkeltplassHendelse.SendtTilGodkjenning -> when (rolle) {
+            OKONOMI -> "Økonomi sendt til godkjenning"
+            PRISENDRING -> "Prisendring sendt til godkjenning"
+        }
+
+        is EnkeltplassHendelse.SattPaVent -> when (rolle) {
+            OKONOMI -> "Godkjenning ble satt på vent"
+            PRISENDRING -> "Prisendring ble satt på vent"
+        }
+
+        is EnkeltplassHendelse.Godkjent -> when (rolle) {
+            OKONOMI -> "Enkeltplass ble godkjent"
+            PRISENDRING -> "Prisendring ble godkjent"
+        }
+
+        is EnkeltplassHendelse.Tilbakekalt -> when (rolle) {
+            OKONOMI -> "Økonomi tilbakekalt"
+            PRISENDRING -> "Prisendring tilbakekalt"
+        }
+
+        is EnkeltplassHendelse.Returnert -> null
+
+        is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
+
+        is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
     }
 
     private fun QueryContext.getEnkeltplass(id: UUID): Enkeltplass? {
@@ -889,75 +704,13 @@ class GjennomforingEnkeltplassService(
         queries.opplaering.upsert(id, opplaringKategorisering)
     }
 
+    private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(id: UUID) {
+        val gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(id)
+        publishTiltaksgjennomforingV2ToKafka(gjennomforing)
+    }
+
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(gjennomforing: GjennomforingEnkeltplass) {
         outbox.publish(gjennomforing.id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(gjennomforing))
-    }
-
-    private fun QueryContext.settOkonomiTilGodkjenning(
-        gjennomforing: GjennomforingEnkeltplass,
-        behandling: TotrinnskontrollBehandling,
-        operation: String,
-    ): Enkeltplass {
-        val totrinnskontroll = Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        )
-        queries.totrinnskontroll.upsert(totrinnskontroll)
-        publishSendtTilBehandling(totrinnskontroll, gjennomforing.prismodell)
-        return logEndring(operation, gjennomforing.id, behandling.behandletAv)
-    }
-
-    private fun QueryContext.settOkonomiGodkjent(
-        gjennomforing: GjennomforingEnkeltplass,
-        okonomi: Totrinnskontroll,
-        agent: Agent,
-    ): Validated<Enkeltplass> {
-        return okonomi.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            queries.totrinnskontroll.upsert(godkjent)
-            publishPrisinformasjonGodkjent(godkjent, gjennomforing.prismodell)
-            logEndring("Enkeltplass ble godkjent", gjennomforing.id, agent)
-        }
-    }
-
-    private fun QueryContext.opprettOgGodkjennOkonomi(
-        gjennomforing: GjennomforingEnkeltplass,
-        behandling: TotrinnskontrollBehandling,
-        endring: String,
-    ): Validated<Enkeltplass> {
-        return Totrinnskontroll.opprett(
-            id = behandling.id,
-            entityId = gjennomforing.id,
-            type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
-            behandletAv = behandling.behandletAv,
-            behandletBegrunnelse = behandling.begrunnelse,
-        ).godkjenn(Tiltaksadministrasjon).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            queries.totrinnskontroll.upsert(godkjent)
-            publishPrisinformasjonOpprettet(godkjent, gjennomforing.prismodell)
-            logEndring(endring, gjennomforing.id, behandling.behandletAv)
-        }
-    }
-
-    private fun QueryContext.godkjennPrisendring(
-        prisendring: Enkeltplass.Prisendring,
-        agent: Agent,
-    ): Validated<Enkeltplass> {
-        return prisendring.totrinnskontroll.godkjenn(agent).mapLeft { it.toFieldErrors() }.map { godkjent ->
-            val gjennomforingId = godkjent.entityId
-            queries.totrinnskontroll.upsert(godkjent)
-
-            val gammelPrismodellId = queries.gjennomforing.getPrismodell(gjennomforingId)?.id
-            commands.gjennomforing.setPrismodellId(gjennomforingId, prisendring.prismodell.id)
-            gammelPrismodellId?.let { repository.prismodell.deletePrismodell(it) }
-            commands.enkeltplassPrisendring.deleteByTotrinnskontrollId(godkjent.id)
-
-            val oppdatert = repository.gjennomforing.getGjennomforingEnkeltplassOrError(gjennomforingId)
-            publishTiltaksgjennomforingV2ToKafka(oppdatert)
-            publishPrisinformasjonGodkjent(godkjent, oppdatert.prismodell)
-            logEndring("Prisendring ble godkjent", gjennomforingId, agent)
-        }
     }
 
     private fun QueryContext.publishSendtTilBehandling(tilBehandling: Totrinnskontroll, prismodell: Prismodell) {

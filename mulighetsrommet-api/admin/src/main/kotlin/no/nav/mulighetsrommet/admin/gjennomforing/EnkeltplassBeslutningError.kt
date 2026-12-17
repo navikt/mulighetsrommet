@@ -10,14 +10,27 @@ sealed interface EnkeltplassBeslutningError {
     data class ForslagTrukketTilbake(val detail: String) : EnkeltplassBeslutningError
 }
 
+private const val FORSLAG_TRUKKET_TILBAKE = "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes."
+
 internal fun EnkeltplassError.toBeslutningError(): EnkeltplassBeslutningError = when (this) {
-    EnkeltplassError.OkonomiIkkeSendtTilGodkjenning -> EnkeltplassBeslutningError.Valideringsfeil(
-        listOf(FieldError.of("Økonomi har ikke blitt sendt til godkjenning")),
+    EnkeltplassError.ForslagTrukketTilbake -> EnkeltplassBeslutningError.ForslagTrukketTilbake(FORSLAG_TRUKKET_TILBAKE)
+    else -> EnkeltplassBeslutningError.Valideringsfeil(toFieldErrors())
+}
+
+internal fun EnkeltplassError.toFieldErrors(): List<FieldError> = when (this) {
+    EnkeltplassError.OkonomiIkkeSendtTilGodkjenning -> listOf(
+        FieldError.of("Økonomi har ikke blitt sendt til godkjenning"),
     )
 
-    EnkeltplassError.GrunnlagEndret -> EnkeltplassBeslutningError.Valideringsfeil(
-        listOf(FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen.")),
+    EnkeltplassError.OkonomiAlleredeSendtTilGodkjenning -> listOf(
+        FieldError.of("Økonomi er allerede sendt til godkjenning"),
     )
 
-    is EnkeltplassError.Totrinnskontroll -> EnkeltplassBeslutningError.Valideringsfeil(error.toFieldErrors())
+    EnkeltplassError.GrunnlagEndret -> listOf(
+        FieldError.of("Grunnlaget har endret seg siden det ble hentet. Forsøk igjen."),
+    )
+
+    EnkeltplassError.ForslagTrukketTilbake -> listOf(FieldError.of(FORSLAG_TRUKKET_TILBAKE))
+
+    is EnkeltplassError.Totrinnskontroll -> error.toFieldErrors()
 }

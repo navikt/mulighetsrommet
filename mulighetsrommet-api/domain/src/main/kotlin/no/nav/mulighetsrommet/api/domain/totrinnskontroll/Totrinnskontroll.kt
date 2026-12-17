@@ -87,6 +87,18 @@ data class Totrinnskontroll(
             ),
             beslutning = null,
         )
+
+        fun opprett(
+            entityId: UUID,
+            type: TotrinnskontrollType,
+            behandling: TotrinnskontrollBehandling,
+        ): Totrinnskontroll = opprett(
+            id = behandling.id,
+            entityId = entityId,
+            type = type,
+            behandletAv = behandling.behandletAv,
+            behandletBegrunnelse = behandling.begrunnelse,
+        )
     }
 
     fun settPaVent(

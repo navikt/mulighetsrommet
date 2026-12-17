@@ -33,6 +33,7 @@ import no.nav.mulighetsrommet.admin.personalia.tilBrukertekst
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
+import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.navansatt.ktor.authorize
 import no.nav.mulighetsrommet.api.plugins.getAccessType
 import no.nav.mulighetsrommet.api.plugins.getNavIdent
@@ -154,7 +155,11 @@ fun Route.enkeltplassRoutes() {
                 val request = call.receive<GodkjennOkonomiRequest>()
                 val navIdent = getNavIdent()
 
-                val result = enkeltplasser.settOkonomiGodkjent(id, request.totrinnskontrollId, navIdent)
+                val result = enkeltplasser
+                    .settOkonomiGodkjent(
+                        id,
+                        TotrinnskontrollBeslutning(request.totrinnskontrollId, navIdent),
+                    )
                     .mapLeft(::toProblemDetail)
                     .map { HttpStatusCode.OK }
 
@@ -183,7 +188,10 @@ fun Route.enkeltplassRoutes() {
                 val navIdent = getNavIdent()
 
                 val result = enkeltplasser
-                    .settOkonomiPaVent(id, request.totrinnskontrollId, navIdent, request.begrunnelse)
+                    .settOkonomiPaVent(
+                        id,
+                        TotrinnskontrollBeslutning(request.totrinnskontrollId, navIdent, request.begrunnelse),
+                    )
                     .mapLeft(::toProblemDetail)
                     .map { HttpStatusCode.OK }
 

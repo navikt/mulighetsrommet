@@ -12,12 +12,47 @@ sealed interface EnkeltplassHendelse {
     val totrinnskontroll: Totrinnskontroll
     val prismodell: Prismodell
 
-    data class OkonomiSattPaVent(
+    enum class Rolle {
+        OKONOMI,
+        PRISENDRING,
+    }
+
+    data class SendtTilGodkjenning(
+        val rolle: Rolle,
         override val totrinnskontroll: Totrinnskontroll,
         override val prismodell: Prismodell,
     ) : EnkeltplassHendelse
 
-    data class PrisendringSattPaVent(
+    data class SattPaVent(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Godkjent(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Returnert(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class Tilbakekalt(
+        val rolle: Rolle,
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class OkonomiEndret(
+        override val totrinnskontroll: Totrinnskontroll,
+        override val prismodell: Prismodell,
+    ) : EnkeltplassHendelse
+
+    data class OkonomiOpprettet(
         override val totrinnskontroll: Totrinnskontroll,
         override val prismodell: Prismodell,
     ) : EnkeltplassHendelse
