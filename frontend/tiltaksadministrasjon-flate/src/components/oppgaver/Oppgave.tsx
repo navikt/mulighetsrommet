@@ -1,4 +1,10 @@
-import { type Oppgave, OppgaveEnhet, OppgaveType } from "@tiltaksadministrasjon/api-client";
+import { EnkeltplassTag } from "@/components/statuselementer/EnkeltplassTag";
+import {
+  type Oppgave,
+  OppgaveEnhet,
+  OppgaveTag,
+  OppgaveType,
+} from "@tiltaksadministrasjon/api-client";
 import { formaterDato } from "@mr/frontend-common/utils/date";
 import {
   BankNoteIcon,
@@ -17,15 +23,19 @@ import {
   Tooltip,
   VStack,
 } from "@navikt/ds-react";
-import { type ComponentPropsWithRef, ReactNode } from "react";
+import { type ComponentType, type ComponentPropsWithRef, ReactNode } from "react";
 import { Link as ReactRouterLink } from "react-router";
+
+const oppgaveTagComponents: Record<OppgaveTag, ComponentType> = {
+  [OppgaveTag.ENKELTPLASS]: EnkeltplassTag,
+};
 
 interface OppgaveProps {
   oppgave: Oppgave;
 }
 
 export function Oppgave({ oppgave }: OppgaveProps) {
-  const { title, navn, type, description, link, createdAt, arrangor } = oppgave;
+  const { title, navn, type, description, link, createdAt, arrangor, tags = [] } = oppgave;
   return (
     <LinkCard>
       <Box asChild borderRadius="12" padding="space-8" background="neutral-moderate">
@@ -57,6 +67,10 @@ export function Oppgave({ oppgave }: OppgaveProps) {
           icon={<OppgaveIcon type={type} />}
         />
         <OppgaveEnheter enheter={oppgave.enheter} />
+        {tags.map((tag) => {
+          const TagComponent = oppgaveTagComponents[tag];
+          return <TagComponent key={tag} />;
+        })}
         <Spacer />
         <BodyShort textColor="subtle" size="small">
           Opprettet {formaterDato(createdAt)}

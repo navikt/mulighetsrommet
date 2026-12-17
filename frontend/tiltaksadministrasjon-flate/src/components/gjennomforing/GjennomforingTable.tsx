@@ -12,6 +12,7 @@ import { PagineringContainer } from "@/components/paginering/PagineringContainer
 import { GjennomforingFilterType } from "@/pages/gjennomforing/filter";
 import { useDownloadGjennomforingerAsExcel } from "@/api/gjennomforing/useDownloadGjennomforingerAsExcel";
 import { GjennomforingStatusTag } from "@/components/statuselementer/GjennomforingStatusTag";
+import { EnkeltplassTag } from "@/components/statuselementer/EnkeltplassTag";
 import { formaterDato } from "@mr/frontend-common/utils/date";
 import { Link as ReactRouterLink } from "react-router";
 import { isEnkeltplassKompakt } from "@/api/gjennomforing/utils";
@@ -211,11 +212,7 @@ export function GjennomforingTable({
                               Publisert
                             </Tag>
                           )}
-                          {isEnkeltplassKompakt(gjennomforing) && (
-                            <Tag data-color="info" variant="strong" size="small">
-                              Enkeltplass
-                            </Tag>
-                          )}
+                          {isEnkeltplassKompakt(gjennomforing) && <EnkeltplassTag />}
                         </VStack>
                       </Table.DataCell>
                     </Table.Row>

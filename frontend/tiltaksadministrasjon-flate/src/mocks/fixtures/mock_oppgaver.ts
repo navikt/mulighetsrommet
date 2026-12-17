@@ -1,10 +1,11 @@
-import { Oppgave, OppgaveType, Tiltakskode } from "@tiltaksadministrasjon/api-client";
+import { Oppgave, OppgaveTag, OppgaveType, Tiltakskode } from "@tiltaksadministrasjon/api-client";
 
 export const mockOppgaver: Oppgave[] = [
   {
     id: "1",
     enheter: [],
     type: OppgaveType.TILSAGN_TIL_ANNULLERING,
+    tags: [],
     navn: "Tilsagn til annullering",
     title: "Tilsagn til godkjenning",
     description: "Tilsagn opprettet av Benny Beslutter er klar og venter annullering",
@@ -27,6 +28,7 @@ export const mockOppgaver: Oppgave[] = [
     id: "2",
     enheter: [],
     type: OppgaveType.TILSAGN_TIL_GODKJENNING,
+    tags: [],
     navn: "Tilsagn til godkjenning",
     title: "Send tilsagn til godkjenning",
     description: "Tilsagn opprettet av Benny Beslutter er klar og venter godkjenning",
@@ -49,12 +51,13 @@ export const mockOppgaver: Oppgave[] = [
     id: "3",
     enheter: [],
     type: OppgaveType.TILSAGN_TIL_GODKJENNING,
+    tags: [OppgaveTag.ENKELTPLASS],
     navn: "Tilsagn til godkjenning",
     title: "Send tilsagn til godkjenning",
     description: "Tilsagn opprettet av Benny Beslutter er klar og venter godkjenning",
     tiltakstype: {
-      tiltakskode: Tiltakskode.ARBEIDSFORBEREDENDE_TRENING,
-      navn: "Arbeidsforberedende trening",
+      tiltakskode: Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
+      navn: "Arbeidsmarkedsopplæring (enkeltplass)",
     },
     link: {
       linkText: "Gå til tilsagnet",
@@ -71,6 +74,7 @@ export const mockOppgaver: Oppgave[] = [
     id: "4",
     enheter: [],
     type: OppgaveType.UTBETALING_TIL_GODKJENNING,
+    tags: [],
     navn: "Utbetaling til godkjenning",
     title: "Utbetaling til godkjenning",
     description: `Utbetaling for <gjennomføringsnavn> er sendt til godkjenning`,

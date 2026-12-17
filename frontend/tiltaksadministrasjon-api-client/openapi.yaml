@@ -9409,6 +9409,11 @@ components:
           format: uuid
         type:
           $ref: "#/components/schemas/OppgaveType"
+        tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/OppgaveTag"
+          uniqueItems: true
         navn:
           type: string
         enheter:
@@ -9440,9 +9445,14 @@ components:
       - id
       - link
       - navn
+      - tags
       - tiltakstype
       - title
       - type
+    OppgaveTag:
+      type: string
+      enum:
+      - ENKELTPLASS
     OppgaveEnhet:
       type: object
       properties:
