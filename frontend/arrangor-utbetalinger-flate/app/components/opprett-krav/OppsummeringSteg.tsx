@@ -78,7 +78,7 @@ export default function OppsummeringStep({
             { key: "Beløp", value: formState.belop },
           ]}
         />
-        {valgteTilsagn.length && (
+        {valgteTilsagn.length > 0 && (
           <>
             <Separator />
             <Heading level="3" size="medium" spacing>

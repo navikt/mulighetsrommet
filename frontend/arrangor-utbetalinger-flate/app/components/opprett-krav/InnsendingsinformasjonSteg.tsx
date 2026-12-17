@@ -20,7 +20,6 @@ import {
   VStack,
   Box,
   InfoCard,
-  InlineMessage,
 } from "@navikt/ds-react";
 import { SyntheticEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { OpprettKravFormState } from "~/routes/$orgnr.opprett-krav.$gjennomforingid";
@@ -38,8 +37,8 @@ import {
   yyyyMMddFormatting,
 } from "@mr/frontend-common/utils/date";
 import { pathTo } from "~/utils/navigation";
-import { TilgjengeligeTilsagnDataGrid } from "../common/TilgjengeligeTilsagnDataGrid";
 import { tekster } from "~/tekster";
+import { TilgjengeligeTilsagn } from "../common/TilgjengeligeTilsagn";
 
 interface InnsendingsinformasjonStepProps {
   data: OpprettKravInnsendingSteg;
@@ -138,25 +137,12 @@ export default function InnsendingsinformasjonSteg({
           />
         </Box>
         {valgtPeriode && relevanteTilsagn.length > 0 && (
-          <Box>
-            <Heading level="3" size="medium" spacing>
-              Tilgjengelige tilsagn
-            </Heading>
-            <VStack gap="space-16">
-              <InlineMessage status="info">
-                {tekster.bokmal.tilsagn.innsending.tilgjengeligeTilsagn}
-                {data.velgTilsagnEnabled
-                  ? tekster.bokmal.tilsagn.innsending.velgTilgjengeligTilsagn
-                  : ""}
-              </InlineMessage>
-              <TilgjengeligeTilsagnDataGrid
-                tilsagn={relevanteTilsagn}
-                selectionMode={data.velgTilsagnEnabled ? "multiple" : "none"}
-                onValgtTilsagnChange={handleValgtTilsagn}
-                valgteTilsagn={formState.valgteTilsagn}
-              />
-            </VStack>
-          </Box>
+          <TilgjengeligeTilsagn
+            relevanteTilsagn={relevanteTilsagn}
+            velgTilsagnEnabled={data.velgTilsagnEnabled}
+            onValgtTilsagnChange={handleValgtTilsagn}
+            valgteTilsagnIds={formState.valgteTilsagn}
+          />
         )}
         {valgtPeriode && relevanteTilsagn.length === 0 && (
           <InfoCard data-color="warning">

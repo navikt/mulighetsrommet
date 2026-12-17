@@ -1,10 +1,12 @@
-import { VStack, BodyShort, HGrid } from "@navikt/ds-react";
+import { VStack, BodyShort, HGrid, Link } from "@navikt/ds-react";
 import { DataGrid } from "@navikt/ds-react/PREVIEW";
+import { Link as ReactRouterLink } from "react-router";
 import { ArrangorflateTilsagnDto } from "@arrangor-utbetalinger/api-client";
 import { tekster } from "../../tekster";
 import { formaterPeriode } from "@mr/frontend-common/utils/date";
 import { formaterValuta, formaterValutaBelop } from "@mr/frontend-common/utils/utils";
 import { SortComparators, useDataGridSort } from "~/hooks/useDataGridSort";
+import { pathTo } from "~/utils/navigation";
 
 const collator = new Intl.Collator("nb", {
   numeric: true,
@@ -77,11 +79,18 @@ const columns: DataGrid.Columns<ArrangorflateTilsagnDto> = [
     id: "type",
     isRowHeader: true,
     header: "Type",
-    bodyCell: ({ type, bestillingsnummer }) => (
-      <VStack>
-        <BodyShort>{tekster.bokmal.tilsagn.tilsagntype(type)}</BodyShort>
-        <BodyShort size="small">{bestillingsnummer}</BodyShort>
-      </VStack>
+    bodyCell: ({ type, bestillingsnummer, id, arrangor }) => (
+      <Link
+        as={ReactRouterLink}
+        to={pathTo.tilsagn(arrangor.organisasjonsnummer, id)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <VStack>
+          <BodyShort>{tekster.bokmal.tilsagn.tilsagntype(type)}</BodyShort>
+          <BodyShort size="small">{bestillingsnummer}</BodyShort>
+        </VStack>
+      </Link>
     ),
     width: { autoResizeOnce: true },
     isSortable: true,
@@ -133,9 +142,7 @@ export function TilgjengeligeTilsagnDataGrid({
   valgteTilsagn = [],
 }: TilgjengeligeTilsagnDataGridProps) {
   const harDeltakere = tilsagn.some((row) => row.deltakere.length > 0);
-  const synligeKolonner = harDeltakere
-    ? columns
-    : columns.filter((column) => column.id !== "deltakere");
+  const synligeKolonner = columns.filter((column) => column.id !== "deltakere" || harDeltakere);
 
   const { sortedData, sortState, handleSortOrderChange } = useDataGridSort<ArrangorflateTilsagnDto>(
     tilsagn,
@@ -160,16 +167,17 @@ export function TilgjengeligeTilsagnDataGrid({
     >
       <DataGrid.Table<ArrangorflateTilsagnDto>
         layout="auto"
-        {...(harDeltakere
-          ? {
-              detailsPanel: {
-                isRowExpandable: (row) => row.deltakere.length > 1,
-                getContent: (row) => (
+        detailsPanel={{
+          isRowExpandable: (row) => row.deltakere.length > 1 || Boolean(row.beskrivelse?.trim()),
+          getContent: (row) => (
+            <VStack gap="space-16" padding="space-16">
+              {row.deltakere.length > 1 && (
+                <VStack gap="space-4">
+                  <BodyShort weight="semibold">Deltakere</BodyShort>
                   <HGrid
                     as="ul"
                     columns={{ xs: 1, sm: 2, lg: 3 }}
                     gap="space-16"
-                    padding="space-16"
                     margin="space-0"
                     style={{ listStyle: "none" }}
                   >
@@ -184,10 +192,19 @@ export function TilgjengeligeTilsagnDataGrid({
                         </li>
                       ))}
                   </HGrid>
-                ),
-              },
-            }
-          : {})}
+                </VStack>
+              )}
+              {row.beskrivelse?.trim() && (
+                <VStack gap="space-4">
+                  <BodyShort weight="semibold">Beskrivelse</BodyShort>
+                  <BodyShort style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                    {row.beskrivelse}
+                  </BodyShort>
+                </VStack>
+              )}
+            </VStack>
+          ),
+        }}
         sorting={{
           allowMultiSort: true,
           sortOrder: harDeltakere

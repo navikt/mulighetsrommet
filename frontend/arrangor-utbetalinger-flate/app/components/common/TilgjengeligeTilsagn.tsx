@@ -16,16 +16,17 @@ export function TilgjengeligeTilsagn({
   valgteTilsagnIds,
   onValgtTilsagnChange,
 }: TilgjengeligeTilsagnProps) {
+  const statusText = [
+    tekster.bokmal.tilsagn.innsending.tilgjengeligeTilsagn,
+    velgTilsagnEnabled ? tekster.bokmal.tilsagn.innsending.velgTilgjengeligTilsagn : "",
+  ].join(" ");
   return (
     <Box>
       <Heading level="3" size="medium" spacing>
         Tilgjengelige tilsagn
       </Heading>
       <VStack gap="space-16">
-        <InlineMessage status="info">
-          {tekster.bokmal.tilsagn.innsending.tilgjengeligeTilsagn}
-          {velgTilsagnEnabled ? tekster.bokmal.tilsagn.innsending.velgTilgjengeligTilsagn : ""}
-        </InlineMessage>
+        <InlineMessage status="info">{statusText}</InlineMessage>
         <TilgjengeligeTilsagnDataGrid
           tilsagn={relevanteTilsagn}
           selectionMode={velgTilsagnEnabled ? "multiple" : "none"}
