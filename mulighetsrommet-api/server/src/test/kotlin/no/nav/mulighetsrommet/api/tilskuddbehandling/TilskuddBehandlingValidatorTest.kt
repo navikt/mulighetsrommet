@@ -437,9 +437,139 @@ class TilskuddBehandlingValidatorTest : FunSpec({
             .shouldContainExactlyInAnyOrder(
                 FieldError(
                     "/tilskudd/0/periodeSlutt",
-                    "Maksimum sluttdato for tilsagn til $tiltakstypeNavn er 30.06.2026",
+                    "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2026",
                 ),
             )
+    }
+
+    test("godtar forskudd til bruker i 2027 innenfor gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2027-01-01",
+            periodeSlutt = "2027-12-31",
+        )
+        val ctx = createCtx(
+            gjennomforing = createGjennomforing(sluttDato = LocalDate.of(2027, 12, 31)),
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1)),
+        )
+
+        val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
+
+        result.utbetalingMottaker shouldBe TilskuddMottaker.Bruker(BrukerUtbetalingType.FORSKUDD)
+        result.periode shouldBe Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1))
+    }
+
+    test("avviser forskudd til bruker før gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2025-01-01",
+            periodeSlutt = "2025-07-01",
+        )
+        val ctx = createCtx(
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2025, 2, 1), LocalDate.of(2026, 1, 1)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
+            FieldError(
+                "/tilskudd/0/periodeStart",
+                "Minimum startdato for tilskuddsperioden til $tiltakstypeNavn er 01.02.2025",
+            ),
+        )
+    }
+
+    test("avviser forskudd til bruker etter gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2025-01-01",
+            periodeSlutt = "2025-07-01",
+        )
+        val ctx = createCtx(
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 7, 1)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
+            FieldError(
+                "/tilskudd/0/periodeSlutt",
+                "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2025",
+            ),
+        )
+    }
+
+    test("godtar refusjon til bruker i 2027 innenfor gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2027-01-01",
+            periodeSlutt = "2027-12-31",
+        )
+        val ctx = createCtx(
+            gjennomforing = createGjennomforing(sluttDato = LocalDate.of(2027, 12, 31)),
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1)),
+        )
+
+        val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
+
+        result.utbetalingMottaker shouldBe TilskuddMottaker.Bruker(BrukerUtbetalingType.REFUSJON)
+        result.periode shouldBe Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1))
+    }
+
+    test("avviser refusjon til bruker før gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2025-01-01",
+            periodeSlutt = "2025-07-01",
+        )
+        val ctx = createCtx(
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2025, 2, 1), LocalDate.of(2026, 1, 1)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
+            FieldError(
+                "/tilskudd/0/periodeStart",
+                "Minimum startdato for tilskuddsperioden til $tiltakstypeNavn er 01.02.2025",
+            ),
+        )
+    }
+
+    test("avviser refusjon til bruker etter gyldig tilsagnsperiode") {
+        val request = validTilskuddVedtakRequest().copy(
+            utbetalingMottaker = TilskuddMottakerType.BRUKER,
+            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
+            arrangorReferanse = null,
+            kidNummer = null,
+            periodeStart = "2025-01-01",
+            periodeSlutt = "2025-07-01",
+        )
+        val ctx = createCtx(
+            betalingsinformasjonArrangor = null,
+            tilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 7, 1)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
+            FieldError(
+                "/tilskudd/0/periodeSlutt",
+                "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2025",
+            ),
+        )
     }
 
     test("avviser periode som går over årsskiftet") {
