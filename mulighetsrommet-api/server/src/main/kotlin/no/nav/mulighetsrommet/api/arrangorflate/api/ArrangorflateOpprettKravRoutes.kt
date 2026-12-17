@@ -92,6 +92,20 @@ fun Route.arrangorflateOpprettKravRoutes() {
     val clamAvClient: ClamAvClient by inject()
     val featureToggleService: FeatureToggleService by inject()
 
+    fun tilgjengeligeTilsagn(tiltak: ArrangorflateTiltak) = db.session {
+        val typer = if (tiltak.prismodell.type == PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED) {
+            listOf(TilsagnType.INVESTERING)
+        } else {
+            listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN)
+        }
+        queries.tilsagn.getAll(
+            arrangorer = setOf(tiltak.arrangor.organisasjonsnummer),
+            statuser = listOf(TilsagnStatus.GODKJENT),
+            typer = typer,
+            gjennomforingId = tiltak.id,
+        )
+    }
+
     fun requireGjennomforingTilArrangor(
         tiltak: ArrangorflateTiltak,
         organisasjonsnummer: Organisasjonsnummer,
@@ -190,26 +204,11 @@ fun Route.arrangorflateOpprettKravRoutes() {
 
             val stegListe = getVeiviserSteg(tiltak)
 
-            val tilsagnstyper = if (tiltak.prismodell.type == PrismodellType.FAST_SATS_PER_BENYTTET_PLASS_PER_MANED) {
-                listOf(TilsagnType.INVESTERING)
-            } else {
-                listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN)
-            }
-
-            val tilsagn = db.session {
-                queries.tilsagn
-                    .getAll(
-                        arrangorer = setOf(tiltak.arrangor.organisasjonsnummer),
-                        statuser = listOf(TilsagnStatus.GODKJENT),
-                        typer = tilsagnstyper,
-                        gjennomforingId = tiltak.id,
-                    )
-                    .map {
-                        ArrangorflateTilsagnDto.from(
-                            it,
-                            arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
-                        )
-                    }
+            val tilsagn = tilgjengeligeTilsagn(tiltak).map {
+                ArrangorflateTilsagnDto.from(
+                    it,
+                    arrangorflateService.getPersonalia(it.deltakere.map { it.deltakerId }),
+                )
             }
 
             // TODO: Inkluder filtrering på eksisternde utbetalinger
@@ -320,18 +319,16 @@ fun Route.arrangorflateOpprettKravRoutes() {
                         return@post call.respond(BadRequest("Virus funnet i minst ett vedlegg"))
                     }
 
+                    val tilsagn = tilgjengeligeTilsagn(tiltak)
                     val ctx = ArrangorflateUtbetalingValidator.ValidateOpprettUtbetalingContext(
                         gjennomforingId = tiltak.id,
                         tiltakskode = tiltak.tiltakstype.tiltakskode,
                         prismodell = tiltak.prismodell.type,
                         valuta = tiltak.prismodell.valuta,
                         gyldigTilsagnPeriode = gyldigTilsagnPeriode,
-                        tilsagnIds = db.session {
-                            queries.tilsagn.getAll(
-                                gjennomforingId = tiltak.id,
-                                statuser = listOf(TilsagnStatus.GODKJENT),
-                            ).map { it.id }.toSet()
-                        },
+                        tilsagnIds = tilsagn.map { it.id }.toSet(),
+                        harTilsagnMedDeltakere = tilsagn.any { it.deltakere.isNotEmpty() },
+                        velgTilsagnEnabled = featureToggleService.isEnabled(FeatureToggle.ARRANGORFLATE_VELG_TILSAGN),
                     )
                     ArrangorflateUtbetalingValidator
                         .validateOpprettKravArrangorflate(ctx, request)

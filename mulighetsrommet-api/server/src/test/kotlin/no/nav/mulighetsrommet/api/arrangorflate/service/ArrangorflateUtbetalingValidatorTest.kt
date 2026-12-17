@@ -121,6 +121,40 @@ class ArrangorflateUtbetalingValidatorTest : FunSpec({
                 ).shouldBeRight().valgteTilsagn shouldBe setOf(tilsagnId, annetTilsagnId)
             }
 
+            test("krever minst ett valgt tilsagn når tilsagnsvalg er aktivert og tilgjengelige tilsagn har deltakere") {
+                ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                    ctx.copy(velgTilsagnEnabled = true, harTilsagnMedDeltakere = true),
+                    request,
+                ).shouldBeLeft() shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du må velge minst ett tilsagn"),
+                )
+            }
+
+            test("tillater tomt valg når tilsagnsvalg er deaktivert eller ingen tilgjengelige tilsagn har deltakere") {
+                forAll(
+                    row(false, false),
+                    row(false, true),
+                    row(true, false),
+                ) { enabled, harDeltakere ->
+                    ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                        ctx.copy(velgTilsagnEnabled = enabled, harTilsagnMedDeltakere = harDeltakere),
+                        request,
+                    ).shouldBeRight().valgteTilsagn shouldBe emptySet()
+                }
+            }
+
+            test("godtar ett eller flere gyldige valg når valg er påkrevd") {
+                forAll(
+                    row(listOf(tilsagnId)),
+                    row(listOf(tilsagnId, annetTilsagnId)),
+                ) { valgteTilsagn ->
+                    ArrangorflateUtbetalingValidator.validateOpprettKravArrangorflate(
+                        ctx.copy(velgTilsagnEnabled = true, harTilsagnMedDeltakere = true),
+                        request.copy(valgteTilsagn = valgteTilsagn),
+                    ).shouldBeRight()
+                }
+            }
+
             test("avviser ukjente tilsagn og blanding av gyldige og ugyldige tilsagn") {
                 forAll(
                     row(listOf(ukjentTilsagnId)),
@@ -224,4 +258,6 @@ private fun createContext(
     valuta = Valuta.NOK,
     gyldigTilsagnPeriode = GyldigTilsagnPeriode(mapOf(tiltakskode to Periode.forYear(2025))),
     tilsagnIds = emptySet(),
+    harTilsagnMedDeltakere = false,
+    velgTilsagnEnabled = false,
 )

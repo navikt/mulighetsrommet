@@ -18,6 +18,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.server.testing.ApplicationTestBuilder
 import no.nav.mulighetsrommet.api.arrangorflate.ArrangorflateTestUtils
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTiltakRadDto
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
@@ -29,14 +30,19 @@ import no.nav.mulighetsrommet.api.fixtures.setTilsagnStatus
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures
 import no.nav.mulighetsrommet.api.responses.PaginatedResponse
 import no.nav.mulighetsrommet.api.responses.ValidationError
+import no.nav.mulighetsrommet.api.tilsagn.db.TilsagnDbo
 import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnStatus
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.model.Tilskuddstype
 import no.nav.mulighetsrommet.api.withTestApplication
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
+import no.nav.mulighetsrommet.featuretoggle.model.FeatureToggle
+import no.nav.mulighetsrommet.featuretoggle.service.FeatureToggleService
 import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.security.mock.oauth2.MockOAuth2Server
+import org.koin.ktor.ext.getKoin
 import java.time.LocalDate
 import java.util.UUID
 
@@ -48,7 +54,7 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
     val orgnr = underenhet.organisasjonsnummer.value
 
     val deltaker = ArrangorflateTestUtils.createTestDeltaker()
-    val tilsagn = ArrangorflateTestUtils.createTestTilsagn()
+    val tilsagn = ArrangorflateTestUtils.createTestTilsagn().copy(type = TilsagnType.INVESTERING)
     val aftGjennomforing = GjennomforingDboFixtures.AFT1
     // TODO: gjør det tydligere i testene hvilke prismodeller som gjelder per gjennomføring
     val oppfolgingGjennomforing = GjennomforingDboFixtures.Oppfolging1
@@ -221,6 +227,21 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
 
     context("opprett krav med valgte tilsagn") {
         val id = UUID.fromString("00000000-0000-0000-0000-000000000012")
+        val tilsagnMedDeltaker = tilsagn.copy(
+            deltakere = listOf(TilsagnDbo.Deltaker(deltakerId = deltaker.id, innholdAnnet = null)),
+        )
+
+        fun withTilsagnsvalg(enabled: Boolean, test: suspend ApplicationTestBuilder.() -> Unit) {
+            withTestApplication(
+                ArrangorflateTestUtils.appConfig(oauth),
+                additionalConfiguration = {
+                    getKoin().declare<FeatureToggleService>(object : FeatureToggleService {
+                        override fun isEnabled(feature: FeatureToggle): Boolean = feature == FeatureToggle.ARRANGORFLATE_VELG_TILSAGN && enabled
+                    })
+                },
+                test = test,
+            )
+        }
 
         suspend fun HttpClient.opprettKrav(valgteTilsagn: List<String>) = submitFormWithBinaryData(
             url = "/api/arrangorflate/arrangor/$orgnr/gjennomforing/${aftGjennomforing.id}/opprett-krav",
@@ -247,6 +268,122 @@ class ArrangorflateOpprettKravRoutesTest : FunSpec({
             },
         ) {
             bearerAuth(oauth.issueToken(claims = mapOf("pid" to identMedTilgang.value)).serialize())
+        }
+
+        test("krever valg når et tilgjengelig tilsagn har deltakere selv uten periodeoverlapp") {
+            database.run {
+                queries.tilsagn.upsert(tilsagnMedDeltaker)
+                setTilsagnStatus(tilsagnMedDeltaker, TilsagnStatus.GODKJENT)
+            }
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(emptyList())
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du må velge minst ett tilsagn"),
+                )
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id) shouldBe emptyList()
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
+        }
+
+        test("godtar et valgt tilgjengelig tilsagn med deltakere uten periodeoverlapp") {
+            database.run {
+                queries.tilsagn.upsert(tilsagnMedDeltaker)
+                setTilsagnStatus(tilsagnMedDeltaker, TilsagnStatus.GODKJENT)
+            }
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe setOf(tilsagn.id)
+                }
+            }
+        }
+
+        test("tillater tomt valg med deltakere når tilsagnsvalg er deaktivert") {
+            database.run {
+                queries.tilsagn.upsert(tilsagnMedDeltaker)
+                setTilsagnStatus(tilsagnMedDeltaker, TilsagnStatus.GODKJENT)
+            }
+            withTilsagnsvalg(enabled = false) {
+                val response = client.opprettKrav(emptyList())
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+                }
+            }
+        }
+
+        test("tillater tomt valg når ingen tilgjengelige tilsagn har deltakere") {
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(emptyList())
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+                }
+            }
+        }
+
+        test("tilsagn med feil type utløser ikke krav om valg") {
+            val utilgjengeligTilsagn = tilsagnMedDeltaker.copy(type = TilsagnType.TILSAGN)
+            database.run {
+                queries.tilsagn.upsert(utilgjengeligTilsagn)
+                setTilsagnStatus(utilgjengeligTilsagn, TilsagnStatus.GODKJENT)
+            }
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(emptyList())
+
+                response.status shouldBe HttpStatusCode.OK
+                database.run {
+                    queries.utbetaling.getByGjennomforing(aftGjennomforing.id).shouldHaveSize(1).single()
+                        .innsending.shouldNotBeNull().valgteTilsagn shouldBe emptySet()
+                }
+            }
+        }
+
+        test("avviser godkjent tilsagn med feil type for gjennomføringens prismodell") {
+            val utilgjengeligTilsagn = tilsagn.copy(type = TilsagnType.TILSAGN)
+            database.run {
+                queries.tilsagn.upsert(utilgjengeligTilsagn)
+                setTilsagnStatus(utilgjengeligTilsagn, TilsagnStatus.GODKJENT)
+            }
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                )
+                database.run {
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
+        }
+
+        test("avviser tilsagn som ikke er godkjent") {
+            database.run {
+                setTilsagnStatus(tilsagn, TilsagnStatus.ANNULLERT)
+            }
+            withTilsagnsvalg(enabled = true) {
+                val response = client.opprettKrav(listOf(tilsagn.id.toString()))
+
+                response.status shouldBe HttpStatusCode.BadRequest
+                response.body<ValidationError>().errors shouldBe listOf(
+                    FieldError("/valgteTilsagn", "Du kan bare velge tilsagn som hører til denne gjennomføringen"),
+                )
+                database.run {
+                    queries.utbetaling.get(id) shouldBe null
+                }
+            }
         }
 
         test("lagrer valgte tilsagn fra gjennomføringen") {
