@@ -46,10 +46,10 @@ import java.time.LocalDate
 import java.util.UUID
 
 class TilskuddBehandlingValidatorTest : FunSpec({
-    val periodeStart = LocalDate.of(2025, 1, 1)
-    val periodeSlutt = LocalDate.of(2025, 7, 1)
-    val gjennomforingSluttDato = LocalDate.of(2025, 12, 31)
-    val gyldigTilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31))
+    val periodeStart = LocalDate.of(2026, 1, 1)
+    val periodeSlutt = LocalDate.of(2026, 7, 1)
+    val gjennomforingSluttDato = LocalDate.of(2026, 12, 31)
+    val gyldigTilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
     val behandlendeEnhet = NavEnhetNummer("0502")
     val arrangorBetalingsinformasjon = mockk<Betalingsinformasjon>(relaxed = true)
     val tiltakstypeNavn = "Norskopplæring, grunnleggende ferdigheter og FOV"
@@ -64,7 +64,7 @@ class TilskuddBehandlingValidatorTest : FunSpec({
         gjennomforing: Gjennomforing = createGjennomforing(),
         betalingsinformasjonArrangor: Betalingsinformasjon? = arrangorBetalingsinformasjon,
         journalpostValidator: (String, Int) -> Validated<JournalpostId> = { journalpostId, _ -> JournalpostId(journalpostId).right() },
-        tilsagnPeriode: Periode = gyldigTilsagnPeriode,
+        tilsagnPeriode: Periode? = gyldigTilsagnPeriode,
     ) = TilskuddBehandlingValidator.Ctx(
         gjennomforing = gjennomforing,
         betalingsinformasjonArrangor = betalingsinformasjonArrangor,
@@ -386,14 +386,14 @@ class TilskuddBehandlingValidatorTest : FunSpec({
 
     test("validerer periodens rekkefølge og grensen for gjennomføringen") {
         val request = validTilskuddVedtakRequest().copy(
-            periodeStart = "2025-08-01",
-            periodeSlutt = "2025-07-01",
+            periodeStart = "2026-08-01",
+            periodeSlutt = "2026-07-01",
         )
 
         TilskuddBehandlingValidator.validateTilskuddRequest(
             req = request,
             index = 1,
-            ctx = createCtx(gjennomforing = createGjennomforing(LocalDate.of(2025, 6, 30))),
+            ctx = createCtx(gjennomforing = createGjennomforing(LocalDate.of(2026, 6, 30))),
         ).shouldBeLeft()
             .shouldContainExactlyInAnyOrder(
                 FieldError("/tilskuddVedtak/1/periodeStart", "Periodestart må være før sluttdato"),
@@ -419,6 +419,102 @@ class TilskuddBehandlingValidatorTest : FunSpec({
         )
     }
 
+    listOf(2026, 2027).forEach { aar ->
+        test("godtar hele $aar når perioden er innenfor tilsagnsperioden") {
+            val request = validTilskuddVedtakRequest().copy(
+                periodeStart = "$aar-01-01",
+                periodeSlutt = "$aar-12-31",
+            )
+            val ctx = createCtx(
+                gjennomforing = createGjennomforing(sluttDato = null),
+                tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(aar, 1, 1), LocalDate.of(aar, 12, 31)),
+            )
+
+            val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
+
+            result.periode.start shouldBe LocalDate.of(aar, 1, 1)
+            result.periode.getLastInclusiveDate() shouldBe LocalDate.of(aar, 12, 31)
+        }
+    }
+
+    listOf(2025, 2028).forEach { aar ->
+        test("avviser både periodestart og periodeslutt i $aar") {
+            val request = validTilskuddVedtakRequest().copy(
+                periodeStart = "$aar-01-01",
+                periodeSlutt = "$aar-12-31",
+            )
+            val ctx = createCtx(
+                gjennomforing = createGjennomforing(sluttDato = null),
+                tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2025, 1, 1), LocalDate.of(2028, 12, 31)),
+            )
+
+            TilskuddBehandlingValidator.validateTilskuddRequest(request, 2, ctx).shouldBeLeft()
+                .shouldContainExactlyInAnyOrder(
+                    FieldError("/tilskuddVedtak/2/periodeStart", "Periodestart må være i 2026 eller 2027"),
+                    FieldError("/tilskuddVedtak/2/periodeSlutt", "Periodeslutt må være i 2026 eller 2027"),
+                )
+        }
+    }
+
+    test("avviser periodestart før 2026 selv om periodeslutt er i 2026") {
+        val request = validTilskuddVedtakRequest().copy(
+            periodeStart = "2025-12-31",
+            periodeSlutt = "2026-01-01",
+        )
+        val ctx = createCtx(
+            tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 12, 31)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 1, ctx).shouldBeLeft()
+            .shouldContainExactlyInAnyOrder(
+                FieldError("/tilskuddVedtak/1/periodeStart", "Periodestart må være i 2026 eller 2027"),
+                FieldError("/tilskuddVedtak/1/periodeSlutt", "Periode kan ikke strekke seg over årsskiftet"),
+            )
+    }
+
+    test("avviser periodeslutt etter 2027 selv om periodestart er i 2027") {
+        val request = validTilskuddVedtakRequest().copy(
+            periodeStart = "2027-12-31",
+            periodeSlutt = "2028-01-01",
+        )
+        val ctx = createCtx(
+            gjennomforing = createGjennomforing(sluttDato = null),
+            tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 12, 31)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(request, 1, ctx).shouldBeLeft()
+            .shouldContainExactlyInAnyOrder(
+                FieldError("/tilskuddVedtak/1/periodeSlutt", "Periodeslutt må være i 2026 eller 2027"),
+                FieldError("/tilskuddVedtak/1/periodeSlutt", "Periode kan ikke strekke seg over årsskiftet"),
+            )
+    }
+
+    test("avviser innvilgelse til arrangør når tiltakstypen ikke støtter tilsagn") {
+        TilskuddBehandlingValidator.validateTilskuddRequest(
+            req = validTilskuddVedtakRequest(),
+            index = 2,
+            ctx = createCtx(tilsagnPeriode = null),
+        ) shouldBeLeft listOf(
+            FieldError(
+                "/tilskuddVedtak/2/periodeStart",
+                "Tilsagn for tiltakstype $tiltakstypeNavn er ikke støttet enda",
+            ),
+        )
+    }
+
+    test("avviser innvilgelse til arrangør når startdato er før gyldig tilsagnsperiode") {
+        val ctx = createCtx(
+            tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2026, 1, 2), LocalDate.of(2026, 12, 31)),
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(validTilskuddVedtakRequest(), 2, ctx) shouldBeLeft listOf(
+            FieldError(
+                "/tilskuddVedtak/2/periodeStart",
+                "Minimum startdato for tilsagn til $tiltakstypeNavn er 02.01.2026",
+            ),
+        )
+    }
+
     test("avviser innvilgelse til arrangør når sluttdato er etter gyldig tilsagnsperiode") {
         val request = validTilskuddVedtakRequest().copy(
             periodeStart = "2026-01-01",
@@ -436,148 +532,18 @@ class TilskuddBehandlingValidatorTest : FunSpec({
         ).shouldBeLeft()
             .shouldContainExactlyInAnyOrder(
                 FieldError(
-                    "/tilskudd/0/periodeSlutt",
-                    "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2026",
+                    "/tilskuddVedtak/0/periodeSlutt",
+                    "Maksimum sluttdato for tilsagn til $tiltakstypeNavn er 30.06.2026",
                 ),
             )
     }
 
-    test("godtar forskudd til bruker i 2027 innenfor gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2027-01-01",
-            periodeSlutt = "2027-12-31",
-        )
-        val ctx = createCtx(
-            gjennomforing = createGjennomforing(sluttDato = LocalDate.of(2027, 12, 31)),
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1)),
-        )
-
-        val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
-
-        result.utbetalingMottaker shouldBe TilskuddMottaker.Bruker(BrukerUtbetalingType.FORSKUDD)
-        result.periode shouldBe Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1))
-    }
-
-    test("avviser forskudd til bruker før gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2025-01-01",
-            periodeSlutt = "2025-07-01",
-        )
-        val ctx = createCtx(
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2025, 2, 1), LocalDate.of(2026, 1, 1)),
-        )
-
-        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
-            FieldError(
-                "/tilskudd/0/periodeStart",
-                "Minimum startdato for tilskuddsperioden til $tiltakstypeNavn er 01.02.2025",
-            ),
-        )
-    }
-
-    test("avviser forskudd til bruker etter gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.FORSKUDD,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2025-01-01",
-            periodeSlutt = "2025-07-01",
-        )
-        val ctx = createCtx(
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 7, 1)),
-        )
-
-        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
-            FieldError(
-                "/tilskudd/0/periodeSlutt",
-                "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2025",
-            ),
-        )
-    }
-
-    test("godtar refusjon til bruker i 2027 innenfor gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2027-01-01",
-            periodeSlutt = "2027-12-31",
-        )
-        val ctx = createCtx(
-            gjennomforing = createGjennomforing(sluttDato = LocalDate.of(2027, 12, 31)),
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1)),
-        )
-
-        val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
-
-        result.utbetalingMottaker shouldBe TilskuddMottaker.Bruker(BrukerUtbetalingType.REFUSJON)
-        result.periode shouldBe Periode(LocalDate.of(2027, 1, 1), LocalDate.of(2028, 1, 1))
-    }
-
-    test("avviser refusjon til bruker før gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2025-01-01",
-            periodeSlutt = "2025-07-01",
-        )
-        val ctx = createCtx(
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2025, 2, 1), LocalDate.of(2026, 1, 1)),
-        )
-
-        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
-            FieldError(
-                "/tilskudd/0/periodeStart",
-                "Minimum startdato for tilskuddsperioden til $tiltakstypeNavn er 01.02.2025",
-            ),
-        )
-    }
-
-    test("avviser refusjon til bruker etter gyldig tilsagnsperiode") {
-        val request = validTilskuddVedtakRequest().copy(
-            utbetalingMottaker = TilskuddMottakerType.BRUKER,
-            brukerUtbetalingType = BrukerUtbetalingType.REFUSJON,
-            arrangorReferanse = null,
-            kidNummer = null,
-            periodeStart = "2025-01-01",
-            periodeSlutt = "2025-07-01",
-        )
-        val ctx = createCtx(
-            betalingsinformasjonArrangor = null,
-            tilsagnPeriode = Periode(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 7, 1)),
-        )
-
-        TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx) shouldBeLeft listOf(
-            FieldError(
-                "/tilskudd/0/periodeSlutt",
-                "Maksimum sluttdato for tilskuddsperioden til $tiltakstypeNavn er 30.06.2025",
-            ),
-        )
-    }
-
     test("avviser periode som går over årsskiftet") {
         val request = validTilskuddVedtakRequest().copy(
-            periodeStart = "2025-12-31",
-            periodeSlutt = "2026-01-01",
+            periodeStart = "2026-12-31",
+            periodeSlutt = "2027-01-01",
         )
-        val validPeriode = Periode.fromInclusiveDates(LocalDate.of(2025, 1, 1), LocalDate.of(2026, 12, 31))
+        val validPeriode = Periode.fromInclusiveDates(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 12, 31))
 
         TilskuddBehandlingValidator.validateTilskuddRequest(
             req = request,
@@ -585,7 +551,7 @@ class TilskuddBehandlingValidatorTest : FunSpec({
             createCtx(gjennomforing = createGjennomforing(sluttDato = LocalDate.of(2028, 1, 1)), tilsagnPeriode = validPeriode),
         ).shouldBeLeft()
             .shouldContainExactlyInAnyOrder(
-                FieldError("/tilskudd/0/periodeSlutt", "Periode kan ikke strekke seg over årsskiftet"),
+                FieldError("/tilskuddVedtak/0/periodeSlutt", "Periode kan ikke strekke seg over årsskiftet"),
             )
     }
 
@@ -601,7 +567,7 @@ class TilskuddBehandlingValidatorTest : FunSpec({
         ).shouldBeLeft()
             .shouldContainExactlyInAnyOrder(
                 FieldError(
-                    "/tilskudd/0/utbetalingMottaker",
+                    "/tilskuddVedtak/0/utbetalingMottaker",
                     "Tilskudd kan ikke opprettes fordi arrangøren er slettet i Brreg",
                 ),
             )
@@ -612,13 +578,58 @@ class TilskuddBehandlingValidatorTest : FunSpec({
             vedtakResultat = VedtakResultat.AVSLAG,
             belop = null,
         )
-        val validPeriode = Periode.fromInclusiveDates(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 6, 30))
+        val validPeriode = Periode.fromInclusiveDates(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 6, 30))
 
         TilskuddBehandlingValidator.validateTilskuddRequest(
             req = request,
             index = 0,
-            createCtx(),
+            createCtx(tilsagnPeriode = validPeriode),
         ).shouldBeRight()
+    }
+
+    test("avslag krever ikke at tiltakstypen støtter tilsagn") {
+        val request = validTilskuddVedtakRequest().copy(
+            vedtakResultat = VedtakResultat.AVSLAG,
+            belop = null,
+        )
+
+        TilskuddBehandlingValidator.validateTilskuddRequest(
+            req = request,
+            index = 0,
+            ctx = createCtx(tilsagnPeriode = null),
+        ).shouldBeRight()
+    }
+
+    BrukerUtbetalingType.entries.forEach { brukerUtbetalingType ->
+        test("$brukerUtbetalingType til bruker tillater periode utenfor tilsagnsperioden") {
+            val request = validTilskuddVedtakRequest().copy(
+                utbetalingMottaker = TilskuddMottakerType.BRUKER,
+                brukerUtbetalingType = brukerUtbetalingType,
+            )
+            val ctx = createCtx(
+                betalingsinformasjonArrangor = null,
+                tilsagnPeriode = Periode.fromInclusiveDates(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 6, 30)),
+            )
+
+            val result = TilskuddBehandlingValidator.validateTilskuddRequest(request, 0, ctx).shouldBeRight()
+
+            result.utbetalingMottaker shouldBe TilskuddMottaker.Bruker(brukerUtbetalingType)
+            result.periode.start shouldBe LocalDate.of(2026, 1, 1)
+            result.periode.getLastInclusiveDate() shouldBe LocalDate.of(2026, 7, 1)
+        }
+
+        test("$brukerUtbetalingType til bruker krever ikke at tiltakstypen støtter tilsagn") {
+            val request = validTilskuddVedtakRequest().copy(
+                utbetalingMottaker = TilskuddMottakerType.BRUKER,
+                brukerUtbetalingType = brukerUtbetalingType,
+            )
+
+            TilskuddBehandlingValidator.validateTilskuddRequest(
+                req = request,
+                index = 0,
+                ctx = createCtx(betalingsinformasjonArrangor = null, tilsagnPeriode = null),
+            ).shouldBeRight()
+        }
     }
 
     test("samler feltfeil fra flere tilskudd i saksopplysningene") {
