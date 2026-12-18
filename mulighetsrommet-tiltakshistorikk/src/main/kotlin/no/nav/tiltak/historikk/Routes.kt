@@ -69,6 +69,38 @@ fun Route.tiltakshistorikkRoutes(
                 }
             }
         }
+
+        route("/api/v2/historikk") {
+            post {
+                val request = call.receive<TiltakshistorikkV2Request>()
+
+                val response: TiltakshistorikkV2Response = tiltakshistorikk.getTiltakshistorikk(request)
+
+                call.respond(response)
+            }.describe {
+                summary = "Hent tiltakshistorikk"
+                description = """
+                    Henter tiltakshistorikk for ett eller flere fødselsnummer oppgitt i `identer`.
+                    Resultatet er en samlet liste med deltakelser fra Arena, tiltak hos arrangør,
+                    tiltak hos arbeidsgiver og ekspertbistand, der feltet `type` angir deltakelsestypen.
+                    For komplett historikk per bruker så må konsumenten hente alle historiske identer fra PDL
+                    og inkludere dem i forespørselen.
+                """.trimIndent()
+                requestBody {
+                    required = true
+                    schema = jsonSchema<TiltakshistorikkV2Request>()
+                }
+                responses {
+                    HttpStatusCode.OK {
+                        description = "Tiltakshistorikk for de oppgitte identene."
+                        schema = jsonSchema<TiltakshistorikkV2Response>()
+                    }
+                    HttpStatusCode.Unauthorized {
+                        description = "Mangler gyldig tilgang."
+                    }
+                }
+            }
+        }
     }
 
     authenticate(AuthProvider.TILTAKSHISTORIKK_WRITE) {

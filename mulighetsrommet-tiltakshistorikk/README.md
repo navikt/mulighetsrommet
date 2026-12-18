@@ -6,17 +6,27 @@ Tiltakshistorikk for brukere som deltar eller har deltatt på arbeidsmarkedstilt
 
 ### Datamodell
 
-Se [`TiltakshistorikkV1Dto`](../common/tiltakshistorikk-client/src/main/kotlin/no/nav/tiltak/historikk/TiltakshistorikkV1Dto.kt)
-for datamodell. Det finnes tre typer deltakelser:
+Se [`TiltakshistorikkV2Dto`](../common/tiltakshistorikk-client/src/main/kotlin/no/nav/tiltak/historikk/TiltakshistorikkV2Dto.kt)
+for datamodell. Det finnes fire typer deltakelser:
 
 - Deltakelser fra Arena (opphav: `ARENA`)
 - Tiltak hos arrangør fra Tiltaksadministrasjon/Modia (opphav: `TEAM_KOMET`)
 - Tiltak hos arbeidsgiver fra Avtale-løsningen til Team Tiltak (opphav: `TEAM_TILTAK`)
+- Ekspertbistand fra Team Fager (opphav: `EKSPERTBISTAND`)
+
+Nye kildesystemer fører til en ny versjon av API'et.
 
 Nye verdier for `tiltakskode` publiseres på tvers av modellene uten at dette fører til ny versjon av API'et.
 Vi varsler på forhånd etter beste evne.
 For å unngå at nye verdier bryter parsing, anbefales det at konsumenter selv håndterer ukjente tiltakskoder,
 eller parser `tiltakskode` som `String` dersom det ikke er behov for spesialtilpasninger basert på tiltakskoden.
+
+### Versjoner
+
+| Versjon | Endepunkt                | Datamodell              | Innhold                                                          |
+|---------|--------------------------|-------------------------|------------------------------------------------------------------|
+| V2      | `POST /api/v2/historikk` | `TiltakshistorikkV2Dto` | Alle typer deltakelser                                           |
+| V1      | `POST /api/v1/historikk` | `TiltakshistorikkV1Dto` | Alle typer deltakelser unntatt ekspertbistand (`EKSPERTBISTAND`) |
 
 ### OpenAPI og Swagger
 
@@ -40,7 +50,7 @@ Se [`TiltakshistorikkClient`](../common/tiltakshistorikk-client/src/main/kotlin/
 **Request:**
 
 ```
-POST /api/v1/historikk
+POST /api/v2/historikk
 Authorization: Bearer <M2M-token>
 Content-Type: application/json
 ```
@@ -65,7 +75,7 @@ Content-Type: application/json
 
 | Felt        | Type                        | Beskrivelse                                                                                                                                                   |
 |-------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `historikk` | `TiltakshistorikkV1Dto[]`   | Liste med tiltaksdeltakelser. Hvert element er en av typene `ArenaDeltakelse`, `TeamKometDeltakelse` eller `TeamTiltakAvtale`, diskriminert på feltet `type`. |
+| `historikk` | `TiltakshistorikkV2Dto[]`   | Liste med tiltaksdeltakelser. Hvert element er en av typene `ArenaDeltakelse`, `TeamKometDeltakelse`, `TeamTiltakAvtale` eller `EkspertbistandDeltakelse`, diskriminert på feltet `type`. |
 
 ### Historiske identer
 
@@ -97,6 +107,7 @@ Tiltakshistorikken inkluderer:
 
 - **Arrangør-tiltak** som har blitt migrert fra Arena til nye systemer (Tiltaksadministrasjon/Modia)
 - **Arbeidsgiver-tiltak** som har blitt migrert fra Arena til nye systemer (Avtale-løsningen til Team Tiltak)
+- **Ekspertbistand** fra løsningen til Team Fager (kun saker som er behandlet i den nye løsningen)
 - **Historiske deltakelser fra Arena**
     - Inkludert aktive tiltak som enda ikke har blitt migrert fra Arena
     - Unntak: Enkelte deltakelser i planlagt tilstand som aldri startet er ikke inkludert
@@ -110,13 +121,14 @@ Flere parter i Nav har behov for å se samlet tiltakshistorikk for en gitt bruke
 
 ## Hvordan
 
-Tiltakshistorikken holdes oppdatert ved å lytte på Kafka-events fra Arena, Team Komet og Team Tiltak.
+Tiltakshistorikken holdes oppdatert ved å lytte på Kafka-events fra Arena, Team Komet, Team Tiltak og Team Fager.
 
 ```mermaid
 flowchart RL
     Arena[Arena]
     Komet[Team Komet]
     TeamTiltak[Team Tiltak]
+    Fager[Team Fager]
     Kafka[/Kafka Topics/]
     DB[(Database)]
     Duplikatkontroll[[Duplikatkontroll]]
@@ -129,6 +141,7 @@ API --> |Tiltakshistorikk| Konsumenter
 Arena -->|Events| Kafka
 Komet -->|Events| Kafka
 TeamTiltak -->|Events| Kafka
+Fager -->|Events| Kafka
 Kafka --> DB
 DB --> Duplikatkontroll
 Duplikatkontroll --> API
@@ -147,3 +160,5 @@ For å unngå duplikater mellom Arena og nye systemer brukes to ulike strategier
   Team Tiltak. Vi bruker derfor cut-off datoer per tiltakstype som angir når migreringen skjedde.
   Deltakelser som strekker seg forbi cut-off dato hentes fra Team Tiltak, mens de som ble avsluttet før cut-off dato
   hentes fra Arena.
+- **Ekspertbistand:** Team Fager deler kun saker som er behandlet i den nye løsningen, mens eldre saker finnes i Arena.
+  Det er derfor ingen overlapp og ikke behov for duplikatkontroll.

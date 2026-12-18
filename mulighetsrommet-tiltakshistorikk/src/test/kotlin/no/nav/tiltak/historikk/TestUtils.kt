@@ -11,6 +11,6 @@ private val jsonPrettyPrint = Json {
 
 internal fun String.prettyPrintJson(): String = jsonPrettyPrint.encodeToString(Json.parseToJsonElement(this))
 
-internal infix fun Collection<TiltakshistorikkV1Dto>.shouldMatchExactlyIds(expected: Collection<UUID>) {
+internal infix fun Collection<TiltakshistorikkV2Dto>.shouldMatchExactlyIds(expected: Collection<UUID>) {
     map { it.id } shouldContainExactlyInAnyOrder expected
 }

@@ -833,12 +833,14 @@ components:
     Deltakelse:
       anyOf:
       - $ref: "#/components/schemas/ARENA"
+      - $ref: "#/components/schemas/EKSPERTBISTAND"
       - $ref: "#/components/schemas/TILTAK_ARBEIDSGIVER"
       - $ref: "#/components/schemas/TILTAKSADMINISTRASJON"
       discriminator:
         propertyName: type
         mapping:
           ARENA: "#/components/schemas/ARENA"
+          EKSPERTBISTAND: "#/components/schemas/EKSPERTBISTAND"
           TILTAK_ARBEIDSGIVER: "#/components/schemas/TILTAK_ARBEIDSGIVER"
           TILTAKSADMINISTRASJON: "#/components/schemas/TILTAKSADMINISTRASJON"
     ARENA:
@@ -934,6 +936,29 @@ components:
       - warning
       - error
       - error-border-strikethrough
+    EKSPERTBISTAND:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tilstand:
+          $ref: "#/components/schemas/DeltakelseTilstand"
+        tiltakstype:
+          $ref: "#/components/schemas/DeltakelseTiltakstype"
+        periode:
+          $ref: "#/components/schemas/DeltakelsePeriode"
+        tittel:
+          type: string
+        status:
+          $ref: "#/components/schemas/DeltakelseStatus"
+      required:
+      - id
+      - periode
+      - status
+      - tilstand
+      - tiltakstype
+      - tittel
     TILTAK_ARBEIDSGIVER:
       type: object
       properties:

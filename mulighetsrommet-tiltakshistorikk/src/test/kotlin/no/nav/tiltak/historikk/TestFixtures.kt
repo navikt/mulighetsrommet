@@ -6,6 +6,7 @@ import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.tiltak.historikk.model.ArbeidsgiverAvtale
+import no.nav.tiltak.historikk.model.EkspertbistandDeltakelse
 import no.nav.tiltak.historikk.model.Gjennomforing
 import no.nav.tiltak.historikk.model.Gjennomforing.Type
 import no.nav.tiltak.historikk.model.KometDeltaker
@@ -57,6 +58,17 @@ object TestFixtures {
             arenaTiltakskode = "ARBTREN",
             tiltakstypeId = UUID.fromString(
                 "c1cdf1ea-6d47-40f6-9787-d64670b5ae08",
+            ),
+            opprettetTidspunkt = Instant.parse("2024-12-31T23:00:00Z"),
+            oppdatertTidspunkt = Instant.parse("2025-01-01T23:00:00Z"),
+        )
+
+        val Ekspertbistand = Tiltakstype(
+            navn = "Ekspertbistand",
+            tiltakskode = Tiltakskode.EKSPERTBISTAND,
+            arenaTiltakskode = "EKSPEBIST",
+            tiltakstypeId = UUID.fromString(
+                "db557fc2-effc-4371-934f-98652ea88a47",
             ),
             opprettetTidspunkt = Instant.parse("2024-12-31T23:00:00Z"),
             oppdatertTidspunkt = Instant.parse("2025-01-01T23:00:00Z"),
@@ -220,6 +232,19 @@ object TestFixtures {
             dagerPerUke = 5f,
             opprettetTidspunkt = Instant.parse("2024-01-01T12:00:00Z"),
             oppdatertTidspunkt = Instant.parse("2024-02-01T12:00:00Z"),
+        )
+    }
+
+    object Ekspertbistand {
+        val Deltakelse = EkspertbistandDeltakelse(
+            deltakelseId = UUID.fromString("8656b3fd-40af-4ac4-be88-99e9d715d48f"),
+            norskIdent = NorskIdent("10101010100"),
+            organisasjonsnummer = Virksomhet.Arbeidsgiver.organisasjonsnummer,
+            startDato = LocalDate.of(2025, 3, 1),
+            sluttDato = LocalDate.of(2025, 6, 30),
+            status = EkspertbistandDeltakelse.Status.GJENNOMFORES,
+            opprettetTidspunkt = Instant.parse("2025-02-15T10:00:00Z"),
+            oppdatertTidspunkt = Instant.parse("2025-03-01T08:00:00Z"),
         )
     }
 }
