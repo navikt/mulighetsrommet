@@ -14,5 +14,6 @@ output "view_ids" {
     utbetaling_enkeltplass_view                     = module.mr_api_utbetaling_enkeltplass_view.bigquery_view_id
     tilskudd_behandling_view                        = module.mr_api_tilskudd_behandling_view.bigquery_view_id
     tilskudd_vedtak_view                            = module.mr_api_tilskudd_vedtak_view.bigquery_view_id
+    bruker_utbetaling_view                          = module.mr_api_bruker_utbetaling_view.bigquery_view_id
   }
 }
