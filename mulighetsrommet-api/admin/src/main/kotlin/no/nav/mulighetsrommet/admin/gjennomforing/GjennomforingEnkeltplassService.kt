@@ -127,6 +127,7 @@ class GjennomforingEnkeltplassService(
     }
 
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
+        commands.gjennomforing.acquireLock(soktInn.id)
         val enkeltplass = getEnkeltplass(soktInn.id)
 
         when {

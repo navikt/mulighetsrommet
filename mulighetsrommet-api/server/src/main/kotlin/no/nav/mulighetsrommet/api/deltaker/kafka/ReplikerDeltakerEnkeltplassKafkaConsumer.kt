@@ -24,7 +24,9 @@ class ReplikerDeltakerEnkeltplassKafkaConsumer(
         val amtDeltaker = JsonIgnoreUnknownKeys.decodeFromJsonElement<AmtDeltakerEksternV1Dto?>(message)
             ?: error("Mottok tombstone for deltaker med id=$key, dette skal ikke skje")
 
-        val gjennomforing = queries.gjennomforing.getGjennomforing(amtDeltaker.gjennomforingId)
+        val gjennomforing = checkNotNull(queries.gjennomforing.getGjennomforing(amtDeltaker.gjennomforingId)) {
+            "Gjennomføring med id=${amtDeltaker.gjennomforingId} finnes ikke ennå"
+        }
         if (gjennomforing !is GjennomforingEnkeltplass) {
             return
         }
