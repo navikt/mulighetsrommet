@@ -78,16 +78,19 @@ class ArenaEnkeltplassDtoQuery(
     private fun Raise<FinnArenaEnkeltplassError>.finnMigreringskandidaterForTiltaksnummer(
         input: FinnArenaEnkeltplassInput,
     ): List<Migreringskandidat> {
-        val tiltaksnummer = runCatching { Tiltaksnummer(input.search.trim()) }.getOrNull()
-            ?: raise(
+        val search = input.search.trim()
+        val tiltaksnummer = runCatching { Tiltaksnummer(search) }.getOrNull()
+        if (tiltaksnummer == null && !search.matches(Regex("[0-9]+"))) {
+            raise(
                 FinnArenaEnkeltplassError.Valideringsfeil(
                     FieldError
-                        .of("Oppgi et tiltaksnummer (for eksempel 2026/1234) eller et fødselsnummer på 11 siffer")
+                        .of("Oppgi et tiltaksnummer (2026/1234), et løpenummer (1234) eller et fødselsnummer på 11 siffer")
                         .nel(),
                 ),
             )
+        }
         return db.session {
-            queries.gjennomforing.findIdsByArenaTiltaksnummer(tiltaksnummer)
+            queries.gjennomforing.findIdsByArenaTiltaksnummer(search)
                 .mapNotNull { finnMigreringskandidat(it) }
         }
     }
