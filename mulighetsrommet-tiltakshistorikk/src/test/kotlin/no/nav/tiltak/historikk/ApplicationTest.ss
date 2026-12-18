@@ -1013,6 +1013,30 @@
           }
         }
       },
+      "TiltakshistorikkV2Dto.TeamKometDeltakelse.Deltakelsesmengde": {
+        "type": "object",
+        "title": "TiltakshistorikkV2Dto.TeamKometDeltakelse.Deltakelsesmengde",
+        "required": [
+          "gyldigFraDato"
+        ],
+        "properties": {
+          "deltakelsesprosent": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "dagerPerUke": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gyldigFraDato": {
+            "type": "string"
+          }
+        }
+      },
       "TiltakshistorikkV2Dto.TeamKometDeltakelse": {
         "type": "object",
         "title": "TiltakshistorikkV2Dto.TeamKometDeltakelse",
@@ -1026,7 +1050,8 @@
           "status",
           "tiltakstype",
           "gjennomforing",
-          "arrangor"
+          "arrangor",
+          "deltakelsesmengder"
         ],
         "properties": {
           "type": {
@@ -1085,6 +1110,12 @@
               "number",
               "null"
             ]
+          },
+          "deltakelsesmengder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TiltakshistorikkV2Dto.TeamKometDeltakelse.Deltakelsesmengde"
+            }
           },
           "opphav": {
             "type": "string",
