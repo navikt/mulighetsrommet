@@ -127,6 +127,7 @@ class GjennomforingEnkeltplassService(
     }
 
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
+        commands.gjennomforing.acquireLock(soktInn.id)
         val enkeltplass = getEnkeltplass(soktInn.id)
 
         when {
@@ -240,13 +241,13 @@ class GjennomforingEnkeltplassService(
         id: UUID,
         arenadata: Gjennomforing.ArenaData,
     ): Enkeltplass {
-        val (eksisterende, deltaker) = db.session { getEnkeltplassOrError(id) to getDeltaker(id) }
+        val eksisterende = db.session { getEnkeltplassOrError(id) }
         if (eksisterende.gjennomforing.arena == arenadata) {
             return eksisterende
         }
 
         // Personalia hentes før transaksjonen fordi kallet er suspend og AdminDatabase.transaction ikke er inline
-        val personalia = deltaker?.let { personaliaPort.getPersonaliaAsSystem(it.id) }
+        val personalia = db.session { getDeltaker(id) }?.let { personaliaPort.getPersonaliaAsSystem(it.id) }
 
         return db.transaction {
             val enkeltplass = getAndAcquireLock(id)
