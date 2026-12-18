@@ -62,7 +62,7 @@ class ArenaEnkeltplassDtoQueryTest : FunSpec({
         db = TestAdminDatabase()
         db.repository.deltaker.save(deltaker)
         every { db.repository.gjennomforing.getGjennomforing(arena.id) } returns arena
-        every { db.queries.gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2020/42")) } returns listOf(arena.id)
+        every { db.queries.gjennomforing.findIdsByArenaTiltaksnummer("2020/42") } returns listOf(arena.id)
         detaljer = mockk<GjennomforingDetaljerService>()
     }
 
@@ -121,12 +121,12 @@ class ArenaEnkeltplassDtoQueryTest : FunSpec({
 
         resultat.tiltaksnummer shouldBe Tiltaksnummer("2020#42")
         verify(exactly = 1) {
-            db.queries.gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2020/42"))
+            db.queries.gjennomforing.findIdsByArenaTiltaksnummer("2020/42")
         }
     }
 
     test("ukjent tiltaksnummer gir tomt resultat uten oppslag av deltakeropplysninger") {
-        every { db.queries.gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2026/999999")) } returns emptyList()
+        every { db.queries.gjennomforing.findIdsByArenaTiltaksnummer("2026/999999") } returns emptyList()
         val detaljer = mockk<GjennomforingDetaljerService>()
 
         createQuery(db, detaljer)
@@ -255,7 +255,7 @@ class ArenaEnkeltplassDtoQueryTest : FunSpec({
             .shouldBeTypeOf<FinnArenaEnkeltplassError.Valideringsfeil>()
 
         error.errors shouldBe listOf(
-            FieldError("/", "Oppgi et tiltaksnummer (for eksempel 2026/1234) eller et fødselsnummer på 11 siffer"),
+            FieldError("/", "Oppgi et tiltaksnummer (2026/1234), et løpenummer (1234) eller et fødselsnummer på 11 siffer"),
         )
         coVerify { detaljer wasNot Called }
     }

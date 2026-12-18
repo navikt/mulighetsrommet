@@ -19,7 +19,7 @@ export function useEnkeltplassHandlinger() {
 }
 
 export function erArenaEnkeltplassSok(search: string) {
-  return /^(\d{4}[#/]\d+|\d{11})$/.test(search);
+  return /^(?:\d{4}[#/])?\d+$/.test(search);
 }
 
 export function useFinnArenaEnkeltplass(search: string) {

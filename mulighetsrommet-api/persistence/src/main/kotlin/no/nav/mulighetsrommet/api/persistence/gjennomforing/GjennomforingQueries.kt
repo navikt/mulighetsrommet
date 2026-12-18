@@ -244,18 +244,22 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         execute(queryOf(deleteAdministratorer, id, createArrayOfValue(administratorer) { it.value }))
     }
 
-    override fun findIdsByArenaTiltaksnummer(tiltaksnummer: Tiltaksnummer): List<UUID> {
+    override fun findIdsByArenaTiltaksnummer(search: String): List<UUID> {
+        val tiltaksnummer = search.takeIf { '/' in it || '#' in it }
+
         @Language("PostgreSQL")
         val query = """
             select id from gjennomforing
             where arena_tiltaksnummer in (:med_hash, :med_skraastrek)
+               or split_part(replace(arena_tiltaksnummer, '#', '/'), '/', 2) = :lopenummer
         """.trimIndent()
         return session.list(
             queryOf(
                 query,
                 mapOf(
-                    "med_hash" to tiltaksnummer.value.replace('/', '#'),
-                    "med_skraastrek" to tiltaksnummer.value.replace('#', '/'),
+                    "med_hash" to tiltaksnummer?.replace('/', '#'),
+                    "med_skraastrek" to tiltaksnummer?.replace('#', '/'),
+                    "lopenummer" to search.takeIf { tiltaksnummer == null },
                 ),
             ),
         ) { it.uuid("id") }

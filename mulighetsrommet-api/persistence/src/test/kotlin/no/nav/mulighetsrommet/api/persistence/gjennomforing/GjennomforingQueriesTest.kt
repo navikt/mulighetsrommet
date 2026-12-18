@@ -109,11 +109,27 @@ class GjennomforingQueriesTest : FunSpec({
             gjennomforing.upsert(medSkrastrek)
             gjennomforing.upsert(annetNummer)
 
-            gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2026/42"))
+            gjennomforing.findIdsByArenaTiltaksnummer("2026/42")
                 .shouldContainExactlyInAnyOrder(medHash.id, medSkrastrek.id)
-            gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2026#42"))
+            gjennomforing.findIdsByArenaTiltaksnummer("2026#42")
                 .shouldContainExactlyInAnyOrder(medHash.id, medSkrastrek.id)
-            gjennomforing.findIdsByArenaTiltaksnummer(Tiltaksnummer("2026/999999")).shouldBeEmpty()
+            gjennomforing.findIdsByArenaTiltaksnummer("2026/999999").shouldBeEmpty()
+        }
+    }
+
+    test("finner gjennomføringer på Arena-løpenummer på tvers av år og skilletegn") {
+        database.runAndRollback {
+            val medHash = ArenaEnkelAmo.copy(id = UUID.randomUUID(), arenaTiltaksnummer = Tiltaksnummer("2025#460305"))
+            val medSkrastrek = ArenaEnkelAmo.copy(id = UUID.randomUUID(), arenaTiltaksnummer = Tiltaksnummer("2026/460305"))
+            val deltreff = ArenaEnkelAmo.copy(id = UUID.randomUUID(), arenaTiltaksnummer = Tiltaksnummer("2026/1460305"))
+            gjennomforing.upsert(medHash)
+            gjennomforing.upsert(medSkrastrek)
+            gjennomforing.upsert(deltreff)
+
+            gjennomforing.findIdsByArenaTiltaksnummer("460305")
+                .shouldContainExactlyInAnyOrder(medHash.id, medSkrastrek.id)
+            gjennomforing.findIdsByArenaTiltaksnummer("2025/460305")
+                .shouldContainExactlyInAnyOrder(medHash.id)
         }
     }
 
