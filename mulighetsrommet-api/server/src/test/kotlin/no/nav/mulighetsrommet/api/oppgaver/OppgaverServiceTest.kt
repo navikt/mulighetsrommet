@@ -1478,7 +1478,61 @@ class OppgaverServiceTest : FunSpec({
     }
 
     context("deltaker mangler tilsagn") {
-        test("oppgave per deltaker uten ordinært tilsagn når prismodellen krever tilsagn per deltaker") {
+        test("ingen oppgave for deltaker med godkjent eller oppgjort ordinært tilsagn") {
+            val prismodell = Prismodell.TilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(prismodellId = prismodell.id)
+            val deltakerMedTilsagn = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            val deltakerUtenTilsagn = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            val tilsagn = TilsagnFixtures.createTilsagn(gjennomforingId = gjennomforing.id, lopenummer = 1).copy(
+                deltakere = listOf(TilsagnDbo.Deltaker(deltakerMedTilsagn.id, innholdAnnet = null)),
+            )
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltakerMedTilsagn, deltakerUtenTilsagn),
+                tilsagn = listOf(tilsagn),
+            ).initialize(database.api)
+
+            val service = OppgaverService(database.api, personaliaService)
+            val ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+            )
+
+            forAll(
+                row(TilsagnStatus.GODKJENT),
+                row(TilsagnStatus.OPPGJORT),
+            ) { status ->
+                database.api.transaction {
+                    queries.tilsagn.setStatus(tilsagn.id, status)
+                }
+
+                service.oppgaver(
+                    oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                    tiltakskoder = setOf(),
+                    navEnheter = setOf(),
+                    arrangorer = setOf(),
+                    ansatt = ansatt,
+                ) shouldMatchAllOppgaver listOf(
+                    PartialOppgave(deltakerUtenTilsagn.id, OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                )
+            }
+        }
+
+        test("oppgave for deltaker som bare har ekstratilsagn når prismodellen krever tilsagn per deltaker") {
             val prismodell = Prismodell.TilsagnPerDeltaker(
                 id = UUID.randomUUID(),
                 valuta = Valuta.NOK,
@@ -1490,13 +1544,9 @@ class OppgaverServiceTest : FunSpec({
                 startDato = LocalDate.of(2025, 1, 1),
                 sluttDato = LocalDate.of(2025, 3, 31),
             )
-            val deltakerMedTilsagn = DeltakerFixtures.createDeltaker(gjennomforingId = gjennomforing.id)
-            val tilsagn = TilsagnFixtures.createTilsagn(gjennomforingId = gjennomforing.id, lopenummer = 1).copy(
-                deltakere = listOf(TilsagnDbo.Deltaker(deltakerMedTilsagn.id, innholdAnnet = null)),
-            )
             val ekstratilsagn = TilsagnFixtures.createTilsagn(
                 gjennomforingId = gjennomforing.id,
-                lopenummer = 2,
+                lopenummer = 1,
                 type = TilsagnType.EKSTRATILSAGN,
             ).copy(
                 deltakere = listOf(TilsagnDbo.Deltaker(deltakerMedEkstratilsagn.id, innholdAnnet = null)),
@@ -1506,10 +1556,9 @@ class OppgaverServiceTest : FunSpec({
                 avtaler = listOf(AvtaleFixtures.gruppeAmo),
                 prismodeller = listOf(prismodell),
                 gjennomforinger = listOf(gjennomforing),
-                deltakere = listOf(deltakerMedEkstratilsagn, deltakerMedTilsagn),
-                tilsagn = listOf(tilsagn, ekstratilsagn),
+                deltakere = listOf(deltakerMedEkstratilsagn),
+                tilsagn = listOf(ekstratilsagn),
             ) {
-                setTilsagnStatus(tilsagn, TilsagnStatus.GODKJENT)
                 setTilsagnStatus(ekstratilsagn, TilsagnStatus.GODKJENT)
             }.initialize(database.api)
 
@@ -1529,6 +1578,47 @@ class OppgaverServiceTest : FunSpec({
             oppgaver.single().link.link shouldBe "/gjennomforinger/${gjennomforing.id}/tilsagn/opprett-tilsagn" +
                 "?type=TILSAGN&periodeStart=2025-01-01&periodeSlutt=2025-03-31&deltakerId=${deltakerMedEkstratilsagn.id}" +
                 "&kostnadssted=0400"
+        }
+
+        test("oppgave for deltaker med annullert ordinært tilsagn når prismodellen krever tilsagn per deltaker") {
+            val prismodell = Prismodell.TilsagnPerDeltaker(
+                id = UUID.randomUUID(),
+                valuta = Valuta.NOK,
+                prisbetingelser = null,
+            )
+            val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(prismodellId = prismodell.id)
+            val deltakerMedAnnullertTilsagn = DeltakerFixtures.createDeltaker(
+                gjennomforingId = gjennomforing.id,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+            )
+            val tilsagn = TilsagnFixtures.createTilsagn(gjennomforingId = gjennomforing.id, lopenummer = 1).copy(
+                deltakere = listOf(TilsagnDbo.Deltaker(deltakerMedAnnullertTilsagn.id, innholdAnnet = null)),
+            )
+
+            MulighetsrommetTestDomain(
+                avtaler = listOf(AvtaleFixtures.gruppeAmo),
+                prismodeller = listOf(prismodell),
+                gjennomforinger = listOf(gjennomforing),
+                deltakere = listOf(deltakerMedAnnullertTilsagn),
+                tilsagn = listOf(tilsagn),
+            ) {
+                setTilsagnStatus(tilsagn, TilsagnStatus.ANNULLERT)
+            }.initialize(database.api)
+
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            )
+
+            oppgaver shouldMatchAllOppgaver listOf(
+                PartialOppgave(deltakerMedAnnullertTilsagn.id, OppgaveType.DELTAKER_MANGLER_TILSAGN),
+            )
         }
 
         test("bruker oppfølgingsenhet for filtrering når prismodell er tilsagn per deltaker") {
