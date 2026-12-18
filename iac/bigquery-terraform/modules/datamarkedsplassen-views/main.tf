@@ -970,3 +970,80 @@ INNER JOIN
 ORDER BY tv.tilskudd_behandling_id
 EOF
 }
+
+module "mr_api_bruker_utbetaling_view" {
+  view_id             = "bruker_utbetaling_view"
+  source              = "../google-bigquery-view"
+  deletion_protection = false
+  dataset_id          = var.mr_api_datastream_dataset_id
+  view_schema = jsonencode(
+    [
+      {
+        mode        = "NULLABLE"
+        name        = "bruker_utbetaling_id"
+        type        = "STRING"
+        description = "ID for utbetaling til bruker"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "tilskudd_vedtak_id"
+        type        = "STRING"
+        description = "ID for tilskudd vedtak"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "tiltakskode"
+        type        = "STRING"
+        description = "Tiltakskode for gjennomføring"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "tilskuddstype"
+        type        = "STRING"
+        description = "Type tilskudd"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "bruker_utbetaling_type"
+        type        = "STRING"
+        description = "Type utbetaling for bruker"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "belop"
+        type        = "INT64"
+        description = "Beløp til utbetaling"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "hel_ved_status"
+        type        = "STRING"
+        description = "Helved status for utbetalingen"
+      },
+      {
+        mode        = "NULLABLE"
+        name        = "besluttet_tidspunkt"
+        type        = "TIMESTAMP"
+        description = "Besluttet tidspunkt"
+      }
+    ]
+  )
+  view_query = <<EOF
+SELECT
+  bu.id AS bruker_utbetaling_id,
+  tilskudd_vedtak_id,
+  tiltakskode,
+  tilskuddstype,
+  tv.bruker_utbetaling_type,
+  bu.belop,
+  hel_ved_status,
+  besluttet_tidspunkt
+FROM
+  `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_bruker_utbetaling`
+    bu
+INNER JOIN
+  `${var.gcp_project["project"]}.${var.mr_api_datastream_dataset_id}.public_tilskudd_vedtak`
+    tv
+  ON bu.tilskudd_vedtak_id = tv.id
+EOF
+}
