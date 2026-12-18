@@ -407,6 +407,13 @@ module "mr_api_datastream" {
         table_id   = "bruker_utbetaling_view"
       }
     },
+    {
+      view = {
+        dataset_id = "mulighetsrommet_api_datastream"
+        project_id = var.gcp_project["project"]
+        table_id   = "tilskudd_vedtak_view"
+      }
+    },
     # Grafana dataset read access:
     {
       view = {
