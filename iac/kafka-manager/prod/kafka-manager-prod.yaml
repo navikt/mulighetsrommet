@@ -6,7 +6,7 @@ metadata:
   labels:
     team: team-mulighetsrommet
 spec:
-  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/kafka-manager:2026.11.18-09.49-1d11b6c
+  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/kafka-manager:2026.12.18-09.08-30f3e53
   port: 8080
   webproxy: true
   ingresses:
