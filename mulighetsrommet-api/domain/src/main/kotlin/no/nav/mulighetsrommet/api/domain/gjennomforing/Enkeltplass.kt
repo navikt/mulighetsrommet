@@ -56,7 +56,7 @@ data class Enkeltplass(
     }
 
     fun endrePrisinformasjon(
-        prisinformasjon: Prismodell,
+        prismodell: Prismodell,
         behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         // Samme endring kan bli behandlet flere ganger
@@ -71,10 +71,10 @@ data class Enkeltplass(
             TotrinnskontrollStatus.TIL_BEHANDLING,
             TotrinnskontrollStatus.SATT_PA_VENT,
             TotrinnskontrollStatus.RETURNERT,
-            -> endreOkonomi(gjeldende, prisinformasjon, behandling)
+            -> endreOkonomi(gjeldende, prismodell, behandling)
 
             TotrinnskontrollStatus.GODKJENT,
-            -> sendPrisendringTilGodkjenning(prisinformasjon, behandling)
+            -> sendPrisendringTilGodkjenning(prismodell, behandling)
         }.bind()
     }
 
@@ -234,18 +234,18 @@ data class Enkeltplass(
     }
 
     private fun sendPrisendringTilGodkjenning(
-        prisinformasjon: Prismodell,
+        prismodell: Prismodell,
         behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_PRISENDRING, behandling)
-        if (prisinformasjon.type != gjennomforing.prismodell.type) {
+        if (prismodell.type != gjennomforing.prismodell.type) {
             val avvist = tilGodkjenning
                 .returner(Tiltaksadministrasjon, "Kan ikke endre prismodelltype etter at økonomien er godkjent")
                 .mapLeft(EnkeltplassError::Totrinnskontroll)
                 .bind()
             return@either EnkeltplassEndring(
                 enkeltplass = copy(historikk = historikk + avvist),
-                hendelser = listOf(EnkeltplassHendelse.Returnert(PRISENDRING, avvist, prisinformasjon)),
+                hendelser = listOf(EnkeltplassHendelse.Returnert(PRISENDRING, avvist, prismodell)),
             )
         }
 
@@ -254,12 +254,12 @@ data class Enkeltplass(
         }
         EnkeltplassEndring(
             enkeltplass = copy(
-                prisendring = Prisendring(prisinformasjon, tilGodkjenning),
+                prisendring = Prisendring(prismodell, tilGodkjenning),
                 historikk = historikk + setOfNotNull(returnert),
             ),
             hendelser = listOfNotNull(
                 returnert?.let { EnkeltplassHendelse.Returnert(PRISENDRING, it, prisendring.prismodell) },
-                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, tilGodkjenning, prisinformasjon),
+                EnkeltplassHendelse.SendtTilGodkjenning(PRISENDRING, tilGodkjenning, prismodell),
             ),
         )
     }
