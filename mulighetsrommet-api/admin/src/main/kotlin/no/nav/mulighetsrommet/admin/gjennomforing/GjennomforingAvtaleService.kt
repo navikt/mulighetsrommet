@@ -87,7 +87,7 @@ class GjennomforingAvtaleService(
             }
             val avtale = repository.avtale.getOrError(previous.avtaleId)
             val arrangor = request.arrangorId?.let { queries.arrangor.getById(it) }
-            val antallDeltakere = repository.deltaker.getByGjennomforing(id).size
+            val deltakere = repository.deltaker.getByGjennomforing(id)
             val kategorisering = GjennomforingValidator.Context.Kategorisering(
                 kurstyper = queries.opplaering.getKurstyper(),
                 bransjer = queries.opplaering.getBransjer(),
@@ -105,8 +105,8 @@ class GjennomforingAvtaleService(
                     status = previous.status.type,
                     oppstart = previous.oppstart,
                     pameldingType = previous.pameldingType,
-                    antallDeltakere = antallDeltakere,
-                    harDeltakereEllerTilsagn = antallDeltakere > 0 || queries.gjennomforing.harTilsagn(id),
+                    antallDeltakere = deltakere.size,
+                    harDeltakelseEllerTilsagn = deltakere.any { it.harDeltatt() } || queries.gjennomforing.harTilsagn(id),
                     prismodell = previous.prismodell,
                 ),
             )

@@ -24,6 +24,17 @@ data class Deltaker private constructor(
 ) {
     fun erFeilregistrert(): Boolean = status.type == DeltakerStatusType.FEILREGISTRERT
 
+    fun harDeltatt(): Boolean = when (status.type) {
+        DeltakerStatusType.DELTAR -> true
+
+        DeltakerStatusType.AVBRUTT,
+        DeltakerStatusType.FULLFORT,
+        DeltakerStatusType.HAR_SLUTTET,
+        -> sluttDato != null
+
+        else -> false
+    }
+
     fun registrerStatus(
         type: DeltakerStatusType,
         aarsak: DeltakerStatusAarsakType? = null,

@@ -146,6 +146,12 @@ data class GjennomforingAvtale(
     val apentForPamelding: Boolean,
     val stengt: List<StengtPeriode>,
 ) : GjennomforingTiltaksadministrasjon() {
+    init {
+        check(oppstart != GjennomforingOppstartstype.ENKELTPLASS) {
+            "oppstart kan ikke være satt til ${GjennomforingOppstartstype.ENKELTPLASS} for avtaler"
+        }
+    }
+
     @Serializable
     data class StengtPeriode(
         val id: Int,

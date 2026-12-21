@@ -443,7 +443,7 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.LOPENDE,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 0,
-            harDeltakereEllerTilsagn = false,
+            harDeltakelseEllerTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
@@ -469,7 +469,7 @@ class GjennomforingValidatorTest : FunSpec({
         test("skal ikke kunne bytte fra prismodell tilsagn per deltaker til en annen prismodell") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakereEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
             ).shouldBeLeft().shouldContain(
                 FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
             )
@@ -478,7 +478,7 @@ class GjennomforingValidatorTest : FunSpec({
         test("skal ikke kunne bytte fra en annen prismodell til prismodell tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(harDeltakereEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(harDeltakelseEllerTilsagn = true)),
             ).shouldBeLeft().shouldContain(
                 FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
             )
@@ -487,7 +487,7 @@ class GjennomforingValidatorTest : FunSpec({
         test("skal godta å beholde prismodell tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakereEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
             ).shouldBeRight()
         }
 
@@ -497,7 +497,7 @@ class GjennomforingValidatorTest : FunSpec({
                 ctx.copy(
                     previous = gjennomforing.copy(
                         prismodell = prismodellTilsagnPerDeltaker,
-                        harDeltakereEllerTilsagn = true,
+                        harDeltakelseEllerTilsagn = true,
                     ),
                     avtale = ctx.avtale.copy(
                         prisinfo = Avtale.Prisinfo.Egendefinert(
@@ -621,7 +621,7 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.FELLES,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 4,
-            harDeltakereEllerTilsagn = true,
+            harDeltakelseEllerTilsagn = true,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 

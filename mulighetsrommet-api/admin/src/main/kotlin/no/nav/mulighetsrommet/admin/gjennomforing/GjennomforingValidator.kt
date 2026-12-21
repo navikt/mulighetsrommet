@@ -50,7 +50,7 @@ object GjennomforingValidator {
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
             val antallDeltakere: Int,
-            val harDeltakereEllerTilsagn: Boolean,
+            val harDeltakelseEllerTilsagn: Boolean,
             val prismodell: Prismodell,
         )
 
@@ -158,14 +158,9 @@ object GjennomforingValidator {
             )
         }
         val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
-        val brukerEllerVelgerPrismodellTilsagnPerDeltaker =
-            ctx.previous.prismodell.type == PrismodellType.TILSAGN_PER_DELTAKER ||
-                valgtPrismodell?.type == PrismodellType.TILSAGN_PER_DELTAKER
-        validate(
-            !ctx.previous.harDeltakereEllerTilsagn ||
-                !brukerEllerVelgerPrismodellTilsagnPerDeltaker ||
-                ctx.previous.prismodell.type == valgtPrismodell?.type,
-        ) {
+        val bytterTilEllerFraTilsagnPerDeltaker = valgtPrismodell != null &&
+            (ctx.previous.prismodell is Prismodell.TilsagnPerDeltaker) != (valgtPrismodell is Prismodell.TilsagnPerDeltaker)
+        validate(!ctx.previous.harDeltakelseEllerTilsagn || !bytterTilEllerFraTilsagnPerDeltaker) {
             FieldError.of(
                 "Prismodell kan ikke endres til eller fra prismodell '${PrismodellType.TILSAGN_PER_DELTAKER.navn}'",
                 GjennomforingDetaljerRequest::prismodellId,
