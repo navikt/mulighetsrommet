@@ -106,7 +106,8 @@ class GjennomforingAvtaleService(
                     oppstart = previous.oppstart,
                     pameldingType = previous.pameldingType,
                     antallDeltakere = deltakere.size,
-                    harDeltakelseEllerTilsagn = deltakere.any { it.harDeltatt() } || queries.gjennomforing.harTilsagn(id),
+                    harDeltakelse = deltakere.any { it.harDeltatt() },
+                    harTilsagn = queries.gjennomforing.harTilsagn(id),
                     prismodell = previous.prismodell,
                 ),
             )

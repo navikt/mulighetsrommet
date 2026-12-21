@@ -277,7 +277,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                     listOf(
                         FieldError(
                             "/prismodellId",
-                            "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'",
+                            "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi én eller flere har deltatt på gjennomføringen.",
                         ),
                     ),
                 )

@@ -51,7 +51,8 @@ object GjennomforingValidator {
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
             val antallDeltakere: Int,
-            val harDeltakelseEllerTilsagn: Boolean,
+            val harDeltakelse: Boolean,
+            val harTilsagn: Boolean,
             val prismodell: Prismodell,
         )
 
@@ -160,13 +161,22 @@ object GjennomforingValidator {
             )
         }
         val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
-        val bytterTilEllerFraTilsagnPerDeltaker = valgtPrismodell != null &&
-            (ctx.previous.prismodell is Prismodell.TilsagnPerDeltaker) != (valgtPrismodell is Prismodell.TilsagnPerDeltaker)
-        validate(!ctx.previous.harDeltakelseEllerTilsagn || !bytterTilEllerFraTilsagnPerDeltaker) {
-            FieldError.of(
-                "Prismodell kan ikke endres til eller fra prismodell '${PrismodellType.TILSAGN_PER_DELTAKER.navn}'",
-                GjennomforingDetaljerRequest::prismodellId,
-            )
+        val varTilsagnPerDeltaker = ctx.previous.prismodell is Prismodell.TilsagnPerDeltaker
+        val blirTilsagnPerDeltaker = valgtPrismodell is Prismodell.TilsagnPerDeltaker
+        if (valgtPrismodell != null && varTilsagnPerDeltaker != blirTilsagnPerDeltaker) {
+            val navn = PrismodellType.TILSAGN_PER_DELTAKER.navn
+            validate(!ctx.previous.harDeltakelse) {
+                FieldError.of(
+                    "Du kan ikke bytte til eller fra «$navn» fordi én eller flere har deltatt på gjennomføringen.",
+                    GjennomforingDetaljerRequest::prismodellId,
+                )
+            }
+            validate(!ctx.previous.harTilsagn) {
+                FieldError.of(
+                    "Du kan ikke bytte til eller fra «$navn» fordi det finnes tilsagn på gjennomføringen.",
+                    GjennomforingDetaljerRequest::prismodellId,
+                )
+            }
         }
         validate(request.startDato != null && !request.startDato.isBefore(ctx.avtale.startDato)) {
             FieldError.of(

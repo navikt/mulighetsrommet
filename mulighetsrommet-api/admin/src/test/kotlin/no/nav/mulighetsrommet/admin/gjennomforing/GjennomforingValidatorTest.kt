@@ -451,6 +451,7 @@ class GjennomforingValidatorTest : FunSpec({
             it.navEnheter.shouldBe(setOf(Innlandet.enhetsnummer, Gjovik.enhetsnummer))
         }
     }
+
     context("når gjennonmføring allerede eksisterer") {
         val gjennomforing = GjennomforingValidator.Context.Gjennomforing(
             arrangorId = ArrangorFixtures.underenhet1.id,
@@ -458,7 +459,8 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.LOPENDE,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 0,
-            harDeltakelseEllerTilsagn = false,
+            harDeltakelse = false,
+            harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
@@ -481,28 +483,34 @@ class GjennomforingValidatorTest : FunSpec({
             }
         }
 
-        test("skal ikke kunne bytte fra prismodell tilsagn per deltaker til en annen prismodell") {
+        test("tilsagn sperrer bytte fra tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harTilsagn = true)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+                FieldError(
+                    "/prismodellId",
+                    "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi det finnes tilsagn på gjennomføringen.",
+                ),
             )
         }
 
-        test("skal ikke kunne bytte fra en annen prismodell til prismodell tilsagn per deltaker") {
+        test("deltakelse sperrer bytte til tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(antallDeltakere = 1, harDeltakelse = true)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+                FieldError(
+                    "/prismodellId",
+                    "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi én eller flere har deltatt på gjennomføringen.",
+                ),
             )
         }
 
         test("skal godta å beholde prismodell tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harTilsagn = true)),
             ).shouldBeRight()
         }
 
@@ -512,7 +520,7 @@ class GjennomforingValidatorTest : FunSpec({
                 ctx.copy(
                     previous = gjennomforing.copy(
                         prismodell = prismodellTilsagnPerDeltaker,
-                        harDeltakelseEllerTilsagn = true,
+                        harTilsagn = true,
                     ),
                     avtale = ctx.avtale.copy(
                         prisinfo = Avtale.Prisinfo.Egendefinert(
@@ -636,7 +644,8 @@ class GjennomforingValidatorTest : FunSpec({
             oppstart = GjennomforingOppstartstype.FELLES,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
             antallDeltakere = 4,
-            harDeltakelseEllerTilsagn = true,
+            harDeltakelse = true,
+            harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
