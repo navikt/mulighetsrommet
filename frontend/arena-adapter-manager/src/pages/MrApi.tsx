@@ -135,10 +135,6 @@ export function MrApi() {
       <RunTask base={ApiBase.MR_API} task={"hel-ved-utbetaling"}>
         <BodyShort>Produser fiktiv utbetaling record mot Hel Ved i Dev</BodyShort>
       </RunTask>
-
-      <RunTask base={ApiBase.MR_API} task={"generer-utbetalingskrav-november-2026"}>
-        <BodyShort>Generer utbetalingskrav ihht FAGSYSTEM-460369</BodyShort>
-      </RunTask>
     </>
   );
 }

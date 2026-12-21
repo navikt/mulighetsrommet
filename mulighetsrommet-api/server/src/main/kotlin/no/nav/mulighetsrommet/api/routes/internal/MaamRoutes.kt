@@ -15,11 +15,9 @@ import no.nav.mulighetsrommet.api.navansatt.task.SynchronizeNavAnsatte
 import no.nav.mulighetsrommet.api.tilsagn.TilsagnService
 import no.nav.mulighetsrommet.api.tilskuddbehandling.task.DistribuerVedtaksbrev
 import no.nav.mulighetsrommet.api.tiltakstype.task.InitialLoadTiltakstyper
-import no.nav.mulighetsrommet.api.utbetaling.service.GenererUtbetalingService
 import no.nav.mulighetsrommet.api.utbetaling.service.UtbetalingService
 import no.nav.mulighetsrommet.api.utbetaling.task.BeregnUtbetaling
 import no.nav.mulighetsrommet.api.utbetaling.task.GenerateUtbetaling
-import no.nav.mulighetsrommet.env.NaisEnv
 import no.nav.mulighetsrommet.kafka.KafkaConsumerOrchestrator
 import no.nav.mulighetsrommet.maam.Maam
 import no.nav.mulighetsrommet.maam.TaskResult
@@ -51,7 +49,6 @@ fun Route.maamRoutes() {
     val distribuerVedtaksbrev: DistribuerVedtaksbrev by inject()
     val updateGjennomforingAvtaleFreeTextSearch: UpdateGjennomforingAvtaleFreeTextSearch by inject()
     val brukerUtbetalingService: BrukerUtbetalingService by inject()
-    val genererUtbetalingService: GenererUtbetalingService by inject()
 
     route("/api/intern/maam") {
         install(Maam) {
@@ -169,17 +166,6 @@ fun Route.maamRoutes() {
                         TaskResult.Forbidden("Hel Ved-testutbetaling er ikke tillatt i produksjon")
                     } else {
                         TaskResult.Completed("Produserte hel ved utbetaling med id=$utbetalingId")
-                    }
-                }
-
-                task("generer-utbetalingskrav-november-2026") {
-                    if (NaisEnv.current().isProdGCP()) {
-                        val gjennomforingId = UUID.fromString("4dd66a62-d738-494a-b81f-3f6afff323fc")
-                        val periode = Periode.forMonthOf(LocalDate.of(2026, 11, 7))
-                        genererUtbetalingService.genererUtbetalingForGjennomforing(gjennomforingId, periode)
-                        TaskResult.Completed("FAGSYSTEM-460369: Genererte utbetaling for gjennomføring for periode $periode")
-                    } else {
-                        TaskResult.Rejected("Skal bare brukes en gang i produksjon")
                     }
                 }
             }

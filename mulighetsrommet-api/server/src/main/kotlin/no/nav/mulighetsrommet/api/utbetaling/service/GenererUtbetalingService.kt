@@ -71,12 +71,6 @@ class GenererUtbetalingService(
         }
     }
 
-    suspend fun genererUtbetalingForGjennomforing(gjennomforingId: UUID, periode: Periode): Utbetaling = db.transaction {
-        val gjennomforing = queries.gjennomforing.getGjennomforingAvtaleOrError(gjennomforingId)
-        val beregning = beregnUtbetaling(gjennomforing, periode) ?: throw IllegalStateException("Kunne ikke beregne utbetaling")
-        return createUtbetaling(gjennomforingId, periode, beregning)
-    }
-
     fun beregnUtbetalingerForPeriode(periode: Periode): List<Utbetaling> {
         return getContextForBeregningAvUtbetalinger(periode).mapNotNull { context ->
             val beregning = beregnUtbetaling(context.gjennomforing, context.periode) ?: return@mapNotNull null
