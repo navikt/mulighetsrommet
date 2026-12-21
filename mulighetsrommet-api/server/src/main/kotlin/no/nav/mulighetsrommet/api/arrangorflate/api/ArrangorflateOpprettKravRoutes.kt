@@ -169,7 +169,7 @@ fun Route.arrangorflateOpprettKravRoutes() {
         }
 
         val filter = getArrangorflateGjennomforingFilter()
-        (val totalCount, val items) = db.session {
+        val (totalCount, items) = db.session {
             queries.arrangorflate.tiltak.getAll(
                 organisasjonsnummer = arrangorer,
                 prismodeller = listOf(

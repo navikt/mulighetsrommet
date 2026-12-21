@@ -34,7 +34,7 @@ class TiltakshistorikkService(
         .keys.mapNotNull { it.arenakode }.toSet()
 
     suspend fun getTiltakshistorikk(request: TiltakshistorikkV1Request): TiltakshistorikkV1Response = coroutineScope {
-        (val identer) = request
+        val (identer) = request
 
         val arenaDeltakelser = async { getHistorikkArena(identer) }
         val teamKometDeltakelser = async { getHistorikkTeamKomet(identer) }

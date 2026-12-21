@@ -25,7 +25,7 @@ class ReplikerBestillingStatusConsumer(
             return ConsumeStatus.OK
         }
 
-        (val bestillingsnummer, val status) = JsonIgnoreUnknownKeys.decodeFromJsonElement<BestillingStatus>(record.value())
+        val (bestillingsnummer, status) = JsonIgnoreUnknownKeys.decodeFromJsonElement<BestillingStatus>(record.value())
 
         db.transaction {
             queries.tilsagn.setBestillingStatus(bestillingsnummer.value, status)

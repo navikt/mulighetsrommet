@@ -694,13 +694,13 @@ class AvtaleQueriesTest : FunSpec({
 
                 queries.avtale.getAllAvtaleDto(
                     navEnheter = listOf(Innlandet.enhetsnummer),
-                ).should { (val totalCount) ->
+                ).should { (totalCount) ->
                     totalCount shouldBe 3
                 }
 
                 queries.avtale.getAllAvtaleDto(
                     navEnheter = listOf(Gjovik.enhetsnummer, Sel.enhetsnummer),
-                ).should { (val totalCount, val items) ->
+                ).should { (totalCount, items) ->
                     totalCount shouldBe 2
                     items shouldContainExactlyIds listOf(AvtaleFixtures.oppfolging.id, AvtaleFixtures.AFT.id)
                 }
@@ -761,14 +761,14 @@ class AvtaleQueriesTest : FunSpec({
 
                 queries.avtale.getAllAvtaleDto(
                     tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging.id),
-                ).should { (val totalCount, val items) ->
+                ).should { (totalCount, items) ->
                     totalCount shouldBe 2
                     items shouldContainExactlyIds listOf(domain.avtaler[0].id, domain.avtaler[1].id)
                 }
 
                 queries.avtale.getAllAvtaleDto(
                     tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging.id, TiltakstypeFixtures.AFT.id),
-                ).should { (val totalCount) ->
+                ).should { (totalCount) ->
                     totalCount shouldBe 3
                 }
             }

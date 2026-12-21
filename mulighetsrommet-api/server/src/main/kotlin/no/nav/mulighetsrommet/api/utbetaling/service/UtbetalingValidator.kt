@@ -145,7 +145,7 @@ object UtbetalingValidator {
         }
         val periode = Periode.fromInclusiveDates(request.periodeStart, request.periodeSlutt)
 
-        val beregning = requireNotNull(request.pris).let { (val belop, val valuta) ->
+        val beregning = requireNotNull(request.pris).let { (belop, valuta) ->
             UtbetalingBeregningFri.from(ValutaBelop(requireNotNull(belop), requireNotNull(valuta)))
         }
 

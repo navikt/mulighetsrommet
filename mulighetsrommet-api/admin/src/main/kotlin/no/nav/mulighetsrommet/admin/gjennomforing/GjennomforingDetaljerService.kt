@@ -126,7 +126,7 @@ class GjennomforingDetaljerService(
         filter: AdminTiltaksgjennomforingFilter,
         accessType: AccessType.OBO.AzureAd,
     ): Either<AvvistGrunn, PaginatedResult<GjennomforingKompaktDto>> {
-        return getAllKompakt(pagination, filter, accessType).map { (val totalCount, val items) ->
+        return getAllKompakt(pagination, filter, accessType).map { (totalCount, items) ->
             PaginatedResult(totalCount, items.map { it.toKompaktDto() })
         }
     }

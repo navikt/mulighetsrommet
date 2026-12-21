@@ -31,7 +31,7 @@ class AltinnRettigheterService(
     }
 
     private fun anyExpiredBefore(bedriftRettigheter: List<BedriftRettigheterDbo>, now: Instant): Boolean {
-        return bedriftRettigheter.any { (val rettigheter) ->
+        return bedriftRettigheter.any { (rettigheter) ->
             rettigheter.any { rettighet -> rettighet.expiry.isBefore(now) }
         }
     }

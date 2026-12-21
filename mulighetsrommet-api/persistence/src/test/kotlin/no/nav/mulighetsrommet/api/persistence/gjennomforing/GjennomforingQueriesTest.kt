@@ -900,7 +900,7 @@ class GjennomforingQueriesTest : FunSpec({
                     }
 
                 gjennomforing.getAll(navEnheter = listOf(Innlandet.enhetsnummer))
-                    .should { (val totalCount) ->
+                    .should { (totalCount) ->
                         totalCount shouldBe 3
                     }
             }

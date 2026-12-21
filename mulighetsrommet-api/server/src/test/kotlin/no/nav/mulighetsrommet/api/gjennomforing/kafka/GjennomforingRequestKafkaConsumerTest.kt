@@ -126,7 +126,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             val consumer = createConsumer(service)
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (val gjennomforing, val okonomi) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, okonomi) ->
                 gjennomforing.id shouldBe gjennomforingId
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.UtkastTilPamelding
                 gjennomforing.arrangor.id shouldBe ArrangorFixtures.underenhet1.id
@@ -199,7 +199,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             val consumer = createConsumer(service)
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (val gjennomforing, val okonomi) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, okonomi) ->
                 gjennomforing.id shouldBe gjennomforingId
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.UtkastTilPamelding
                 gjennomforing.arrangor.id shouldBe ArrangorFixtures.underenhet1.id
@@ -283,7 +283,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             )
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (val gjennomforing) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing) ->
                 gjennomforing.id shouldBe gjennomforingId
             }
         }
@@ -371,7 +371,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
 
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (val gjennomforing) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing) ->
                 gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 20000.NOK
             }
         }

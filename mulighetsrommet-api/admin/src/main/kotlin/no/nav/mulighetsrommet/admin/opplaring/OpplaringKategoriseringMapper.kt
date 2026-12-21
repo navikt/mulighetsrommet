@@ -94,7 +94,7 @@ object OpplaringKategoriseringMapper {
                     visningsnavn = "Utdanningsprogram",
                     representerer = OpplaringKategoriseringResponse.Representerer.UTDANNINGSPROGRAM_ID,
                     pakrevd = true,
-                    utdanninger = utdanningslop.map { (val utdanningsprogram, val utdanninger) ->
+                    utdanninger = utdanningslop.map { (utdanningsprogram, utdanninger) ->
                         OpplaringKategoriseringResponse.Alternativ.UtdanningGruppe.UtdanningValg(
                             id = utdanningsprogram.id,
                             visningsnavn = utdanningsprogram.navn,

@@ -283,7 +283,7 @@ object UtbetalingBeregningHelpers {
                     periode.intersect(satsPeriode.periode)?.let { SatsPeriode(it, satsPeriode.sats) }
                 }
             }
-            .mapNotNull { (val periode, val sats) ->
+            .mapNotNull { (periode, sats) ->
                 calculateFaktor(periode)
                     .setScale(OUTPUT_PRECISION, RoundingMode.HALF_UP)
                     .toDouble()

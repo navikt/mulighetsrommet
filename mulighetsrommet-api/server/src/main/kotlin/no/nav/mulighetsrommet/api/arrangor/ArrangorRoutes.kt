@@ -84,7 +84,7 @@ fun Route.arrangorRoutes() {
             val filter = getArrangorFilter()
             val pagination = getPaginationParams()
 
-            (val totalCount, val items) = db.session {
+            val (totalCount, items) = db.session {
                 queries.arrangor.getAll(
                     kobling = filter.kobling,
                     sok = filter.sok,

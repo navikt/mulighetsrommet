@@ -41,7 +41,7 @@ class ArenaEnkeltplassDtoQuery(
         } else {
             finnMigreringskandidaterForTiltaksnummer(input)
         }
-        kandidater.mapNotNull { (val gjennomforing, val deltaker, val ansvarligEnhet) ->
+        kandidater.mapNotNull { (gjennomforing, deltaker, ansvarligEnhet) ->
             val deltakerDto = detaljer.findDeltakerDto(gjennomforing.id, context.accessType, context.navIdent)
                 .mapLeft { FinnArenaEnkeltplassError.ManglerTilgang(it.avvistGrunn) }.bind()
                 ?: return@mapNotNull null
