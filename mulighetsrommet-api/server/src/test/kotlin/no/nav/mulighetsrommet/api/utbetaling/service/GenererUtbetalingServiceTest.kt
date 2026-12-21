@@ -168,6 +168,61 @@ class GenererUtbetalingServiceTest : FunSpec({
         }
     }
 
+    test("genererer utbetaling for hele november for arbeidsrettet rehabilitering selv om en eksisterende utbetaling overlapper") {
+        val periode = Periode.forMonthOf(LocalDate.of(2026, 11, 7))
+        val prismodell = PrismodellFixtures.createPrismodell(
+            type = PrismodellType.AVTALT_PRIS_PER_BENYTTET_PLASS_PER_UKE,
+            satser = listOf(AvtaltSats(LocalDate.of(2026, 1, 1), 100.NOK)),
+        )
+        val avtale = AvtaleFixtures.ARR.copy(
+            sluttDato = LocalDate.of(2026, 12, 31),
+            prisinfo = Avtale.Prisinfo.Egendefinert(listOf(prismodell)),
+        )
+        val gjennomforing = GjennomforingDboFixtures.ArbeidsrettetRehabilitering.copy(
+            sluttDato = LocalDate.of(2026, 12, 31),
+            status = GjennomforingStatusType.GJENNOMFORES,
+            prismodellId = prismodell.id,
+        )
+        val eksisterendeUtbetaling = utbetaling1.copy(
+            gjennomforingId = gjennomforing.id,
+            periode = Periode(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 11, 2)),
+        )
+        MulighetsrommetTestDomain(
+            avtaler = listOf(avtale),
+            gjennomforinger = listOf(gjennomforing),
+            prismodeller = listOf(prismodell),
+            deltakere = listOf(
+                DeltakerFixtures.createDeltaker(
+                    gjennomforingId = gjennomforing.id,
+                    startDato = LocalDate.of(2026, 8, 1),
+                    sluttDato = LocalDate.of(2026, 12, 31),
+                    status = DeltakerStatusType.DELTAR,
+                ),
+            ),
+            utbetalinger = listOf(eksisterendeUtbetaling),
+        ).initialize(database.api)
+        val utbetalingForGenerering = database.run {
+            queries.utbetaling.getOrError(eksisterendeUtbetaling.id)
+        }
+
+        val utbetaling = createUtbetalingService().genererUtbetalingForGjennomforing(gjennomforing.id, periode)
+
+        utbetaling.id shouldNotBe eksisterendeUtbetaling.id
+        utbetaling.gjennomforing.id shouldBe gjennomforing.id
+        utbetaling.tiltakstype.tiltakskode shouldBe Tiltakskode.ARBEIDSRETTET_REHABILITERING
+        utbetaling.periode shouldBe Periode(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 12, 1))
+        utbetaling.status shouldBe UtbetalingStatusType.GENERERT
+        utbetaling.beregning.shouldBeTypeOf<UtbetalingBeregningAvtaltPrisPerBenyttetPlassPerUke>().output.pris shouldBe 420.NOK
+        database.run {
+            val utbetalinger = queries.utbetaling.getByGjennomforing(gjennomforing.id).shouldHaveSize(2)
+            utbetalinger.single { it.id == eksisterendeUtbetaling.id } shouldBe utbetalingForGenerering
+            utbetalinger.single { it.id == utbetaling.id }.periode shouldBe Periode(
+                LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 12, 1),
+            )
+        }
+    }
+
     context("generering av utbetalinger") {
         val service = createUtbetalingService()
 
