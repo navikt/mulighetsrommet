@@ -20,6 +20,7 @@ import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorKontaktperson
+import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.AvbrytGjennomforingAarsak
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
@@ -31,16 +32,19 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Innlandet
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Oslo
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Sagene
+import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.persistence.AdminTestDomain
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
 import no.nav.mulighetsrommet.api.persistence.SqlQueryContext
 import no.nav.mulighetsrommet.api.persistence.outboxConfig
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.NavIdent
@@ -48,6 +52,7 @@ import no.nav.mulighetsrommet.model.Periode
 import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.validation.FieldError
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -202,6 +207,64 @@ class GjennomforingAvtaleServiceTest : FunSpec({
         val service = createService()
 
         val createRequest = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
+
+        test("kan bytte til og fra tilsagn per deltaker før oppmøte") {
+            val annenAvtaltPris = PrismodellFixtures.AnnenAvtaltPris
+            val tilsagnPerDeltaker = PrismodellFixtures.TilsagnPerDeltaker
+            val today = LocalDate.of(2027, 1, 1)
+            val avtale = AvtaleFixtures.gruppeAmo.copy(
+                id = UUID.randomUUID(),
+                tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                startDato = today,
+                sluttDato = LocalDate.of(2027, 12, 31),
+                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                prisinfo = Avtale.Prisinfo.Egendefinert(listOf(annenAvtaltPris, tilsagnPerDeltaker)),
+            )
+            database.run { repository.avtale.save(avtale) }
+
+            val request = GjennomforingRequestFixtures.createGjennomforingRequest(
+                avtale,
+                prismodellId = annenAvtaltPris.id,
+            )
+            val detaljer = request.detaljer.copy(
+                amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+            )
+            service.create(request.copy(detaljer = detaljer), bertilNavIdent, today).shouldBeRight()
+
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = request.id,
+                status = DeltakerStatusType.VENTER_PA_OPPSTART,
+                startDato = LocalDate.of(2027, 1, 2),
+                sluttDato = null,
+                endretTidspunkt = Instant.parse("2027-01-01T00:00:00Z"),
+            )
+            database.run { repository.deltaker.save(deltaker) }
+
+            val endring = detaljer.copy(prismodellId = tilsagnPerDeltaker.id)
+            service.updateDetaljer(request.id, endring, bertilNavIdent, today).shouldBeRight().should {
+                it.prismodell.id shouldBe tilsagnPerDeltaker.id
+            }
+            service.updateDetaljer(request.id, detaljer, bertilNavIdent, today).shouldBeRight().should {
+                it.prismodell.id shouldBe annenAvtaltPris.id
+            }
+
+            database.run {
+                repository.deltaker.save(
+                    deltaker.registrerStatus(DeltakerStatusType.DELTAR, null, Instant.parse("2027-01-02T00:00:00Z")),
+                )
+            }
+
+            service.updateDetaljer(request.id, endring, bertilNavIdent, LocalDate.of(2027, 1, 2))
+                .shouldBeLeft(
+                    listOf(
+                        FieldError(
+                            "/prismodellId",
+                            "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'",
+                        ),
+                    ),
+                )
+            service.getGjennomforingAvtale(request.id).shouldNotBeNull().prismodell.id shouldBe annenAvtaltPris.id
+        }
 
         test("oppdaterer navn og publiserer til kafka") {
             service.create(createRequest, bertilNavIdent).shouldBeRight()

@@ -2,7 +2,6 @@ package no.nav.mulighetsrommet.api.utbetaling.model
 
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtale
-import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.Periode
 import java.time.LocalDate
 
@@ -54,7 +53,7 @@ object UtbetalingInputHelper {
         deltaker: Deltaker,
         periode: Periode,
     ): DeltakelsePeriode? {
-        if (!harDeltakerDeltatt(deltaker)) {
+        if (!deltaker.harDeltatt()) {
             return null
         }
 
@@ -64,19 +63,6 @@ object UtbetalingInputHelper {
         val sluttDatoInPeriode = getSluttDatoInPeriode(deltaker, periode)
         val overlappingPeriode = Periode.of(startDato, sluttDatoInPeriode)?.intersect(periode) ?: return null
         return DeltakelsePeriode(deltaker.id, overlappingPeriode)
-    }
-
-    fun harDeltakerDeltatt(deltaker: Deltaker): Boolean {
-        if (deltaker.status.type == DeltakerStatusType.DELTAR) {
-            return true
-        }
-
-        val avsluttendeStatus = listOf(
-            DeltakerStatusType.AVBRUTT,
-            DeltakerStatusType.FULLFORT,
-            DeltakerStatusType.HAR_SLUTTET,
-        )
-        return deltaker.status.type in avsluttendeStatus && deltaker.sluttDato != null
     }
 
     fun getSluttDatoInPeriode(deltaker: Deltaker, periode: Periode): LocalDate {
