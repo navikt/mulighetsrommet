@@ -7,6 +7,7 @@ import no.nav.mulighetsrommet.admin.gjennomforing.SetGjennomforingKontaktperson
 import no.nav.mulighetsrommet.admin.gjennomforing.StengtPeriodeOverlapper
 import no.nav.mulighetsrommet.admin.gjennomforing.UpdateGjennomforingDetaljer
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertGjennomforing
+import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.AvbrytGjennomforingAarsak
 import no.nav.mulighetsrommet.database.utils.IntegrityConstraintViolation
 import no.nav.mulighetsrommet.database.utils.query
@@ -107,6 +108,10 @@ class SqlGjennomforingWriter(private val queries: GjennomforingQueries) : Gjenno
 
     override fun setPrismodellId(gjennomforingId: UUID, prismodellId: UUID) {
         queries.setPrismodellId(gjennomforingId, prismodellId)
+    }
+
+    override fun setArtskontokode(id: UUID, artskontokode: Artskontokode?) {
+        queries.setArtskontokode(id, artskontokode)
     }
 
     override fun setFreeTextSearch(id: UUID, content: List<String>) {

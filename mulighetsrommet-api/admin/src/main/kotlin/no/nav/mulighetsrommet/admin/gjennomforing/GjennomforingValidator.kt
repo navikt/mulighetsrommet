@@ -6,6 +6,7 @@ import no.nav.mulighetsrommet.admin.arrangor.ArrangorDto
 import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
+import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
@@ -97,7 +98,6 @@ object GjennomforingValidator {
         }
 
         val result = validateDetaljer(ctx, id, request).bind()
-        val prismodell = ctx.avtale.prisinfo.toList().single { it.id == result.detaljer.prismodellId }
         validate(result.detaljer.status == GjennomforingStatusType.GJENNOMFORES) {
             FieldError.of(
                 "Du kan ikke opprette en gjennomføring med status ${result.detaljer.status.beskrivelse}",
@@ -110,7 +110,7 @@ object GjennomforingValidator {
                 id = id,
                 type = GjennomforingType.AVTALE,
                 tiltakskode = ctx.avtale.tiltakskode,
-                artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, prismodell.type),
+                artskontokode = result.artskontokode,
                 avtaleId = ctx.avtale.id,
                 arrangorId = result.detaljer.arrangorId,
                 navn = result.detaljer.navn,
@@ -135,6 +135,7 @@ object GjennomforingValidator {
         val administratorer: Set<NavIdent>,
         val arrangorKontaktpersoner: Set<UUID>,
         val kategorisering: OpplaringKategorisering?,
+        val artskontokode: Artskontokode?,
     )
 
     fun validateUpdateDetaljer(
@@ -254,7 +255,7 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::oppmoteSted,
             )
         }
-        validate(ctx.avtale.prisinfo.toList().any { it.id == detaljer.prismodellId }) {
+        val prismodell = validateNotNull(ctx.avtale.prisinfo.toList().find { it.id == detaljer.prismodellId }) {
             FieldError.of(
                 "Du må velge en prismodell fra avtalen",
                 GjennomforingDetaljerRequest::prismodellId,
@@ -336,6 +337,7 @@ object GjennomforingValidator {
             administratorer = detaljer.administratorer,
             arrangorKontaktpersoner = detaljer.arrangorKontaktpersoner,
             kategorisering = kategorisering,
+            artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, requireNotNull(prismodell).type),
         )
     }
 

@@ -397,6 +397,7 @@ class GjennomforingAvtaleService(
         navIdent: NavIdent,
     ) {
         commands.gjennomforing.updateDetaljer(result.detaljer)
+        commands.gjennomforing.setArtskontokode(id, result.artskontokode)
         setAdministratorer(id, result.administratorer, navIdent, result.detaljer.navn)
         commands.gjennomforing.setArrangorKontaktpersoner(id, result.arrangorKontaktpersoner)
         queries.opplaering.upsert(id, result.kategorisering)

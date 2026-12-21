@@ -259,9 +259,11 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             val endring = detaljer.copy(prismodellId = tilsagnPerDeltaker.id)
             service.updateDetaljer(request.id, endring, bertilNavIdent, today).shouldBeRight().should {
                 it.prismodell.id shouldBe tilsagnPerDeltaker.id
+                it.artskontokode shouldBe Artskontokode.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
             }
             service.updateDetaljer(request.id, detaljer, bertilNavIdent, today).shouldBeRight().should {
                 it.prismodell.id shouldBe annenAvtaltPris.id
+                it.artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
             }
 
             database.run {
@@ -279,7 +281,10 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                         ),
                     ),
                 )
-            service.getGjennomforingAvtale(request.id).shouldNotBeNull().prismodell.id shouldBe annenAvtaltPris.id
+            service.getGjennomforingAvtale(request.id).shouldNotBeNull().should {
+                it.prismodell.id shouldBe annenAvtaltPris.id
+                it.artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
+            }
         }
 
         test("oppdaterer navn og publiserer til kafka") {
@@ -292,6 +297,17 @@ class GjennomforingAvtaleServiceTest : FunSpec({
 
             database.run {
                 getGjennomforingKafkaRecords().shouldHaveSize(2)
+            }
+        }
+
+        test("oppdaterer artskontokode også når prismodellen er uendret") {
+            service.create(createRequest, bertilNavIdent).shouldBeRight()
+            database.run { gjennomforing.setArtskontokode(createRequest.id, Artskontokode.OPPFOLGING) }
+
+            val detaljer = createRequest.detaljer.copy(navn = "Oppdatert navn")
+            service.updateDetaljer(createRequest.id, detaljer, bertilNavIdent).shouldBeRight().should {
+                it.prismodell.id shouldBe createRequest.detaljer.prismodellId
+                it.artskontokode.shouldBeNull()
             }
         }
 
