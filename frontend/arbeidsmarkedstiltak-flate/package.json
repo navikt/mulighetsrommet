@@ -58,7 +58,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@mr/eslint-config-react-app": "workspace:*",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/typography": "0.5.20",
     "@types/node": "26.6.11",
     "@types/react": "19.2.14",
@@ -68,7 +68,7 @@
     "dotenv": "18.0.10",
     "eslint": "10.16.0",
     "msw": "3.0.9",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "postcss-import": "17.0.1",
     "rollup-plugin-visualizer": "7.3.0",
     "sass-embedded": "1.108.2",
