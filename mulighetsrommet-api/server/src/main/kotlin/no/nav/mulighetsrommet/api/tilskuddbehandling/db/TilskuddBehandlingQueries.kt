@@ -2,6 +2,7 @@ package no.nav.mulighetsrommet.api.tilskuddbehandling.db
 
 import kotliquery.Row
 import kotliquery.Session
+import kotliquery.TransactionalSession
 import kotliquery.queryOf
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.tilsagn.api.KostnadsstedDto
@@ -26,11 +27,31 @@ import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.model.ValutaBelop
 import org.intellij.lang.annotations.Language
+import org.postgresql.util.PSQLException
+import org.postgresql.util.PSQLState
 import java.util.UUID
-import kotlin.collections.map
+
+private const val VEDTAK_MED_UTBETALING = "Vedtak med tilknyttet utbetaling kan ikke slettes"
 
 class TilskuddBehandlingQueries(private val session: Session) {
     fun upsert(dbo: TilskuddBehandling): Unit = withTransaction(session) {
+        require(dbo.tilskudd.isNotEmpty()) { "En behandling må ha minst ett vedtak" }
+
+        upsertBehandling(dbo)
+
+        val innsendteVedtakIds = dbo.tilskudd.map { it.id }.toSet()
+        val eksisterendeVedtak = hentVedtakReferanser(dbo.id)
+        val vedtakSomSkalSlettes = eksisterendeVedtak.keys - innsendteVedtakIds
+        lockTilskudd(eksisterendeVedtak.values + dbo.tilskudd.map { it.tilskuddId })
+        if (eksisterendeVedtak.isNotEmpty()) {
+            validerRedigering(dbo.id, vedtakSomSkalSlettes)
+        }
+
+        upsertTilskuddOgVedtak(dbo)
+        slettUtelatteVedtak(dbo.id, vedtakSomSkalSlettes)
+    }
+
+    private fun TransactionalSession.upsertBehandling(dbo: TilskuddBehandling) {
         @Language("PostgreSQL")
         val query = """
             insert into tilskudd_behandling (
@@ -46,10 +67,12 @@ class TilskuddBehandlingQueries(private val session: Session) {
                 :type,
                 :behandlende_enhet
             ) on conflict (id) do update set
-                gjennomforing_id = excluded.gjennomforing_id,
                 status = excluded.status,
                 type = excluded.type,
                 behandlende_enhet = excluded.behandlende_enhet
+            where tilskudd_behandling.status = 'RETURNERT'
+              and tilskudd_behandling.gjennomforing_id = excluded.gjennomforing_id
+            returning id
         """.trimIndent()
 
         val params = mapOf(
@@ -57,11 +80,25 @@ class TilskuddBehandlingQueries(private val session: Session) {
             "gjennomforing_id" to dbo.gjennomforingId,
             "status" to dbo.status.name,
             "type" to dbo.type.name,
-            "behandlende_enhet" to dbo.behandlendeEnhet.toString(),
+            "behandlende_enhet" to dbo.behandlendeEnhet?.value,
         )
 
-        execute(queryOf(query, params))
+        requireNotNull(single(queryOf(query, params)) { it.uuid("id") }) {
+            "Behandlingen må være returnert og tilhøre samme gjennomføring"
+        }
+    }
 
+    private fun Session.hentVedtakReferanser(behandlingId: UUID): Map<UUID, UUID> {
+        val query = "select id, tilskudd_id from tilskudd_vedtak where tilskudd_behandling_id = ?::uuid"
+        return list(queryOf(query, behandlingId)) { it.uuid("id") to it.uuid("tilskudd_id") }.toMap()
+    }
+
+    private fun TransactionalSession.lockTilskudd(tilskuddIds: Collection<UUID>): List<UUID> {
+        val query = "select id from tilskudd where id = any(?::uuid[]) order by id for update"
+        return list(queryOf(query, createUuidArray(tilskuddIds.distinct()))) { it.uuid("id") }
+    }
+
+    private fun TransactionalSession.upsertTilskuddOgVedtak(dbo: TilskuddBehandling) {
         val [tiltaksnummer, sisteTilskuddLopenummer] = getTiltaksnummerBase(dbo.gjennomforingId)
         dbo.tilskudd.forEachIndexed { index, tilskuddVedtak ->
             val nesteLopenummer = sisteTilskuddLopenummer + index + 1
@@ -70,7 +107,64 @@ class TilskuddBehandlingQueries(private val session: Session) {
         }
     }
 
-    private fun getTiltaksnummerBase(gjennomforingId: UUID): Pair<Tiltaksnummer, Int> = withTransaction(session) {
+    private data class Vedtaksstatus(val id: UUID, val journalfort: Boolean, val harArrangorUtbetaling: Boolean)
+
+    private fun TransactionalSession.hentVedtaksstatuser(behandlingId: UUID): List<Vedtaksstatus> {
+        @Language("PostgreSQL")
+        val query = """
+            select id,
+                   vedtak_journalpost_id is not null as journalfort,
+                   utbetaling_id is not null as har_arrangor_utbetaling
+            from tilskudd_vedtak
+            where tilskudd_behandling_id = ?::uuid
+            order by id for update
+        """.trimIndent()
+        return list(queryOf(query, behandlingId)) { row ->
+            Vedtaksstatus(row.uuid("id"), row.boolean("journalfort"), row.boolean("har_arrangor_utbetaling"))
+        }
+    }
+
+    private fun TransactionalSession.validerRedigering(behandlingId: UUID, vedtakSomSkalSlettes: Set<UUID>) {
+        val vedtak = hentVedtaksstatuser(behandlingId)
+        require(vedtak.none { it.journalfort }) { "En journalført tilskuddsbehandling kan ikke redigeres" }
+        require(vedtak.none { it.id in vedtakSomSkalSlettes && it.harArrangorUtbetaling }) { VEDTAK_MED_UTBETALING }
+    }
+
+    private fun TransactionalSession.slettUtelatteVedtak(behandlingId: UUID, vedtakIds: Set<UUID>) {
+        if (vedtakIds.isEmpty()) return
+
+        try {
+            val berorteTilskuddIds = slettVedtak(behandlingId, vedtakIds)
+            slettTilskuddUtenVedtak(berorteTilskuddIds)
+        } catch (e: PSQLException) {
+            if (e.sqlState != PSQLState.FOREIGN_KEY_VIOLATION.state) throw e
+            val melding = when (e.serverErrorMessage?.constraint) {
+                "bruker_utbetaling_tilskudd_vedtak_id_fkey" -> VEDTAK_MED_UTBETALING
+                else -> "Vedtak eller tilskudd med tilknyttede referanser kan ikke slettes"
+            }
+            throw IllegalArgumentException(melding)
+        }
+    }
+
+    private fun TransactionalSession.slettVedtak(behandlingId: UUID, vedtakIds: Set<UUID>): Set<UUID> {
+        val query = """
+            delete from tilskudd_vedtak
+            where tilskudd_behandling_id = ?::uuid and id = any(?::uuid[])
+            returning tilskudd_id
+        """.trimIndent()
+        return list(queryOf(query, behandlingId, createUuidArray(vedtakIds))) { it.uuid("tilskudd_id") }.toSet()
+    }
+
+    private fun TransactionalSession.slettTilskuddUtenVedtak(tilskuddIds: Set<UUID>) {
+        val query = """
+            delete from tilskudd t
+            where t.id = any(?::uuid[])
+              and not exists(select 1 from tilskudd_vedtak tv where tv.tilskudd_id = t.id)
+        """.trimIndent()
+        execute(queryOf(query, createUuidArray(tilskuddIds)))
+    }
+
+    private fun Session.getTiltaksnummerBase(gjennomforingId: UUID): Pair<Tiltaksnummer, Int> {
         @Language("PostgreSQL")
         val tilskuddsnummerQuery = """
             select
@@ -89,15 +183,14 @@ class TilskuddBehandlingQueries(private val session: Session) {
             val sisteTilskuddLopenummer = row.int("siste_tilskudd_lopenummer")
             Pair(tiltaksnummer, sisteTilskuddLopenummer)
         }
-        requireNotNull(nyTilskuddsnummer) { "Mangler gjennomforing med id $gjennomforingId" }
-        nyTilskuddsnummer
+        return requireNotNull(nyTilskuddsnummer) { "Mangler gjennomforing med id $gjennomforingId" }
     }
 
-    private fun upsertTilskudd(
+    private fun TransactionalSession.upsertTilskudd(
         behandling: TilskuddBehandling,
         tilskuddVedtak: TilskuddVedtak,
         nyttTilskuddsnummer: Tilskuddsnummer,
-    ): Unit = withTransaction(session) {
+    ) {
         @Language("PostgreSQL")
         val tilskuddQuery = """
             insert into tilskudd (
@@ -112,6 +205,8 @@ class TilskuddBehandlingQueries(private val session: Session) {
                 :gjennomforing_id::uuid
             ) on conflict (id) do update set
                 tilskudd_opplaering_id = excluded.tilskudd_opplaering_id
+            where tilskudd.gjennomforing_id = excluded.gjennomforing_id
+            returning id
         """.trimIndent()
 
         val tilskuddParams = mapOf(
@@ -121,7 +216,9 @@ class TilskuddBehandlingQueries(private val session: Session) {
             "gjennomforing_id" to behandling.gjennomforingId,
         )
 
-        execute(queryOf(tilskuddQuery, tilskuddParams))
+        requireNotNull(single(queryOf(tilskuddQuery, tilskuddParams)) { it.uuid("id") }) {
+            "Tilskuddet tilhører ikke denne gjennomføringen"
+        }
 
         @Language("PostgreSQL")
         val vedtakQuery = """
@@ -171,8 +268,6 @@ class TilskuddBehandlingQueries(private val session: Session) {
              :belop,
              :valuta::currency
          ) on conflict (id) do update set
-              tilskudd_id = excluded.tilskudd_id,
-              tilskudd_behandling_id = excluded.tilskudd_behandling_id,
               periode = excluded.periode,
               kostnadssted = excluded.kostnadssted,
               soknad_journalpost_id = excluded.soknad_journalpost_id,
@@ -188,6 +283,8 @@ class TilskuddBehandlingQueries(private val session: Session) {
               bruker_utbetaling_type = excluded.bruker_utbetaling_type,
               belop = excluded.belop,
               valuta = excluded.valuta
+          where tilskudd_vedtak.tilskudd_behandling_id = excluded.tilskudd_behandling_id
+            and tilskudd_vedtak.tilskudd_id = excluded.tilskudd_id
          returning id)
          select id from update
         """.trimIndent()
@@ -227,15 +324,14 @@ class TilskuddBehandlingQueries(private val session: Session) {
             "datastream_periode_slutt" to tilskuddVedtak.periode.getLastInclusiveDate(),
         ) + mottakerParams
 
-        execute(queryOf(vedtakQuery, vedtakParams))
+        requireNotNull(single(queryOf(vedtakQuery, vedtakParams)) { it.uuid("id") }) {
+            "Vedtaket kan ikke flyttes til en annen behandling eller et annet tilskudd"
+        }
     }
 
     fun acquireLockTilskudd(id: UUID) {
-        @Language("PostgreSQL")
-        val query = """
-            select tilskudd_id from tilskudd_vedtak where tilskudd_id = ?::uuid for update
-        """.trimIndent()
-        session.execute(queryOf(query, id))
+        check(session is TransactionalSession) { "Må kalles i en transaksjon" }
+        require(session.lockTilskudd(listOf(id)).isNotEmpty()) { "Tilskuddet finnes ikke lenger" }
     }
 
     fun setJournalpostId(tilskuddBehandlingId: UUID, journalpostId: String) {
@@ -289,12 +385,25 @@ class TilskuddBehandlingQueries(private val session: Session) {
             update tilskudd_vedtak
             set utbetaling_id = :utbetaling_id::uuid
             where id = :id::uuid
+            returning id
         """.trimIndent()
 
-        session.execute(queryOf(query, mapOf("id" to id, "utbetaling_id" to utbetalingId)))
+        val params = mapOf("id" to id, "utbetaling_id" to utbetalingId)
+        requireNotNull(session.single(queryOf(query, params)) { it.uuid("id") }) {
+            "Vedtaket finnes ikke lenger"
+        }
     }
 
-    fun get(id: UUID): TilskuddBehandlingDto? {
+    fun get(id: UUID): TilskuddBehandlingDto? = withTransaction(session) {
+        getBehandling(id, forUpdate = false)
+    }
+
+    fun getAndAcquireLock(id: UUID): TilskuddBehandlingDto {
+        check(session is TransactionalSession) { "Behandlingen må låses i en transaksjon" }
+        return checkNotNull(session.getBehandling(id, forUpdate = true)) { "Fant ikke tilskuddsbehandlingen" }
+    }
+
+    private fun Session.getBehandling(id: UUID, forUpdate: Boolean): TilskuddBehandlingDto? {
         @Language("PostgreSQL")
         val query = """
             select id, status, type, gjennomforing_id, behandlende_enhet
@@ -302,12 +411,10 @@ class TilskuddBehandlingQueries(private val session: Session) {
             where id = :id::uuid
         """.trimIndent()
 
-        return withTransaction(session) {
-            val behandling = single(queryOf(query, mapOf("id" to id))) { it.toTilskuddBehandlingDbo() }
-                ?: return@withTransaction null
-            val vedtak = getVedtakForBehandlingIds(listOf(id))
-            behandling.toDto(vedtak.map { it.dto })
-        }
+        val sql = if (forUpdate) "$query for update" else query
+        val behandling = single(queryOf(sql, mapOf("id" to id))) { it.toTilskuddBehandlingDbo() } ?: return null
+        val vedtak = getVedtakForBehandlingIds(listOf(id))
+        return behandling.toDto(vedtak.map { it.dto })
     }
 
     private fun Session.getVedtakForBehandlingIds(behandlingIds: Collection<UUID>): List<TilskuddVedtakRow> {

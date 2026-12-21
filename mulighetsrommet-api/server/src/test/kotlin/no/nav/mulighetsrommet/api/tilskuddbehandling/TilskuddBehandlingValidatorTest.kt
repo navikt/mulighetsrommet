@@ -99,6 +99,23 @@ class TilskuddBehandlingValidatorTest : FunSpec({
         tilskuddVedtak = tilskuddVedtak.toList(),
     )
 
+    test("avviser behandling uten vedtak") {
+        TilskuddBehandlingValidator.validate(
+            request = createRequest(),
+            behandlendeEnhet = behandlendeEnhet,
+            ctx = createCtx(),
+        ).shouldBeLeft() shouldBe listOf(FieldError("/tilskuddVedtak", "Du må legge til minst ett vedtak"))
+    }
+
+    test("avviser dupliserte vedtaks-ID-er") {
+        val vedtak = validTilskuddVedtakRequest()
+        TilskuddBehandlingValidator.validate(
+            request = createRequest(vedtak, vedtak),
+            behandlendeEnhet = behandlendeEnhet,
+            ctx = createCtx(),
+        ).shouldBeLeft() shouldBe listOf(FieldError("/tilskuddVedtak", "Samme vedtak kan ikke legges til flere ganger"))
+    }
+
     test("validerer og mapper en gyldig tilskuddsbehandling") {
         val request = createRequest(validTilskuddVedtakRequest())
 

@@ -21,13 +21,14 @@ import java.util.UUID
 class BrukerUtbetalingQueriesTest : FunSpec({
     val database = extension(ApiDatabaseTestListener())
 
-    val behandling = TilskuddFixtures.Behandling
+    val tilskudd = TilskuddFixtures.TilskuddVedtakInnvilgelse
 
     val domain = MulighetsrommetTestDomain(
         tiltakstyper = listOf(TiltakstypeFixtures.EnkelAmo),
         gjennomforinger = listOf(GjennomforingDboFixtures.EnkelAmo),
-    )
-        { queries.tilskuddBehandling.upsert(behandling) }
+    ) {
+        queries.tilskuddBehandling.upsert(TilskuddFixtures.Behandling)
+    }
 
     beforeEach {
         domain.initialize(database.api)
@@ -36,7 +37,7 @@ class BrukerUtbetalingQueriesTest : FunSpec({
     afterEach {
         database.truncateAll()
     }
-    val tilskudd = behandling.tilskudd.first()
+
     val brukerUtbetaling = UpsertBrukerUtbetalingDbo(
         id = UUID.randomUUID(),
         sakId = "SAK-2025-001",
@@ -51,11 +52,7 @@ class BrukerUtbetalingQueriesTest : FunSpec({
     )
 
     test("insert and setBrukerUtbetaling") {
-        val behandling = TilskuddFixtures.Behandling
-        val tilskudd = TilskuddFixtures.TilskuddVedtakInnvilgelse
-
         database.api.transaction {
-            queries.tilskuddBehandling.upsert(behandling.copy(tilskudd = listOf(tilskudd)))
             queries.brukerUtbetaling.insert(brukerUtbetaling)
         }
 
@@ -73,13 +70,6 @@ class BrukerUtbetalingQueriesTest : FunSpec({
     }
 
     test("getByTilskudd returns null when no utbetaling linked") {
-        val behandling = TilskuddFixtures.Behandling
-        val tilskudd = TilskuddFixtures.TilskuddVedtakInnvilgelse
-
-        database.api.transaction {
-            queries.tilskuddBehandling.upsert(behandling.copy(tilskudd = listOf(tilskudd)))
-        }
-
         val result = database.api.session { queries.brukerUtbetaling.getByTilskuddVedtak(tilskudd.id) }
         result.shouldBeNull()
     }
@@ -100,12 +90,6 @@ class BrukerUtbetalingQueriesTest : FunSpec({
             error = error,
         )
         database.api.session { queries.brukerUtbetaling.setHelVedStatus(brukerUtbetaling.id, nonEmptySetOf(1), status) }
-
-        val behandling = TilskuddFixtures.Behandling
-        val tilskudd = TilskuddFixtures.TilskuddVedtakInnvilgelse
-        database.api.transaction {
-            queries.tilskuddBehandling.upsert(behandling.copy(tilskudd = listOf(tilskudd)))
-        }
 
         val result = database.api.session { queries.brukerUtbetaling.getByTilskuddVedtak(tilskudd.id) }
 
