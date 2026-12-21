@@ -45,7 +45,7 @@ class SynchronizeNorgEnheter(
 
         logger.info("Hentet ${enheter.size} enheter fra NORG2")
 
-        val navEnheter = enheter.map { (enhet, overordnetEnhet) ->
+        val navEnheter = enheter.map { (val enhet, val overordnetEnhet) ->
             NavEnhet(
                 navn = enhet.navn,
                 enhetsnummer = enhet.enhetNr,

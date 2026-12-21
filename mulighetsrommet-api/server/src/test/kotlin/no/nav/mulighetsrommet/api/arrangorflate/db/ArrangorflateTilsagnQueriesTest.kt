@@ -220,7 +220,7 @@ class ArrangorflateTilsagnQueriesTest : FunSpec({
                 "03" to listOf(investeringtilsagnAft.id, tilsagnVta.id),
             )
 
-            searchCases.forEach { (search, expectedIds) ->
+            searchCases.forEach { [search, expectedIds] ->
                 val result = queries.arrangorflate.tilsagn.getFiltered(
                     arrangorer = setOf(ArrangorFixtures.underenhet1.organisasjonsnummer),
                     search = search,

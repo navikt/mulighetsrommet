@@ -282,7 +282,7 @@ class GjennomforingAvtaleService(
                 return@transaction FieldError.of("Gjennomføringen er allerede avsluttet").nel().left()
         }
 
-        val (status, nySluttDato) = if (sluttDato.isBefore(gjennomforing.startDato)) {
+        val [status, nySluttDato] = if (sluttDato.isBefore(gjennomforing.startDato)) {
             GjennomforingStatusType.AVLYST to null
         } else if (gjennomforing.sluttDato == null || sluttDato.isBefore(gjennomforing.sluttDato)) {
             GjennomforingStatusType.AVBRUTT to sluttDato

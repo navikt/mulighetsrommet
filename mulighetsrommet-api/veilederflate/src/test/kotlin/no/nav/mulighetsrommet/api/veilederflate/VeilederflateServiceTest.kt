@@ -85,13 +85,13 @@ class VeilederflateServiceTest : FunSpec({
     )
 
     test("hentInnsatsgrupper returnerer alle innsatsgrupper") {
-        val (_, service) = createService()
+        val [_, service] = createService()
 
         service.hentInnsatsgrupper() shouldHaveSize Innsatsgruppe.entries.size
     }
 
     test("hentTiltakstyper filtrerer bort tiltakstyper uten VISES_I_MODIA") {
-        val (_, service) = createService(
+        val [_, service] = createService(
             features = mapOf(
                 Tiltakskode.OPPFOLGING to setOf(TiltakstypeFeature.VISES_I_MODIA),
                 Tiltakskode.ARBEIDSTRENING to emptySet(),
@@ -104,7 +104,7 @@ class VeilederflateServiceTest : FunSpec({
     }
 
     test("hentTiltaksgjennomforing returnerer gruppetiltak fra veilederTiltak-query") {
-        val (db, service) = createService()
+        val [db, service] = createService()
         val id = UUID.randomUUID()
         every { db.queries.veilederTiltak.get(id) } returns gruppetiltak(id, Tiltakskode.OPPFOLGING)
 
@@ -114,7 +114,7 @@ class VeilederflateServiceTest : FunSpec({
     }
 
     test("hentTiltaksgjennomforing faller tilbake til tiltak-beskrivelse når gruppetiltak mangler") {
-        val (db, service) = createService()
+        val [db, service] = createService()
         val id = UUID.randomUUID()
         every { db.queries.veilederTiltak.get(id) } returns null
         every { db.queries.veilederTiltak.getTiltakBeskrivelse(id) } returns tiltakBeskrivelse(id, Tiltakskode.OPPFOLGING)
@@ -125,7 +125,7 @@ class VeilederflateServiceTest : FunSpec({
     }
 
     test("hentTiltaksgjennomforing kaster StatusException NotFound når tiltaket ikke finnes") {
-        val (db, service) = createService()
+        val [db, service] = createService()
         val id = UUID.randomUUID()
         every { db.queries.veilederTiltak.get(id) } returns null
         every { db.queries.veilederTiltak.getTiltakBeskrivelse(id) } returns null
@@ -136,7 +136,7 @@ class VeilederflateServiceTest : FunSpec({
     }
 
     test("hentTiltaksgjennomforinger returnerer gruppetiltak og filtrerer på VISES_I_MODIA") {
-        val (db, service) = createService(
+        val [db, service] = createService(
             features = mapOf(Tiltakskode.OPPFOLGING to setOf(TiltakstypeFeature.VISES_I_MODIA)),
         )
         val id = UUID.randomUUID()

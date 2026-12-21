@@ -217,7 +217,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-            service.get(utkast.id).shouldNotBeNull().should { (gjennomforing, okonomi) ->
+            service.get(utkast.id).shouldNotBeNull().should { (val gjennomforing, val okonomi) ->
                 gjennomforing.id shouldBe utkast.id
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.UtkastTilPamelding
                 okonomi.shouldBeNull()
@@ -230,7 +230,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
             val oppdatertPris = UpsertEnkeltplass.Prismodell.Anskaffelse(999)
-            val (gjennomforing) = service.opprettUtkast(utkast.copy(prismodell = oppdatertPris), opprettetAv)
+            (val gjennomforing) = service.opprettUtkast(utkast.copy(prismodell = oppdatertPris), opprettetAv)
                 .shouldBeRight()
 
             gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().should {
@@ -331,7 +331,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val soktInn = createRequest()
             val behandling = behandling(opprettetAv, "Opprinnelig pris")
 
-            val (_, okonomi) = service.soktInn(soktInn, behandling).shouldBeRight()
+            (val okonomi) = service.soktInn(soktInn, behandling).shouldBeRight()
 
             okonomi.shouldNotBeNull().should {
                 it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
@@ -359,7 +359,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 tilskudd = mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100),
                 prisbetingelser = null,
             )
-            val (gjennomforing, okonomi) = service
+            (val gjennomforing, val okonomi) = service
                 .soktInn(soktInn.copy(prismodell = tilskudd), behandling)
                 .shouldBeRight()
 
@@ -390,7 +390,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn.copy(prismodell = tilskudd), behandling(opprettetAv))
                 .shouldBeLeft(listOf(FieldError.of("Økonomi er allerede sendt til godkjenning")))
 
-            val (gjennomforing, okonomi) = service.get(soktInn.id).shouldNotBeNull()
+            (val gjennomforing, val okonomi) = service.get(soktInn.id).shouldNotBeNull()
             gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             okonomi.shouldNotBeNull().should {
                 it.id shouldBe behandling.id
@@ -412,12 +412,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val service = createService(migrert)
             val soktInn = createRequest()
 
-            service.opprettUtkast(soktInn, opprettetAv).shouldBeRight()
-                .should { (gjennomforing) ->
-                    gjennomforing.startDato shouldBe null
-                    gjennomforing.sluttDato shouldBe null
-                    gjennomforing.deltidsprosent.shouldBeNull()
-                }
+            service.opprettUtkast(soktInn, opprettetAv).shouldBeRight().should { (val gjennomforing) ->
+                gjennomforing.startDato shouldBe null
+                gjennomforing.sluttDato shouldBe null
+                gjennomforing.deltidsprosent.shouldBeNull()
+            }
 
             val startDato = LocalDate.of(2025, 3, 1)
             val sluttDato = LocalDate.of(2025, 9, 1)
@@ -431,12 +430,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             )
             service.updateFromDeltaker(deltaker, NorskIdent("12345678910"))
 
-            service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight()
-                .should { (gjennomforing) ->
-                    gjennomforing.startDato shouldBe startDato
-                    gjennomforing.sluttDato shouldBe sluttDato
-                    gjennomforing.deltidsprosent shouldBe 60.0
-                }
+            service.soktInn(soktInn, behandling(opprettetAv)).shouldBeRight().should { (val gjennomforing) ->
+                gjennomforing.startDato shouldBe startDato
+                gjennomforing.sluttDato shouldBe sluttDato
+                gjennomforing.deltidsprosent shouldBe 60.0
+            }
         }
     }
 
@@ -483,7 +481,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn, behandling).shouldBeRight()
             publiserteGjennomforinger().single().prisinformasjon shouldBe EnkeltplassPrisinformasjon.Anskaffelse(1000)
 
-            val (_, okonomi) = service
+            (val okonomi) = service
                 .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(behandling.id, besluttetAv))
                 .shouldBeRight()
 
@@ -754,7 +752,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.FEILREGISTRERT,
                 )
 
-                val (gjennomforing) = service.updateFromDeltaker(feilregistrertDeltaker, norskIdent)
+                (val gjennomforing) = service.updateFromDeltaker(feilregistrertDeltaker, norskIdent)
 
                 gjennomforing.startDato shouldBe GjennomforingFixtures.EnkelAmo.startDato
                 gjennomforing.sluttDato shouldBe GjennomforingFixtures.EnkelAmo.sluttDato
@@ -770,7 +768,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     sluttDato = LocalDate.of(2026, 6, 1),
                 )
 
-                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.startDato shouldBe GjennomforingFixtures.EnkelAmo.startDato
                 gjennomforing.sluttDato shouldBe GjennomforingFixtures.EnkelAmo.sluttDato
@@ -801,7 +799,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val service = createService(migrert)
                 service.updateFromDeltaker(deltaker, norskIdent)
 
-                val (gjennomforing) = service.updateFromDeltaker(
+                (val gjennomforing) = service.updateFromDeltaker(
                     deltaker.registrerStatus(
                         DeltakerStatusType.FEILREGISTRERT,
                         endretTidspunkt = Instant.parse("2025-03-02T12:00:00Z"),
@@ -821,7 +819,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.FULLFORT,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Fullfort
             }
@@ -837,7 +835,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     ),
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.deltidsprosent shouldBe 60.0
             }
@@ -848,7 +846,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.DELTAR,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.deltidsprosent.shouldBeNull()
             }
@@ -961,7 +959,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     sluttDato = sluttDato,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.startDato shouldBe startDato
                 gjennomforing.sluttDato shouldBe sluttDato
@@ -1763,7 +1761,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.AVBRUTT,
                     endretTidspunkt = nyereEndretTidspunkt,
                 )
-                val (gjennomforing) = service.updateFromDeltaker(deltakerAvbrutt, norskIdent)
+                (val gjennomforing) = service.updateFromDeltaker(deltakerAvbrutt, norskIdent)
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Avbrutt
 
                 val deltakerDeltar = DeltakerFixtures.createDeltaker(
@@ -1772,7 +1770,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.DELTAR,
                     endretTidspunkt = nyereEndretTidspunkt,
                 )
-                val (gjennomforing2) = service.updateFromDeltaker(deltakerDeltar, norskIdent)
+                (val gjennomforing2 = gjennomforing) = service.updateFromDeltaker(deltakerDeltar, norskIdent)
                 gjennomforing2.status shouldBe GjennomforingEnkeltplassStatus.Deltar
             }
 
@@ -1792,7 +1790,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     endretTidspunkt = tidligereEndretTidspunkt,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                (val gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Deltar
             }

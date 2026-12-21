@@ -614,7 +614,7 @@ class AdminUtbetalingServiceTest : FunSpec({
             listOf(
                 GjennomforingStatusType.ENKELTPLASS_IKKE_AKTUELL to "Ikke aktuell",
                 GjennomforingStatusType.ENKELTPLASS_FEILREGISTRERT to "Feilregistrert",
-            ).forEach { (status, beskrivelse) ->
+            ).forEach { [status, beskrivelse] ->
                 database.truncateAll()
                 MulighetsrommetTestDomain(
                     ansatte = listOf(enkeltplassSaksbehandler),
@@ -1599,7 +1599,7 @@ class AdminUtbetalingServiceTest : FunSpec({
             ).shouldBeRight().status shouldBe UtbetalingStatusType.RETURNERT
 
             database.run {
-                queries.utbetalingLinje.getByUtbetalingId(utbetaling1.id).should { (first, second) ->
+                queries.utbetalingLinje.getByUtbetalingId(utbetaling1.id).should { [first, second] ->
                     first.id shouldBe utbetalingLinje2.id
                     first.status shouldBe UtbetalingLinjeStatus.RETURNERT
 

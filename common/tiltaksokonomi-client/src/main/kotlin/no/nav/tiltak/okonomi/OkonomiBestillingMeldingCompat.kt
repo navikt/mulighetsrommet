@@ -27,7 +27,7 @@ private val bestillingMeldingJson = Json {
 
 private fun JsonElement.migrateLegacyTypeDiscriminators(): JsonElement = when (this) {
     is JsonObject -> JsonObject(
-        mapValues { (key, value) ->
+        mapValues { [key, value] ->
             if (key == "type" && value is JsonPrimitive && value.isString) {
                 legacyTypeDiscriminators[value.jsonPrimitive.content]?.let { JsonPrimitive(it) } ?: value
             } else {

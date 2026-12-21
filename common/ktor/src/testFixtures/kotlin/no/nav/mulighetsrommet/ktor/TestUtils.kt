@@ -65,7 +65,7 @@ inline fun <reified T : Any> MockRequestHandleScope.respondJson(
 fun createMockEngine(builder: MockEngineBuilder.() -> Unit = {}): MockEngine {
     val engineBuilder = MockEngineBuilder().apply(builder)
     return MockEngine { request ->
-        for ((method, uriPattern, handler) in engineBuilder.requestHandlers) {
+        for ([method, uriPattern, handler] in engineBuilder.requestHandlers) {
             val isMatch = method == request.method &&
                 when (uriPattern) {
                     is Regex -> urlMatchesRegex(uriPattern, request.url)
@@ -138,7 +138,7 @@ private fun parametersMatches(expectedParameters: Parameters, actualParameters: 
         return true
     }
 
-    return expectedParameters.entries().all { (key, expectedValue) ->
+    return expectedParameters.entries().all { [key, expectedValue] ->
         val actualValue = actualParameters.getAll(key)
             ?: throw IllegalStateException("Expected to find '$key' in request parameters, but it was missing")
         return actualValue == expectedValue

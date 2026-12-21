@@ -196,9 +196,9 @@ class AvtaleQueriesTest : FunSpec({
                 ).initialize()
 
                 queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull()
-                    .kontorstruktur.shouldHaveSize(1).should { (first) ->
+                    .kontorstruktur.shouldHaveSize(1).should { [first] ->
                         first.region.enhetsnummer shouldBe Innlandet.enhetsnummer
-                        first.kontorer.should { (first, second) ->
+                        first.kontorer.should { [first, second] ->
                             first.enhetsnummer shouldBe Gjovik.enhetsnummer
                             second.enhetsnummer shouldBe Sel.enhetsnummer
                         }
@@ -224,7 +224,7 @@ class AvtaleQueriesTest : FunSpec({
                     avtaler = listOf(avtale),
                 ).initialize()
 
-                queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull().kontorstruktur.should { (first, second) ->
+                queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull().kontorstruktur.should { [first, second] ->
                     first.region.enhetsnummer shouldBe Innlandet.enhetsnummer
                     first.kontorer.shouldHaveSize(1).first().enhetsnummer shouldBe Gjovik.enhetsnummer
 
@@ -694,13 +694,13 @@ class AvtaleQueriesTest : FunSpec({
 
                 queries.avtale.getAllAvtaleDto(
                     navEnheter = listOf(Innlandet.enhetsnummer),
-                ).should { (totalCount) ->
+                ).should { (val totalCount) ->
                     totalCount shouldBe 3
                 }
 
                 queries.avtale.getAllAvtaleDto(
                     navEnheter = listOf(Gjovik.enhetsnummer, Sel.enhetsnummer),
-                ).should { (totalCount, items) ->
+                ).should { (val totalCount, val items) ->
                     totalCount shouldBe 2
                     items shouldContainExactlyIds listOf(AvtaleFixtures.oppfolging.id, AvtaleFixtures.AFT.id)
                 }
@@ -761,14 +761,14 @@ class AvtaleQueriesTest : FunSpec({
 
                 queries.avtale.getAllAvtaleDto(
                     tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging.id),
-                ).should { (totalCount, items) ->
+                ).should { (val totalCount, val items) ->
                     totalCount shouldBe 2
                     items shouldContainExactlyIds listOf(domain.avtaler[0].id, domain.avtaler[1].id)
                 }
 
                 queries.avtale.getAllAvtaleDto(
                     tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging.id, TiltakstypeFixtures.AFT.id),
-                ).should { (totalCount) ->
+                ).should { (val totalCount) ->
                     totalCount shouldBe 3
                 }
             }

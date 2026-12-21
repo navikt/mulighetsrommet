@@ -729,7 +729,7 @@ class AvtaleServiceTest : FunSpec({
             avtaleService.create(request, endretAv).shouldBeRight()
 
             database.api.session {
-                queries.notifications.getAll().shouldHaveSize(1).should { (first) ->
+                queries.notifications.getAll().shouldHaveSize(1).should { [first] ->
                     first.user shouldBe identAnsatt2
                 }
             }
@@ -741,7 +741,7 @@ class AvtaleServiceTest : FunSpec({
             ).shouldBeRight()
 
             database.api.session {
-                queries.notifications.getAll().shouldHaveSize(2).should { (first, second) ->
+                queries.notifications.getAll().shouldHaveSize(2).should { [first, second] ->
                     first.user shouldBe identAnsatt1
                     second.user shouldBe identAnsatt2
                 }

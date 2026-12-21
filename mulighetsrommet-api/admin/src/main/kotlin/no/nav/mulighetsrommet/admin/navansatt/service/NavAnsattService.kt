@@ -82,7 +82,7 @@ class NavAnsattService(
             .awaitAll()
 
         val memberToRoles = mutableMapOf<UUID, MutableSet<EntraGroupNavAnsattRolleMapping>>()
-        groupMembersWithRoles.forEach { (role, members) ->
+        groupMembersWithRoles.forEach { [role, members] ->
             members.forEach { member ->
                 memberToRoles.getOrPut(member.entraObjectId) { mutableSetOf() }.add(role)
             }
@@ -133,7 +133,7 @@ class NavAnsattService(
         return groups
             .flatMap { rolesDirectory[it] ?: emptyList() }
             .groupBy { it.rolle }
-            .map { (rolle, mappings) ->
+            .map { [rolle, mappings] ->
                 val generell = mappings.any { it.kostnadssteder.isEmpty() }
                 val enheter = mappings.flatMapTo(mutableSetOf()) { mapping ->
                     mapping.kostnadssteder.flatMap { withKostnadssteder(it) }

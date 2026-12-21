@@ -476,7 +476,7 @@ private fun getArrangorflateBeregningDeltakelse(
     deltakereById: Map<UUID, Deltaker>,
     personaliaById: Map<UUID, Personalia?>,
 ): List<ArrangorflateBeregningDeltakelse> = deltakelser.associateBy { it.deltakelseId }
-    .map { (id, beregningOutput) ->
+    .map { [id, beregningOutput] ->
         ArrangorflateBeregningDeltakelse(
             deltaker = deltakereById[id],
             personalia = personaliaById[id],

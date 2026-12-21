@@ -35,7 +35,7 @@ data class Kontorstruktur(
                 .filter { it.type == NavEnhetType.FYLKE && it.enhetsnummer !in enheterByOverordnetEnhet.keys }
                 .map { Kontorstruktur(region = Region(it.navn, it.enhetsnummer), kontorer = emptyList()) }
 
-            val kontorstrukturer = enheterByOverordnetEnhet.entries.mapNotNull { (overordnetEnhet, enheter) ->
+            val kontorstrukturer = enheterByOverordnetEnhet.entries.mapNotNull { [overordnetEnhet, enheter] ->
                 overordnetEnhet?.let { enheterByEnhetsnummer[it] }?.let { region ->
                     val kontorer = enheter.toSet().map { enhet ->
                         val type = if (enhet.type == NavEnhetType.LOKAL) {

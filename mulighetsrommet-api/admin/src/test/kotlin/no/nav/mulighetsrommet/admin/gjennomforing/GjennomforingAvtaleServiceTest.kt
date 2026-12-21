@@ -475,7 +475,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             database.run {
                 this.gjennomforing.getGjennomforingAvtaleDetaljerOrError(gjennomforing.id).publisert.shouldBe(false)
 
-                getGjennomforingKafkaRecords().shouldHaveSize(1).should { (first) ->
+                getGjennomforingKafkaRecords().shouldHaveSize(1).should { [first] ->
                     first.id shouldBe gjennomforing.id
                     first.apentForPamelding shouldBe false
                 }
@@ -590,7 +590,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             database.run {
                 this.gjennomforing.getGjennomforingAvtaleDetaljerOrError(gjennomforing.id).publisert.shouldBe(false)
 
-                getGjennomforingKafkaRecords().shouldHaveSize(1).should { (first) ->
+                getGjennomforingKafkaRecords().shouldHaveSize(1).should { [first] ->
                     first.id shouldBe gjennomforing.id
                     first.status shouldBe TiltaksgjennomforingV2Dto.Status.AVSLUTTET
                 }
@@ -796,7 +796,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             ).shouldBeRight()
 
             database.run {
-                notifications.getAll().shouldHaveSize(1).should { (first) ->
+                notifications.getAll().shouldHaveSize(1).should { [first] ->
                     first.user shouldBe identAnsatt2
                 }
             }
@@ -970,7 +970,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             ).shouldBeRight()
 
             database.run {
-                getGjennomforingKafkaRecords().shouldHaveSize(1).should { (first) ->
+                getGjennomforingKafkaRecords().shouldHaveSize(1).should { [first] ->
                     first.tilgjengeligForArrangorFraOgMedDato shouldBe tilgjengeligForArrangorDato
                 }
             }

@@ -161,7 +161,7 @@ class ArrangorflateServiceTest : FunSpec({
             arrangorer = setOf(ArrangorflateTestUtils.underenhet.organisasjonsnummer),
             type = ArrangorflateFilterType.AKTIVE,
         )
-        val (totalCount, items) = arrangorflateService.getAllUtbetalingKompakt(filter)
+        (val totalCount, val items) = arrangorflateService.getAllUtbetalingKompakt(filter)
 
         totalCount shouldBe 2
         items shouldHaveSize 2
@@ -220,9 +220,9 @@ class ArrangorflateServiceTest : FunSpec({
             orderBy = ArrangorflateUtbetalingFilter.OrderBy.PRIS,
             direction = ArrangorflateFilterDirection.ASC,
         )
-        val (_, items) = arrangorflateService.getAllUtbetalingKompakt(filter)
+        (val totalCount, val items) = arrangorflateService.getAllUtbetalingKompakt(filter)
 
-        items shouldHaveSize 2
+        totalCount shouldBe 2
         items[0].id shouldBe friUtbetaling.id
         items[0].pris shouldBe ArrangorflatePris.Beregnet(5000.NOK)
         items[1].id shouldBe utbetaling.id
@@ -237,7 +237,7 @@ class ArrangorflateServiceTest : FunSpec({
             type = ArrangorflateFilterType.AKTIVE,
             pagination = Pagination.of(1, 1),
         )
-        val (totalCount, items) = arrangorflateService.getAllUtbetalingKompakt(filter)
+        (val totalCount, val items) = arrangorflateService.getAllUtbetalingKompakt(filter)
 
         totalCount shouldBe 2
         items shouldHaveSize 1

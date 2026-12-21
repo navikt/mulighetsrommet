@@ -682,7 +682,7 @@ class UtbetalingService(
         id: UUID,
         linjer: Map<UtbetalingLinje, Tilsagn>,
     ): Utbetaling {
-        linjer.forEach { (linje, tilsagn) ->
+        linjer.forEach { [linje, tilsagn] ->
             queries.utbetalingLinje.setStatus(linje.id, UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING)
 
             val benyttetBelop = tilsagn.belopBrukt + linje.pris

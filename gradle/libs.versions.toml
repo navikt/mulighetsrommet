@@ -17,7 +17,7 @@ testcontainers = "2.0.5"
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-ktlint = "org.jlleitschuh.gradle.ktlint:14.2.0"
+ktlint = "org.jlleitschuh.gradle.ktlint:15.0.1"
 
 [bundles]
 logging = [
@@ -90,7 +90,7 @@ kotlinx-coroutines-core = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
 
 kotliquery = "com.github.seratch:kotliquery:1.9.1"
 
-ktlint = "com.pinterest.ktlint:ktlint-cli:1.8.0"
+ktlint = "io.github.ktlint.core:ktlint-cli:2.0.0"
 
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }

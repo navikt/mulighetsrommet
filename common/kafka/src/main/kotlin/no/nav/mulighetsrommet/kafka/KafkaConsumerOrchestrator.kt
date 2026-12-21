@@ -74,7 +74,7 @@ class KafkaConsumerOrchestrator(
         resetTopics(config, consumers.keys)
         runningTopics = topicRepository.getAll().associate { it.id to it.running }
 
-        consumersById = consumers.entries.associate { (config, consumer) ->
+        consumersById = consumers.entries.associate { [config, consumer] ->
             config.id to createConsumer(config, consumer)
         }
 

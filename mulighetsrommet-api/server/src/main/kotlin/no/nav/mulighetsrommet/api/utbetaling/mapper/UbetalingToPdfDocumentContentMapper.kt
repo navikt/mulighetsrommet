@@ -174,7 +174,7 @@ private fun PdfDocumentContentBuilder.addDeltakelsesmengderSection(
             beregning.input.deltakelser.forEach { deltakelse ->
                 val p = personalia.find { it.deltakerId == deltakelse.deltakelseId }
 
-                deltakelse.perioder.forEach { (periode, prosent) ->
+                deltakelse.perioder.forEach { (val periode, val prosent = deltakelsesprosent) ->
                     row(
                         *deltakerNavnOgIdent(p),
                         TableBlock.Table.Cell(

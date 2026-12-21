@@ -38,7 +38,7 @@ fun Route.managerRoutes() {
     }
 
     put("/events/replay") {
-        val (table, status) = call.receive<ReplayEventsTaskData>()
+        (val table, val status) = call.receive<ReplayEventsTaskData>()
 
         CoroutineScope(Job()).launch {
             try {

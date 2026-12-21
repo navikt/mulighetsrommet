@@ -179,7 +179,7 @@ object UtbetalingBeregningHelpers {
         // Den første perioden per påbegynte uke er den som får en tellende deltakelsesfaktor
         val beregnedePerioder = aktiveUker
             .groupBy { it.start.get(WeekFields.ISO.weekOfYear()) }
-            .flatMap { (_, perioderISammeUke) ->
+            .flatMap { [_, perioderISammeUke] ->
                 perioderISammeUke.mapIndexed { index, periode ->
                     val satsPeriode = satser.first { sats -> periode.intersects(sats.periode) }
                     UtbetalingBeregningOutputDeltakelse.BeregnetPeriode(
@@ -193,7 +193,7 @@ object UtbetalingBeregningHelpers {
         // Kombiner sammenhengende perioder med samme sats
         val kombinertePerioder = beregnedePerioder
             .groupBy { it.sats }
-            .flatMap { (_, perioderMedSammeSats) ->
+            .flatMap { [_, perioderMedSammeSats] ->
                 perioderMedSammeSats.fold(mutableListOf<MutableList<UtbetalingBeregningOutputDeltakelse.BeregnetPeriode>>()) { result, week ->
                     if (result.isEmpty() || result.last().last().periode.slutt != week.periode.start) {
                         result.add(mutableListOf(week))
@@ -283,7 +283,7 @@ object UtbetalingBeregningHelpers {
                     periode.intersect(satsPeriode.periode)?.let { SatsPeriode(it, satsPeriode.sats) }
                 }
             }
-            .mapNotNull { (periode, sats) ->
+            .mapNotNull { (val periode, val sats) ->
                 calculateFaktor(periode)
                     .setScale(OUTPUT_PRECISION, RoundingMode.HALF_UP)
                     .toDouble()
@@ -319,7 +319,7 @@ object UtbetalingBeregningHelpers {
 
     fun amountForOverlap(overlap: Periode, amountByMonth: List<Pair<Periode, Int>>): Int {
         val total = overlap.splitByMonth().fold(BigDecimal.ZERO) { acc, overlapMonth ->
-            val (month, amount) = amountByMonth.first { (p, _) -> p.intersects(overlapMonth) }
+            val [month, amount] = amountByMonth.first { [p, _] -> p.intersects(overlapMonth) }
             val fraction = getMonthsFraction(overlapMonth)
                 .divide(getMonthsFraction(month), CALCULATION_PRECISION, RoundingMode.HALF_UP)
             acc + BigDecimal(amount) * fraction

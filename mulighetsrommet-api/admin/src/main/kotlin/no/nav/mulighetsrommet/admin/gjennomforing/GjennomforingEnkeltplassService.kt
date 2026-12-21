@@ -362,7 +362,7 @@ class GjennomforingEnkeltplassService(
             }
 
             is UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering -> {
-                prisinformasjon.tilskudd.forEach { (type, belop) ->
+                prisinformasjon.tilskudd.forEach { [type, belop] ->
                     ensure(belop > 0) {
                         FieldError(
                             "/tilskudd/${type.name}",

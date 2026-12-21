@@ -202,7 +202,7 @@ class EndringshistorikkQueriesTest : FunSpec({
                 EndringshistorikkType.AVTALE to id,
                 EndringshistorikkType.TILSAGN to id,
                 EndringshistorikkType.AVTALE to otherId,
-            ).forEach { (type, documentId) ->
+            ).forEach { [type, documentId] ->
                 queries.endringshistorikk.logEndring(
                     type = type,
                     operation = "OPPRETTET",

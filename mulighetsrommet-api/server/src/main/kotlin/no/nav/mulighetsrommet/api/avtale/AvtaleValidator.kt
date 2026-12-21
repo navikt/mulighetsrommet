@@ -530,7 +530,7 @@ object AvtaleValidator {
         }
 
         val duplicateDates = satser.map { it.gjelderFra }.groupBy { it }.filter { it.value.size > 1 }.keys
-        satser.forEachIndexed { index, (gjelderFra) ->
+        satser.forEachIndexed { index, (val gjelderFra) ->
             validate(gjelderFra !in duplicateDates) {
                 FieldError(
                     "/prismodeller/$prismodellIndex/satser/$index/gjelderFra",

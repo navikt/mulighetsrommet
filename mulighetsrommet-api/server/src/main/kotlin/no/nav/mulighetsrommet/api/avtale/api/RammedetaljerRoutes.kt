@@ -64,7 +64,7 @@ fun Route.rammedetaljerRoutes() {
                     ),
                 )
                     .groupBy { it.pris.valuta }
-                    .map { (valuta, utbetalingLinjer) ->
+                    .map { [valuta, utbetalingLinjer] ->
                         val sum = utbetalingLinjer.sumOf { it.pris.belop.toLong() }
                         ValutaLongBelop(
                             belop = sum,
@@ -73,7 +73,7 @@ fun Route.rammedetaljerRoutes() {
                     }
                 val gjenstaendeTilsagn = queries.tilsagn.getByAvtaleId(id, listOf(TilsagnStatus.GODKJENT))
                     .groupBy { it.belopBrukt.valuta }
-                    .map { (valuta, tilsagn) ->
+                    .map { [valuta, tilsagn] ->
                         ValutaLongBelop(
                             belop = tilsagn.sumOf { it.gjenstaendeBelop().belop.toLong() },
                             valuta = valuta,
@@ -220,7 +220,7 @@ sealed class RammedetaljerDto {
         ): RammedetaljerDto {
             val totalUtbetaltTiltaksadmin = utbetaltFraTiltaksadmin
                 .groupBy { it.valuta }
-                .map { (valuta, belop) ->
+                .map { [valuta, belop] ->
                     ValutaLongBelop(
                         valuta = valuta,
                         belop = belop.sumOf { it.belop },

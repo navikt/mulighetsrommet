@@ -98,7 +98,7 @@ data class OppgaveTypeStruktur(
 )
 
 fun List<OppgaveTypeDto>.toOppgaveTypeStruktur(): List<OppgaveTypeStruktur> = groupBy { it.type.strukturKategori() }
-    .map { (kategori, typer) -> OppgaveTypeStruktur(kategori, typer) }
+    .map { [kategori, typer] -> OppgaveTypeStruktur(kategori, typer) }
 
 private fun OppgaveType.strukturKategori(): String = when (this.kategori) {
     Kategori.TILSAGN -> "Tilsagn"

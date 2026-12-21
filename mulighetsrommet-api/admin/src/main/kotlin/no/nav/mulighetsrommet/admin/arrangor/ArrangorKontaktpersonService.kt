@@ -30,7 +30,7 @@ class ArrangorKontaktpersonService(
     fun delete(arrangorId: UUID, kontaktpersonId: UUID): Either<ArrangorKontaktpersonError, Unit> = db.transaction {
         val arrangor = repository.arrangor.get(arrangorId)
 
-        val (gjennomforinger, avtaler) = queries.arrangor.koblingerTilKontaktperson(kontaktpersonId)
+        val [gjennomforinger, avtaler] = queries.arrangor.koblingerTilKontaktperson(kontaktpersonId)
         if (gjennomforinger.isNotEmpty() || avtaler.isNotEmpty()) {
             return@transaction ArrangorKontaktpersonError.KontaktpersonErIBruk.left()
         }
@@ -46,7 +46,7 @@ class ArrangorKontaktpersonService(
     }
 
     fun hentKoblinger(kontaktpersonId: UUID): KoblingerForKontaktperson = db.session {
-        val (gjennomforinger, avtaler) = queries.arrangor.koblingerTilKontaktperson(kontaktpersonId)
+        val [gjennomforinger, avtaler] = queries.arrangor.koblingerTilKontaktperson(kontaktpersonId)
         KoblingerForKontaktperson(
             gjennomforinger = gjennomforinger,
             avtaler = avtaler,

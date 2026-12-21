@@ -6,7 +6,6 @@ import arrow.core.right
 import kotlinx.coroutines.runBlocking
 import no.nav.mulighetsrommet.admin.journalpost.ForventetBruker
 import no.nav.mulighetsrommet.admin.journalpost.JournalpostValidator
-import no.nav.mulighetsrommet.admin.journalpost.JournalpostValidator.JournalpostValideringError
 import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
 import no.nav.mulighetsrommet.api.tilsagn.model.Tilsagn
@@ -32,12 +31,6 @@ import no.nav.mulighetsrommet.validation.Validated
 import no.nav.mulighetsrommet.validation.validation
 import java.time.LocalDate
 import java.util.UUID
-
-/**
- * Slår opp journalposten og sjekker at den tilhører [ForventetBruker].
- */
-typealias JournalpostOppslag =
-    suspend (JournalpostId, ForventetBruker) -> Either<JournalpostValideringError, JournalpostId>
 
 object UtbetalingValidator {
     const val MIN_ANTALL_VEDLEGG_OPPRETT_KRAV = 1
@@ -139,22 +132,20 @@ object UtbetalingValidator {
             }
         }
 
-        val (referanse, journalpostId) =
-            Either.zipOrAccumulate(
-                { first, second -> first + second },
-                referanseValidering,
-                journalpostValidering,
-            )
-                { referanse, journalpostId ->
-                    referanse to journalpostId
-                }.bind()
+        val [referanse, journalpostId] = Either.zipOrAccumulate(
+            { first, second -> first + second },
+            referanseValidering,
+            journalpostValidering,
+        ) { referanse, journalpostId ->
+            referanse to journalpostId
+        }.bind()
 
         requireValid(requireNotNull(request.periodeStart) <= requireNotNull(request.periodeSlutt)) {
             FieldError.of("Periodeslutt må være etter periodestart", UtbetalingRequest::periodeSlutt)
         }
         val periode = Periode.fromInclusiveDates(request.periodeStart, request.periodeSlutt)
 
-        val beregning = requireNotNull(request.pris).let { (belop, valuta) ->
+        val beregning = requireNotNull(request.pris).let { (val belop, val valuta) ->
             UtbetalingBeregningFri.from(ValutaBelop(requireNotNull(belop), requireNotNull(valuta)))
         }
 

@@ -57,7 +57,7 @@ class GjennomforingRequestKafkaConsumer(
     }
 
     private suspend fun handterEnkeltplassUtkast(request: GjennomforingRequest.EnkeltplassUtkast) {
-        val (gjennomforingId, payload) = request
+        (val gjennomforingId, val payload) = request
         validateTiltakskode(payload.tiltakskode, gjennomforingId)
 
         val arrangor = getArrangor(payload.organisasjonsnummer)
@@ -67,7 +67,7 @@ class GjennomforingRequestKafkaConsumer(
     }
 
     private suspend fun handterEnkeltplassSoktInn(request: GjennomforingRequest.EnkeltplassSoktInn) {
-        val (gjennomforingId, totrinnskontroll, payload) = request
+        (val gjennomforingId, val totrinnskontroll, val payload) = request
         validateTiltakskode(payload.tiltakskode, gjennomforingId)
 
         val arrangor = getArrangor(payload.organisasjonsnummer)

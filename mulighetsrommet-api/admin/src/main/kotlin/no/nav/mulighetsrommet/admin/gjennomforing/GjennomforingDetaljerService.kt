@@ -126,7 +126,7 @@ class GjennomforingDetaljerService(
         filter: AdminTiltaksgjennomforingFilter,
         accessType: AccessType.OBO.AzureAd,
     ): Either<AvvistGrunn, PaginatedResult<GjennomforingKompaktDto>> {
-        return getAllKompakt(pagination, filter, accessType).map { (totalCount, items) ->
+        return getAllKompakt(pagination, filter, accessType).map { (val totalCount, val items) ->
             PaginatedResult(totalCount, items.map { it.toKompaktDto() })
         }
     }
@@ -277,7 +277,7 @@ class GjennomforingDetaljerService(
             GjennomforingDetaljerError.IkkeFunnet("Fant ikke enkeltplass med id=${gjennomforing.id}")
         }
 
-        val (okonomi, prisendring, deltaker) = db.session {
+        val [okonomi, prisendring, deltaker] = db.session {
             val okonomi = enkeltplass.okonomi?.let { queries.totrinnskontroll.getDtoByIdOrError(it.id) }
 
             val prisendring = enkeltplass.prisendring?.let {

@@ -23,7 +23,7 @@ data class RegionKostnadssteder(
     companion object {
         fun fromKostnadssteder(kostnadssteder: List<Kostnadssted>): List<RegionKostnadssteder> {
             return kostnadssteder.groupBy { it.region }.entries
-                .map { (region, kostnadssteder) ->
+                .map { [region, kostnadssteder] ->
                     RegionKostnadssteder(
                         region = Region(region.navn, region.enhetsnummer),
                         kostnadssteder = kostnadssteder

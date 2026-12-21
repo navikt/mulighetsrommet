@@ -240,7 +240,7 @@ class GjennomforingQueriesTest : FunSpec({
                     .first()
                     .should {
                         it.region.enhetsnummer shouldBe Innlandet.enhetsnummer
-                        it.kontorer.should { (first, second) ->
+                        it.kontorer.should { [first, second] ->
                             first.enhetsnummer shouldBe Gjovik.enhetsnummer
                             second.enhetsnummer shouldBe Sel.enhetsnummer
                         }
@@ -784,7 +784,7 @@ class GjennomforingQueriesTest : FunSpec({
                 ).initialize()
 
                 gjennomforing.getAll(sluttDatoGreaterThanOrEqualTo = LocalDate.of(2023, 1, 1))
-                    .should { (totalCount, gjennomforinger) ->
+                    .should { (val totalCount, val gjennomforinger = items) ->
                         totalCount shouldBe 3
                         gjennomforinger.map { it.sluttDato } shouldContainExactlyInAnyOrder listOf(
                             LocalDate.of(2023, 12, 31),
@@ -844,14 +844,14 @@ class GjennomforingQueriesTest : FunSpec({
                 ).initialize()
 
                 gjennomforing.getAll(tiltakstyper = listOf(TiltakstypeFixtures.Oppfolging.id))
-                    .should { (totalCount, gjennomforinger) ->
+                    .should { (val totalCount, val gjennomforinger = items) ->
                         totalCount shouldBe 1
                         gjennomforinger shouldContainExactlyIds listOf(Oppfolging1.id)
                     }
 
                 gjennomforing.getAll(
                     tiltakstyper = listOf(TiltakstypeFixtures.AFT.id, TiltakstypeFixtures.VTA.id),
-                ).should { (totalCount, gjennomforinger) ->
+                ).should { (val totalCount, val gjennomforinger = items) ->
                     totalCount shouldBe 2
                     gjennomforinger shouldContainExactlyIds listOf(VTA1.id, AFT1.id)
                 }
@@ -883,7 +883,7 @@ class GjennomforingQueriesTest : FunSpec({
                 }.initialize()
 
                 gjennomforing.getAll(navEnheter = listOf(Gjovik.enhetsnummer))
-                    .should { (totalCount, gjennomforinger) ->
+                    .should { (val totalCount, val gjennomforinger = items) ->
                         totalCount shouldBe 2
                         gjennomforinger shouldContainExactlyIds listOf(Oppfolging1.id, AFT1.id)
                     }
@@ -894,13 +894,13 @@ class GjennomforingQueriesTest : FunSpec({
                         Sel.enhetsnummer,
                     ),
                 )
-                    .should { (totalCount, gjennomforinger) ->
+                    .should { (val totalCount, val gjennomforinger = items) ->
                         totalCount shouldBe 2
                         gjennomforinger shouldContainExactlyIds listOf(VTA1.id, AFT1.id)
                     }
 
                 gjennomforing.getAll(navEnheter = listOf(Innlandet.enhetsnummer))
-                    .should { (totalCount) ->
+                    .should { (val totalCount) ->
                         totalCount shouldBe 3
                     }
             }

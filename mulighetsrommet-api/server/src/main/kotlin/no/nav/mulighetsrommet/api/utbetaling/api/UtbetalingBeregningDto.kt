@@ -230,7 +230,7 @@ data class BeregningDeltakerDto(
 private fun getUtbetalingBeregningDeltaker(
     deltakelser: Set<UtbetalingBeregningOutputDeltakelse>,
     personaliaById: Map<UUID, Personalia>,
-): List<UtbetalingBeregningDeltaker> = personaliaById.mapNotNull { (deltakelseId, personalia) ->
+): List<UtbetalingBeregningDeltaker> = personaliaById.mapNotNull { [deltakelseId, personalia] ->
     deltakelser.find { it.deltakelseId == deltakelseId }
         ?.let { deltakelse -> UtbetalingBeregningDeltaker(personalia, deltakelse) }
 }
@@ -321,7 +321,7 @@ private fun deltakelsePrisPerUkesverkTable(
     }
 }
 
-private fun deltakelsePrisPerTimeOppfolgingTable(personalia: Map<UUID, Personalia>): List<BeregningDeltakerDto> = personalia.map { (_, personalia) ->
+private fun deltakelsePrisPerTimeOppfolgingTable(personalia: Map<UUID, Personalia>): List<BeregningDeltakerDto> = personalia.map { [_, personalia] ->
     BeregningDeltakerDto(
         navn = personalia.navn(),
         gradering = personalia.gradering,

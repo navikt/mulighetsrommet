@@ -295,7 +295,7 @@ class ArenaAdapterServiceTest : FunSpec({
             service.upsertTiltaksgjennomforing(arenaGjennomforing)
 
             database.run {
-                queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1).should { (first) ->
+                queries.kafkaProducerRecord.getRecords(10).shouldHaveSize(1).should { [first] ->
                     first.topic shouldBe ApplicationConfigTest.kafka.topics.sisteTiltaksgjennomforingerV2Topic
                     first.key shouldBe gjennomforing1.id.toString().toByteArray()
                     Json.decodeFromString<TiltaksgjennomforingV2Dto>(first.value.decodeToString()).id shouldBe gjennomforing1.id

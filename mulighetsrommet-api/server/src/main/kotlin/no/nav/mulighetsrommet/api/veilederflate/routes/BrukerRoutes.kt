@@ -92,7 +92,7 @@ fun Route.brukerRoutes() {
                 }
             }
         }) {
-            val (norskIdent, type) = call.receive<GetDeltakelserForBrukerRequest>()
+            (val norskIdent, val type) = call.receive<GetDeltakelserForBrukerRequest>()
             val navIdent = getNavIdent()
             val obo = call.getAccessType().requireAzureAd()
 
@@ -137,7 +137,7 @@ fun Route.brukerRoutes() {
                 }
             }
         }) {
-            val (norskIdent, tiltakId) = call.receive<GetAktivDeltakelseForBrukerRequest>()
+            (val norskIdent, val tiltakId) = call.receive<GetAktivDeltakelseForBrukerRequest>()
             val obo = call.getAccessType().requireAzureAd()
 
             poaoTilgangService.verifyAccessToUserFromVeileder(getNavAnsattEntraObjectId(), norskIdent)

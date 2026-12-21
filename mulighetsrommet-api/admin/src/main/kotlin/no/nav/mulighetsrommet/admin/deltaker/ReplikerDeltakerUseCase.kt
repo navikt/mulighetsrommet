@@ -22,7 +22,7 @@ class ReplikerDeltakerUseCase(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     fun execute(command: ReplikerDeltaker): ReplikerDeltakerResultat = db.transaction {
-        val (id, deltaker) = command
+        (val id, val deltaker) = command
 
         if (deltaker == null) {
             val gjennomforingId = repository.deltaker.get(id)?.gjennomforingId

@@ -266,7 +266,7 @@ fun Route.tilsagnRoutesBeregning() {
 }
 
 fun resolveTilsagnRequest(tilsagn: Tilsagn, prismodell: Prismodell): TilsagnRequest {
-    val (beregningType, prisbetingelser) = resolveBeregningTypeAndPrisbetingelser(prismodell)
+    val [beregningType, prisbetingelser] = resolveBeregningTypeAndPrisbetingelser(prismodell)
 
     val beregning = TilsagnBeregningRequest(
         type = beregningType,
@@ -347,7 +347,7 @@ fun resolveTilsagnDefaults(
         -> stotterIkkeTilsagnError(prismodell)
     }
 
-    val (beregningType, prisbetingelser) = resolveBeregningTypeAndPrisbetingelser(prismodell)
+    val [beregningType, prisbetingelser] = resolveBeregningTypeAndPrisbetingelser(prismodell)
     val valuta = prismodell.valuta
 
     val beregning = TilsagnBeregningRequest(
@@ -445,7 +445,7 @@ private fun resolveEkstraTilsagnInvesteringDefaults(
     request: TilsagnDefaultsRequest,
     gjennomforing: GjennomforingTiltaksadministrasjon,
 ): TilsagnRequest {
-    val (beregningType, prisbetingelser) = resolveBeregningTypeAndPrisbetingelser(gjennomforing.prismodell)
+    val [beregningType, prisbetingelser] = resolveBeregningTypeAndPrisbetingelser(gjennomforing.prismodell)
     val valuta = gjennomforing.prismodell.valuta
     return TilsagnRequest(
         id = UUID.randomUUID(),

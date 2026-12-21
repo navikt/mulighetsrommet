@@ -146,7 +146,7 @@ class UtbetalingRoutesTest : FunSpec({
                     "kostnadssteder=0400&typer=KORRIGERING" to emptySet(),
                 )
 
-                cases.forEach { (query, expected) ->
+                cases.forEach { [query, expected] ->
                     val response = client.get("$url&$query") {
                         bearerAuth(token)
                     }

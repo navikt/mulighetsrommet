@@ -194,7 +194,7 @@ class TilsagnRoutesTest : FunSpec({
                 "kostnadssteder=0400&gjennomforingId=${UUID.randomUUID()}" to emptyList(),
             )
 
-            cases.forEach { (query, expected) ->
+            cases.forEach { [query, expected] ->
                 val response = client.get("/api/tiltaksadministrasjon/tilsagn?$query") {
                     bearerAuth(token)
                 }
@@ -257,7 +257,7 @@ class TilsagnRoutesTest : FunSpec({
                 ),
                 null to emptyList(),
             )
-            cases.forEach { (deltakerId, forventedeDeltakere) ->
+            cases.forEach { [deltakerId, forventedeDeltakere] ->
                 val request = TilsagnDefaultsRequest(
                     gjennomforingId = gjennomforing.id,
                     type = TilsagnType.TILSAGN,
@@ -291,7 +291,7 @@ class TilsagnRoutesTest : FunSpec({
             )
             val types = listOf(TilsagnType.TILSAGN, TilsagnType.EKSTRATILSAGN, TilsagnType.INVESTERING)
 
-            cases.forEach { (ansvarligEnhet, forventetKostnadssted) ->
+            cases.forEach { [ansvarligEnhet, forventetKostnadssted] ->
                 database.api.session {
                     queries.gjennomforing.upsert(
                         GjennomforingDboFixtures.AFT1.copy(ansvarligEnhet = ansvarligEnhet),
@@ -323,7 +323,7 @@ class TilsagnRoutesTest : FunSpec({
                 null to null,
             )
 
-            kostnadsstedCases.forEach { (kostnadssted, forventetKostnadssted) ->
+            kostnadsstedCases.forEach { [kostnadssted, forventetKostnadssted] ->
                 val response = client.post("/api/tiltaksadministrasjon/tilsagn/defaults") {
                     bearerAuth(oauth.issueToken(claims = claims).serialize())
                     contentType(ContentType.Application.Json)

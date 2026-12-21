@@ -10,7 +10,7 @@ fun Row.periode(property: String): Periode {
 }
 
 fun String.toPeriode(): Periode {
-    val (start, end) = this.removeSurrounding("[", ")").split(",")
+    val [start, end] = this.removeSurrounding("[", ")").split(",")
     return Periode(LocalDate.parse(start.trim()), LocalDate.parse(end.trim()))
 }
 

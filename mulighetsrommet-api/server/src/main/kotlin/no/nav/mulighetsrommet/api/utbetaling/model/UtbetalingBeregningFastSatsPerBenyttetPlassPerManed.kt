@@ -70,7 +70,7 @@ object FastSatsPerTiltaksplassPerManedBeregning :
     ): Set<DeltakelseDeltakelsesprosentPerioder> {
         return deltakere
             .mapNotNull { deltaker ->
-                val (deltakelseId, deltakelsePeriode) = UtbetalingInputHelper.toDeltakelsePeriode(deltaker, periode)
+                (val deltakelseId, val deltakelsePeriode = periode) = UtbetalingInputHelper.toDeltakelsePeriode(deltaker, periode)
                     ?: return@mapNotNull null
 
                 val perioder = deltaker.deltakelsesmengder.windowed(2, partialWindows = true).mapNotNull { window ->

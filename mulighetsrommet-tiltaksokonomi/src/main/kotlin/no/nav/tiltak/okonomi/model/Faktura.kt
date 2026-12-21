@@ -114,7 +114,7 @@ data class Faktura(
                 behandletTidspunkt = faktura.behandletTidspunkt,
                 besluttetAv = faktura.besluttetAv,
                 besluttetTidspunkt = faktura.besluttetTidspunkt,
-                linjer = perioder.map { (periode, belop) ->
+                linjer = perioder.map { [periode, belop] ->
                     val bestillingLinje = bestillingLinjerByMonth.getValue(periode.start.month)
                     Linje(
                         linjenummer = bestillingLinje.linjenummer,

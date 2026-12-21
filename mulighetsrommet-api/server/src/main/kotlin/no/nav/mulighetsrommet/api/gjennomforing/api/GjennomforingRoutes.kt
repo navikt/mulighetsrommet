@@ -390,7 +390,7 @@ fun Route.gjennomforingRoutes() {
                 val request = call.receive<SetStengtHosArrangorRequest>()
 
                 val result = request.validate()
-                    .flatMap { (periode, beskrivelse) ->
+                    .flatMap { [periode, beskrivelse] ->
                         avtaleGjennomforinger.setStengtHosArrangor(id, periode, beskrivelse, navIdent)
                     }
                     .mapLeft { ValidationError(errors = it) }
@@ -607,7 +607,7 @@ fun Route.gjennomforingRoutes() {
 
             val deltakereByStatus = deltakereForGjennomforing
                 .groupBy { it.status.type }
-                .map { (status, deltakere) ->
+                .map { [status, deltakere] ->
                     DeltakerStatusSummary(status = status.description, count = deltakere.size)
                 }
 

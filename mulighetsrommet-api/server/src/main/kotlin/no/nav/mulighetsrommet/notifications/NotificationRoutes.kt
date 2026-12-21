@@ -91,7 +91,7 @@ fun Route.notificationRoutes() {
             }
         }) {
             val userId = getNavIdent()
-            val (notifikasjoner) = call.receive<SetNotificationStatusRequest>()
+            (val notifikasjoner) = call.receive<SetNotificationStatusRequest>()
 
             db.transaction {
                 notifikasjoner.forEach {

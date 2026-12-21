@@ -40,7 +40,7 @@ const val ACCESS_AS_APPLICATION = "access_as_application"
 fun Application.configureAuthentication(
     auth: AuthConfig,
 ) {
-    val (azure) = auth
+    (val azure) = auth
 
     val jwkProvider = JwkProviderBuilder(URI(azure.jwksUri).toURL())
         .cached(5, 12, TimeUnit.HOURS)

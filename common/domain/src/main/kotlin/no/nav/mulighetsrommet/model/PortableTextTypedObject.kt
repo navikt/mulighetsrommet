@@ -36,7 +36,7 @@ object PortableTextTypedObjectSerializer : KSerializer<PortableTextTypedObject> 
         val jsonObject = buildJsonObject {
             put("_type", JsonPrimitive(value._type))
             put("_key", JsonPrimitive(value._key))
-            for ((key, jsonElement) in value.additionalProperties) {
+            for ([key, jsonElement] in value.additionalProperties) {
                 put(key, jsonElement)
             }
         }

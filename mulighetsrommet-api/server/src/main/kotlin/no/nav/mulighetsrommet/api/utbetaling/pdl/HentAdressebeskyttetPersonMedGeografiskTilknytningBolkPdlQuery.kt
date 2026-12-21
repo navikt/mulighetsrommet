@@ -96,7 +96,7 @@ class HentAdressebeskyttetPersonMedGeografiskTilknytningBolkPdlQuery(
             }
         }.toMap()
 
-        return personBolkResponse.mapValuesNotNull { (ident, value) -> value to geografiskTilknytningBolkResponse[ident] }
+        return personBolkResponse.mapValuesNotNull { [ident, value] -> value to geografiskTilknytningBolkResponse[ident] }
             .right()
     }
 
