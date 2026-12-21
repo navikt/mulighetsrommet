@@ -172,7 +172,7 @@ fun Route.maamRoutes() {
                     }
                 }
 
-                task("generer-utbetaling-for-gjennomforing") {
+                task("generer-utbetalingskrav-november-2026") {
                     if (NaisEnv.current().isProdGCP()) {
                         val gjennomforingId = UUID.fromString("4dd66a62-d738-494a-b81f-3f6afff323fc")
                         val periode = Periode.forMonthOf(LocalDate.of(2026, 11, 7))
