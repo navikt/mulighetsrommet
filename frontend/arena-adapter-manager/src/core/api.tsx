@@ -226,7 +226,8 @@ export type MrApiTask =
   | "sync-arrangorer"
   | "backfill-arrangor"
   | "sync-gjennomforing-avtale-fts"
-  | "hel-ved-utbetaling";
+  | "hel-ved-utbetaling"
+  | "generer-utbetalingskrav-november-2026";
 
 export const runTask = (base: ApiBase, task: MrApiTask, input?: object) =>
   fetch(`${base}/tasks/${task}`, {
