@@ -1770,7 +1770,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.DELTAR,
                     endretTidspunkt = nyereEndretTidspunkt,
                 )
-                (val gjennomforing2 = gjennomforing) = service.updateFromDeltaker(deltakerDeltar, norskIdent)
+                val (gjennomforing2 = gjennomforing) = service.updateFromDeltaker(deltakerDeltar, norskIdent)
                 gjennomforing2.status shouldBe GjennomforingEnkeltplassStatus.Deltar
             }
 
