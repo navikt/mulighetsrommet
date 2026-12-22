@@ -19,7 +19,7 @@ object UtbetalingAdvarsler {
     ): List<DeltakerAdvarsel> {
         return forslag
             .groupBy { it.deltakerId }
-            .mapNotNull { (deltakerId, forslag) ->
+            .mapNotNull { [deltakerId, forslag] ->
                 when (forslag.count { isForslagRelevantForUtbetaling(it, periode, beregning) }) {
                     0 -> null
                     else -> DeltakerAdvarsel(deltakerId, type = DeltakerAdvarselType.RelevanteForslag)

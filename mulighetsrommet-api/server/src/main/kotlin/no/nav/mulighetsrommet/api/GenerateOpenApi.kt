@@ -24,7 +24,7 @@ fun main(args: Array<String>) {
         exitProcess(1)
     }
 
-    val specs = args.toList().chunked(2).map { (openApiSpecName, fileOutputPath) ->
+    val specs = args.toList().chunked(2).map { [openApiSpecName, fileOutputPath] ->
         openApiSpecName to fileOutputPath
     }
 
@@ -41,7 +41,7 @@ fun main(args: Array<String>) {
         println("✅ Server is ready")
 
         try {
-            specs.forEach { (openApiSpecName, fileOutputPath) ->
+            specs.forEach { [openApiSpecName, fileOutputPath] ->
                 generateOpenApiSpec(OpenApiSpec.fromSpecName(openApiSpecName), fileOutputPath)
             }
         } catch (e: Exception) {

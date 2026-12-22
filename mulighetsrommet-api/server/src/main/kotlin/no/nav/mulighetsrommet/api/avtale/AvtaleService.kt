@@ -405,7 +405,7 @@ class AvtaleService(
         val navEnheter = navEnheter.mapNotNull { queries.enhet.get(it)?.toDto() }
 
         val arrangor = request.arrangor?.let {
-            val (hovedenhet, underenheter) = syncArrangorerFromBrreg(it.hovedenhet, it.underenheter).bind()
+            val [hovedenhet, underenheter] = syncArrangorerFromBrreg(it.hovedenhet, it.underenheter).bind()
             AvtaleValidator.Ctx.AvtaleArrangor(hovedenhet, underenheter)
         }
 

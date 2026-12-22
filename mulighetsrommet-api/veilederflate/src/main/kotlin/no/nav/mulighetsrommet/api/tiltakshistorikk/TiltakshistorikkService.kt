@@ -55,7 +55,7 @@ class TiltakshistorikkService(
                 )
             },
             { response ->
-                val (aktive, historiske) = response.historikk
+                val [aktive, historiske] = response.historikk
                     .mapNotNull { toDeltakelse(it) }
                     .partition { erAktiv(it.tilstand) }
 

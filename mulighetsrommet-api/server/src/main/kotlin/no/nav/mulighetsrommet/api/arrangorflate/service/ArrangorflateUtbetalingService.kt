@@ -77,7 +77,7 @@ class ArrangorflateUtbetalingService(
                 raise(FieldError.of("Utbetalingen er allerede opprettet").nel())
             }
 
-            val (tilskuddstype, beregning) = beregnUtbetaling(opprett).bind()
+            val [tilskuddstype, beregning] = beregnUtbetaling(opprett).bind()
 
             val utbetaling = UpsertUtbetaling.Innsending(
                 id = opprett.id,
@@ -199,7 +199,11 @@ class ArrangorflateUtbetalingService(
         opprett: ArrangorflateOpprettUtbetaling,
         gjennomforing: GjennomforingAvtale,
     ): UtbetalingBeregningAvtaltPrisPerTimeOppfolging {
-        val (satser, stengt, _, deltakelser) = getAvtaltPrisPerTimeOppfolgingData(gjennomforing, opprett.periode)
+        (
+            val satser,
+            val stengt = stengtHosArrangor,
+            val deltakelser = deltakelsePerioder,
+        ) = getAvtaltPrisPerTimeOppfolgingData(gjennomforing, opprett.periode)
         return UtbetalingBeregningAvtaltPrisPerTimeOppfolging.from(satser, stengt, deltakelser, opprett.pris)
     }
 

@@ -27,7 +27,7 @@ class ReplikerFakturaStatusConsumer(
             return ConsumeStatus.OK
         }
 
-        val (fakturanummer, status, fakturaStatusSistOppdatert) =
+        (val fakturanummer, val status, val fakturaStatusSistOppdatert = statusSistOppdatert) =
             JsonIgnoreUnknownKeys.decodeFromJsonElement<FakturaStatus>(record.value())
 
         db.transaction {

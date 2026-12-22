@@ -789,7 +789,7 @@ class ArrangorflateUtbetalingServiceTest : FunSpec({
             database.run {
                 queries.utbetaling.getOrError(utbetaling1.id).status shouldBe UtbetalingStatusType.FERDIG_BEHANDLET
                 queries.tilsagn.getOrError(Tilsagn1.id).status shouldBe TilsagnStatus.OPPGJORT
-                queries.utbetalingLinje.getByUtbetalingId(utbetaling1.id).shouldHaveSize(1).should { (first) ->
+                queries.utbetalingLinje.getByUtbetalingId(utbetaling1.id).shouldHaveSize(1).should { [first] ->
                     first.status shouldBe UtbetalingLinjeStatus.OVERFORT_TIL_UTBETALING
                     first.gjorOppTilsagn shouldBe true
                 }

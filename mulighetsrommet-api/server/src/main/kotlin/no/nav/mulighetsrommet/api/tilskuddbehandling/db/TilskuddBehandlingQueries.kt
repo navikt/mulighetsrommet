@@ -62,7 +62,7 @@ class TilskuddBehandlingQueries(private val session: Session) {
 
         execute(queryOf(query, params))
 
-        val (tiltaksnummer, sisteTilskuddLopenummer) = getTiltaksnummerBase(dbo.gjennomforingId)
+        val [tiltaksnummer, sisteTilskuddLopenummer] = getTiltaksnummerBase(dbo.gjennomforingId)
         dbo.tilskudd.forEachIndexed { index, tilskuddVedtak ->
             val nesteLopenummer = sisteTilskuddLopenummer + index + 1
             val nyttTilskuddsnummer = Tilskuddsnummer.from(tiltaksnummer, nesteLopenummer)

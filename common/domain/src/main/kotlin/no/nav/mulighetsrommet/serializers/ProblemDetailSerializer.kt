@@ -72,7 +72,7 @@ object ProblemDetailSerializer : KSerializer<ProblemDetail> {
         }
         if (!value.extensions.isNullOrEmpty()) {
             val extensions =
-                value.extensions!!.map { (key, value) ->
+                value.extensions!!.map { [key, value] ->
                     key to mapAnyToJsonElement(value)
                 }
             elements += extensions

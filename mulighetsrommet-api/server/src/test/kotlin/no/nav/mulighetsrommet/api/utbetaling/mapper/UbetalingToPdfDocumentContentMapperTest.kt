@@ -445,7 +445,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
         listOf(
             "Tilsagn A-1-1" to "Nav Sagene",
             "Tilsagn A-1-2" to "Nav Gjøvik",
-        ).forEach { (header, expectedValue) ->
+        ).forEach { [header, expectedValue] ->
             val kostnadsstedEntries = tilsagn.single { it.header == header }.entries
                 .filter { it.label == "Kostnadssted" }
             kostnadsstedEntries.size shouldBe 1

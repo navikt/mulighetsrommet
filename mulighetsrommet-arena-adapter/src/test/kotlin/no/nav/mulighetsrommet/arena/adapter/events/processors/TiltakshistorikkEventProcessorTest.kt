@@ -86,7 +86,7 @@ class TiltakshistorikkEventProcessorTest : FunSpec({
             test("should save the event with status Failed when the dependent tiltaksgjennomføring is missing") {
                 val processor = createProcessor()
 
-                val (event) = prepareEvent(createArenaTiltakdeltakerEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakdeltakerEvent(Insert))
                 val result = processor.handleEvent(event)
 
                 result.shouldBeLeft().should {
@@ -157,7 +157,7 @@ class TiltakshistorikkEventProcessorTest : FunSpec({
                         createArenaTiltakdeltakerEvent(Insert),
                         createArenaHistTiltakdeltakerEvent(Insert),
                     ).forEach { participantEvent ->
-                        val (event) = prepareEvent(participantEvent)
+                        val [event] = prepareEvent(participantEvent)
 
                         processor.handleEvent(event).shouldBeRight().should {
                             it.status shouldBe Ignored
@@ -170,7 +170,7 @@ class TiltakshistorikkEventProcessorTest : FunSpec({
             }
 
             test("should upsert tiltakshistorikk for ArenaDeltaker events") {
-                val (deltakerEvent, mapping) = prepareEvent(createArenaTiltakdeltakerEvent(Insert), Ignored)
+                val [deltakerEvent, mapping] = prepareEvent(createArenaTiltakdeltakerEvent(Insert), Ignored)
 
                 val engine = createMockEngine {
                     get("/ords/fnr") {
@@ -200,7 +200,7 @@ class TiltakshistorikkEventProcessorTest : FunSpec({
             }
 
             test("should upsert tiltakshistorikk for ArenaHistDeltaker events") {
-                val (histDeltakerEvent, histDeltakerMapping) = prepareEvent(
+                val [histDeltakerEvent, histDeltakerMapping] = prepareEvent(
                     createArenaHistTiltakdeltakerEvent(Insert),
                     Ignored,
                 )

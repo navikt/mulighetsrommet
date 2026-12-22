@@ -73,7 +73,7 @@ data class Bestilling(
                     besluttetTidspunkt = bestilling.besluttetTidspunkt,
                 ),
                 annullering = null,
-                linjer = perioder.mapIndexed { index, (periode, belop) ->
+                linjer = perioder.mapIndexed { index, [periode, belop] ->
                     Linje(
                         linjenummer = (index + 1),
                         periode = periode,

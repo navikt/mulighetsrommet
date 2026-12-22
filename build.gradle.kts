@@ -36,6 +36,7 @@ allprojects {
     tasks.withType<KotlinCompile> {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
+            freeCompilerArgs.add("-Xname-based-destructuring=complete")
         }
     }
 

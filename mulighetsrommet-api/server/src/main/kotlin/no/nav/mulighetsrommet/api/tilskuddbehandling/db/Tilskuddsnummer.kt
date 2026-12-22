@@ -8,7 +8,7 @@ import no.nav.mulighetsrommet.model.Tiltaksnummer
 value class Tilskuddsnummer(val value: String) {
     init {
         try {
-            val (tiltaksnummer, lopenummer) = value.split("-")
+            val [tiltaksnummer, lopenummer] = value.split("-")
             Tiltaksnummer(tiltaksnummer)
             val _ = lopenummer.toInt()
         } catch (e: Exception) {

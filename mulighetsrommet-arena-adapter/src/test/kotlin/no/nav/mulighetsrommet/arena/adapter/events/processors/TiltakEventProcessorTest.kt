@@ -47,7 +47,7 @@ class TiltakEventProcessorTest : FunSpec({
         test("should treat all operations as upserts") {
             val processor = createProcessor()
 
-            val (e1, mapping) = prepareEvent(createArenaTiltakEvent(Insert) { it.copy(TILTAKSNAVN = "Oppfølging 1") })
+            val [e1, mapping] = prepareEvent(createArenaTiltakEvent(Insert) { it.copy(TILTAKSNAVN = "Oppfølging 1") })
             processor.handleEvent(e1).shouldBeRight().should { it.status shouldBe Handled }
             tiltakstyper.get(mapping.entityId)?.navn shouldBe "Oppfølging 1"
 

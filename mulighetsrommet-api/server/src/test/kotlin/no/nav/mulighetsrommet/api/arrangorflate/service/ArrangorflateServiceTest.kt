@@ -220,9 +220,9 @@ class ArrangorflateServiceTest : FunSpec({
             orderBy = ArrangorflateUtbetalingFilter.OrderBy.PRIS,
             direction = ArrangorflateFilterDirection.ASC,
         )
-        val (_, items) = arrangorflateService.getAllUtbetalingKompakt(filter)
+        val (totalCount, items) = arrangorflateService.getAllUtbetalingKompakt(filter)
 
-        items shouldHaveSize 2
+        totalCount shouldBe 2
         items[0].id shouldBe friUtbetaling.id
         items[0].pris shouldBe ArrangorflatePris.Beregnet(5000.NOK)
         items[1].id shouldBe utbetaling.id

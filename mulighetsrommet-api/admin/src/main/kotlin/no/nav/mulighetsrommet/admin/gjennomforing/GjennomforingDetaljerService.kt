@@ -277,7 +277,7 @@ class GjennomforingDetaljerService(
             GjennomforingDetaljerError.IkkeFunnet("Fant ikke enkeltplass med id=${gjennomforing.id}")
         }
 
-        val (okonomi, prisendring, deltaker) = db.session {
+        val [okonomi, prisendring, deltaker] = db.session {
             val okonomi = enkeltplass.okonomi?.let { queries.totrinnskontroll.getDtoByIdOrError(it.id) }
 
             val prisendring = enkeltplass.prisendring?.let {

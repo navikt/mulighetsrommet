@@ -669,14 +669,14 @@ class UtbetalingQueriesTest : FunSpec({
                 queries.utbetaling.upsert(utbetaling1)
                 queries.utbetaling.upsert(utbetaling2)
 
-                queries.utbetaling.getAll().shouldHaveSize(1).should { (first) ->
+                queries.utbetaling.getAll().shouldHaveSize(1).should { [first] ->
                     first.id shouldBe utbetaling1.id
                     first.status.type shouldBe Type.VENTER_PA_ARRANGOR
                 }
 
                 queries.utbetaling.upsert(utbetaling3)
 
-                queries.utbetaling.getAll().shouldHaveSize(2).should { (first, second) ->
+                queries.utbetaling.getAll().shouldHaveSize(2).should { [first, second] ->
                     first.id shouldBe utbetaling1.id
                     first.status.type shouldBe Type.VENTER_PA_ARRANGOR
 
@@ -713,7 +713,7 @@ class UtbetalingQueriesTest : FunSpec({
 
                 utbetalingQueries.upsert(utbetaling1)
 
-                utbetalingQueries.getAll().shouldHaveSize(1).should { (utbetaling) ->
+                utbetalingQueries.getAll().shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.kostnadssteder shouldContainExactlyInAnyOrder listOf(
                         KostnadsstedDto(
                             NavEnhetFixtures.Innlandet.navn,
@@ -743,7 +743,7 @@ class UtbetalingQueriesTest : FunSpec({
                 val filteredByInnlandet = utbetalingQueries.getAll(
                     navEnheter = listOf(NavEnhetFixtures.Innlandet.enhetsnummer),
                 )
-                filteredByInnlandet.shouldHaveSize(1).should { (utbetaling) ->
+                filteredByInnlandet.shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.id shouldBe utbetalingUtenOverlappendeTilsagn.id
                     utbetaling.kostnadssteder shouldBe listOf(
                         KostnadsstedDto(
@@ -775,7 +775,7 @@ class UtbetalingQueriesTest : FunSpec({
                 )
                 utbetalingQueries.upsert(utbetalingMedSammeAnsvarligEnhetOgKostnadssted)
 
-                utbetalingQueries.getAll().shouldHaveSize(1).should { (utbetaling) ->
+                utbetalingQueries.getAll().shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.kostnadssteder shouldBe listOf(
                         KostnadsstedDto(
                             NavEnhetFixtures.Innlandet.navn,
@@ -804,7 +804,7 @@ class UtbetalingQueriesTest : FunSpec({
 
                 queries.utbetaling.getAll(
                     tiltakskoder = listOf(TiltakstypeFixtures.AFT.tiltakskode),
-                ).shouldHaveSize(1).should { (first) ->
+                ).shouldHaveSize(1).should { [first] ->
                     first.id shouldBe utbetaling1.id
                 }
             }
@@ -832,7 +832,7 @@ class UtbetalingQueriesTest : FunSpec({
 
                 utbetalingQueries.getAll(
                     navEnheter = listOf(NavEnhetFixtures.Gjovik.enhetsnummer),
-                ).shouldHaveSize(1).should { (first) ->
+                ).shouldHaveSize(1).should { [first] ->
                     first.id shouldBe utbetaling2.id
                     first.kostnadssteder shouldContainExactlyInAnyOrder listOf(
                         KostnadsstedDto(
@@ -1087,7 +1087,7 @@ class UtbetalingQueriesTest : FunSpec({
                 )
                 forventedeStatuser.keys shouldBe UtbetalingStatusType.entries.toSet()
 
-                forventedeStatuser.forEach { (status, forventet) ->
+                forventedeStatuser.forEach { [status, forventet] ->
                     queries.utbetaling.upsert(utbetaling.copy(status = status))
 
                     queries.utbetaling.getDtoOrError(utbetaling.id).status.type shouldBe forventet
@@ -1111,11 +1111,11 @@ class UtbetalingQueriesTest : FunSpec({
                 )
                 forventedeTyper.keys shouldBe Tilskuddstype.entries.toSet()
 
-                forventedeTyper.forEach { (tilskuddstype, forventetType) ->
+                forventedeTyper.forEach { [tilskuddstype, forventetType] ->
                     listOf(
                         null to forventetType,
                         utbetaling1.id to UtbetalingType.KORRIGERING,
-                    ).forEach { (korreksjonId, forventet) ->
+                    ).forEach { [korreksjonId, forventet] ->
                         queries.utbetaling.upsert(
                             utbetaling.copy(
                                 tilskuddstype = tilskuddstype,
@@ -1153,7 +1153,7 @@ class UtbetalingQueriesTest : FunSpec({
                 )
                 forventedeBelop.keys shouldBe UtbetalingStatusType.entries.toSet()
 
-                forventedeBelop.forEach { (status, forventet) ->
+                forventedeBelop.forEach { [status, forventet] ->
                     queries.utbetaling.upsert(utbetaling1.copy(status = status))
 
                     queries.utbetaling.getDtoOrError(utbetaling1.id).utbetalt shouldBe forventet

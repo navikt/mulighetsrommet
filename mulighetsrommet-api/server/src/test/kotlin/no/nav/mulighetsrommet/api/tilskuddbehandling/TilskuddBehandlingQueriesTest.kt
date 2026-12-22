@@ -113,7 +113,7 @@ class TilskuddBehandlingQueriesTest : FunSpec({
             "fakturanummer" to ArrangorReferanse.Fakturanummer(Fakturanummer.parseOrThrow("123456")),
             "KID" to ArrangorReferanse.Kid(Kid.parseOrThrow("116")),
             "null KID" to ArrangorReferanse.Kid(null),
-        ).forEach { (navn, referanse) ->
+        ).forEach { [navn, referanse] ->
             test("insert og get returnerer tilskuddvedtak med $navn som arrangørreferanse") {
                 database.runAndRollback {
                     domain.initialize()

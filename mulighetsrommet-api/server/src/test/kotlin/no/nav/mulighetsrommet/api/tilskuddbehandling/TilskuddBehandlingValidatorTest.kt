@@ -699,7 +699,7 @@ class TilskuddBehandlingValidatorTest : FunSpec({
                 "Journalposten var ikke tilknyttet en bruker eller virksomhet",
         )
 
-        feil.forEach { (valideringsfeil, forventetDetalj) ->
+        feil.forEach { [valideringsfeil, forventetDetalj] ->
             coEvery {
                 journalpostValidator.validerJournalpost(any(), any(), any())
             } returns valideringsfeil.left()

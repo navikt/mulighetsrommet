@@ -189,7 +189,7 @@ fun Route.arrangorflateRoutes() {
                 return@get respondWithManglerTilgangHosArrangor()
             }
             val filter = getArrangorflateTilsagnFilter()
-            val (totalCount, data) = db.session {
+            (val totalCount, val data = items) = db.session {
                 queries.arrangorflate.tilsagn
                     .getFiltered(
                         arrangorer = tilganger,

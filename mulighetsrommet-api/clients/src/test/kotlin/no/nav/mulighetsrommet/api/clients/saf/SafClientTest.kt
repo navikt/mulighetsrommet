@@ -49,7 +49,7 @@ class SafClientTest : FunSpec({
             .shouldBeRight().toList() shouldBe listOf<Byte>(1, 2, 3)
     }
 
-    for ((status, forventetFeil) in listOf(
+    for ([status, forventetFeil] in listOf(
         HttpStatusCode.NotFound to SafError.NotFound,
         HttpStatusCode.Unauthorized to SafError.Error,
         HttpStatusCode.Forbidden to SafError.Forbidden,
@@ -163,7 +163,7 @@ class SafClientTest : FunSpec({
         request.query shouldNotContain "bruker"
     }
 
-    for ((navn, hentJournalpost) in listOf(
+    for ([navn, hentJournalpost] in listOf(
         "bruker" to SafClient::hentBrukerForJournalpost,
         "dokumenter" to SafClient::hentDokumenterForJournalpost,
     )) {

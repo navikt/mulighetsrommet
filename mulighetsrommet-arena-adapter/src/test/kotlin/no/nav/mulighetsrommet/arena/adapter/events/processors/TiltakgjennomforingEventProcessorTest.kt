@@ -118,7 +118,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
 
                 val processor = createProcessor()
 
-                val (event) = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
                 processor.handleEvent(event).shouldBeLeft().should {
                     it.status shouldBe Failed
                     it.message shouldContain "insert or update on table \"tiltaksgjennomforing\" violates foreign key constraint \"tiltaksgjennomforing_sak_id_fkey\""
@@ -137,7 +137,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                 )
 
                 val processor = createProcessor()
-                val (event) = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
 
                 processor.handleEvent(event).shouldBeLeft().should {
                     it.status shouldBe Failed
@@ -204,7 +204,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                     )
                 }
 
-                val (event, mapping) = prepareEvent(eventWithOldSluttDato)
+                val [event, mapping] = prepareEvent(eventWithOldSluttDato)
                 processor.handleEvent(event).shouldBeRight().should { it.status shouldBe Handled }
 
                 engine.requestHistory.last().apply {
@@ -234,7 +234,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
             }
 
             test("should treat all operations on gruppetiltak as upserts") {
-                val (e1, mapping) = prepareEvent(
+                val [e1, mapping] = prepareEvent(
                     createArenaTiltakgjennomforingEvent(Insert) {
                         it.copy(
                             REG_DATO = dateBeforeTiltakshistorikkStartDate.format(ArenaTimestampFormatter),
@@ -283,7 +283,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                 }
                 val processor = createProcessor(engine)
 
-                val (event) = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
 
                 processor.handleEvent(event).shouldBeLeft().should {
                     it.status shouldBe Failed
@@ -298,7 +298,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                     }
                 }
                 val processor = createProcessor(engine)
-                val (event) = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
 
                 processor.handleEvent(event).shouldBeLeft().should {
                     it.status shouldBe Failed
@@ -319,7 +319,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                 }
                 val processor = createProcessor(engine)
 
-                val (event) = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
+                val [event] = prepareEvent(createArenaTiltakgjennomforingEvent(Insert))
 
                 processor.handleEvent(event).shouldBeLeft().should {
                     it.status shouldBe Failed
@@ -328,7 +328,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
             }
 
             test("should call api with mapped event payload when all services responds with success") {
-                val (event, mapping) = prepareEvent(
+                val [event, mapping] = prepareEvent(
                     createArenaTiltakgjennomforingEvent(Insert) {
                         it.copy(
                             DATO_FRA = "2022-11-11 00:00:00",
@@ -407,7 +407,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
                     row(avsluttetAfterSluttdato, Avslutningsstatus.AVSLUTTET),
                 ) { event2, expectedStatus ->
                     runBlocking {
-                        val (event, mapping) = prepareEvent(event2)
+                        val [event, mapping] = prepareEvent(event2)
 
                         val engine = createMockEngine {
                             get("/ords/arbeidsgiver") {
@@ -435,7 +435,7 @@ class TiltakgjennomforingEventProcessorTest : FunSpec({
             }
 
             test("should save sanityId when it is returned from api") {
-                val (event, mapping) = prepareEvent(
+                val [event, mapping] = prepareEvent(
                     createArenaTiltakgjennomforingEvent(Insert) {
                         it.copy(
                             DATO_FRA = "2022-11-11 00:00:00",

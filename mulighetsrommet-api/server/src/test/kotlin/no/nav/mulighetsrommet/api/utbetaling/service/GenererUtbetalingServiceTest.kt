@@ -158,11 +158,11 @@ class GenererUtbetalingServiceTest : FunSpec({
                 tidligstTidspunktForUtbetaling = tidligstTidspunktForUtbetaling,
             )
 
-            service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).should { (utbetaling) ->
+            service.genererUtbetalingerForPeriode(januar).shouldHaveSize(1).should { [utbetaling] ->
                 utbetaling.utbetalesTidligstTidspunkt shouldBe Instant.parse("2025-02-01T00:00:00.00Z")
             }
 
-            service.genererUtbetalingerForPeriode(februar).shouldHaveSize(1).should { (utbetaling) ->
+            service.genererUtbetalingerForPeriode(februar).shouldHaveSize(1).should { [utbetaling] ->
                 utbetaling.utbetalesTidligstTidspunkt.shouldBeNull()
             }
         }
@@ -813,19 +813,19 @@ class GenererUtbetalingServiceTest : FunSpec({
             ).initialize(database.api)
 
             service.genererUtbetalingerForPeriode(Periode.forMonthOf(LocalDate.of(2025, 9, 1)))
-                .shouldHaveSize(1).should { (utbetaling) ->
+                .shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.periode shouldBe Periode(LocalDate.of(2025, 9, 1), LocalDate.of(2025, 9, 29))
                 }
             service.genererUtbetalingerForPeriode(Periode.forMonthOf(LocalDate.of(2025, 10, 1)))
-                .shouldHaveSize(1).should { (utbetaling) ->
+                .shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.periode shouldBe Periode(LocalDate.of(2025, 9, 29), LocalDate.of(2025, 11, 3))
                 }
             service.genererUtbetalingerForPeriode(Periode.forMonthOf(LocalDate.of(2025, 11, 1)))
-                .shouldHaveSize(1).should { (utbetaling) ->
+                .shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.periode shouldBe Periode(LocalDate.of(2025, 11, 3), LocalDate.of(2025, 12, 1))
                 }
             service.genererUtbetalingerForPeriode(Periode.forMonthOf(LocalDate.of(2025, 12, 1)))
-                .shouldHaveSize(1).should { (utbetaling) ->
+                .shouldHaveSize(1).should { [utbetaling] ->
                     utbetaling.periode shouldBe Periode(LocalDate.of(2025, 12, 1), LocalDate.of(2026, 1, 5))
                 }
         }

@@ -283,7 +283,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             )
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, _) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing) ->
                 gjennomforing.id shouldBe gjennomforingId
             }
         }
@@ -371,7 +371,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
 
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, _) ->
+            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing) ->
                 gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 20000.NOK
             }
         }

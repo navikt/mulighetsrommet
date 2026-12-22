@@ -42,7 +42,7 @@ class SynchronizeUtdanninger(
     suspend fun syncUtdanninger() {
         val allUtdanninger = utdanningClient.getUtdanninger()
 
-        val (programomradeRader, utdanningRader) = allUtdanninger.partition {
+        val [programomradeRader, utdanningRader] = allUtdanninger.partition {
             it.sluttkompetanse == null && it.utdanningId == null && it.utdanningslop.size == 1
         }
 

@@ -10,7 +10,7 @@ import no.nav.mulighetsrommet.maam.dto.ExecutedTaskResponse
 import no.nav.mulighetsrommet.maam.dto.ScheduleTaskResponse
 
 internal fun Route.taskRoutes(config: MaamTasksConfig) {
-    config.handlers.forEach { (name, execute) ->
+    config.handlers.forEach { [name, execute] ->
         post(name) {
             when (val result = execute(call)) {
                 is TaskResult.Scheduled -> call.respond(HttpStatusCode.Accepted, ScheduleTaskResponse(result.id))

@@ -171,7 +171,7 @@ class PersonaliaService(
                 )
             }
 
-        return pdlPersonData.mapKeys { (pdlIdent, _) -> NorskIdent(pdlIdent.value) }
+        return pdlPersonData.mapKeys { [pdlIdent, _] -> NorskIdent(pdlIdent.value) }
     }
 
     private suspend fun GeografiskTilknytning.navEnhetNummer(): NavEnhetNummer? {

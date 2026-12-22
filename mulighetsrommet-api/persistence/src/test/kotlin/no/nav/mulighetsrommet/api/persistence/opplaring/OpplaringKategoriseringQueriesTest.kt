@@ -35,7 +35,7 @@ class OpplaringKategoriseringQueriesTest : FunSpec({
             repository.utdanning.save(UtdanningFixtures.Utdanningsprogrammer.byggOgAnlegg)
             repository.utdanning.save(UtdanningFixtures.Utdanningsprogrammer.handVerkDesignOgProduktutvikling)
 
-            queries.opplaering.getUtdanningslop().should { (first, second) ->
+            queries.opplaering.getUtdanningslop().should { [first, second] ->
                 first.utdanningsprogram.navn shouldBe "Bygg- og anleggsteknikk"
                 first.utdanninger.map { it.navn } shouldContainExactlyInAnyOrder listOf(
                     "Banemontørfaget",

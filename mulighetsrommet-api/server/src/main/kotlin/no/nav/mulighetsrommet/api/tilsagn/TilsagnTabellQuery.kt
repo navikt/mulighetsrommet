@@ -38,7 +38,7 @@ class TilsagnTabellQuery(
         pagination: Pagination,
         navAnsattContext: NavAnsattContext,
     ): PaginatedDataDrivenTableResponse {
-        val (tilsagn, alleKostnadssteder, config) = db.session {
+        val [tilsagn, alleKostnadssteder, config] = db.session {
             val side = queries.tilsagn.getAllPaginated(
                 gjennomforingId = gjennomforingId,
                 statuser = statuser,

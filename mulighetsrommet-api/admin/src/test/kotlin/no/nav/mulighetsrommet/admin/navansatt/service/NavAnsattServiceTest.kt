@@ -256,7 +256,7 @@ class NavAnsattServiceTest : FunSpec({
                 ),
             )
 
-            cases.forEach { (groups, expectedAnsatte) ->
+            cases.forEach { [groups, expectedAnsatte] ->
                 val service = createNavAnsattService(groups)
 
                 val resolvedAnsatte = service.getNavAnsatteForRoles(groups)

@@ -196,9 +196,9 @@ class AvtaleQueriesTest : FunSpec({
                 ).initialize()
 
                 queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull()
-                    .kontorstruktur.shouldHaveSize(1).should { (first) ->
+                    .kontorstruktur.shouldHaveSize(1).should { [first] ->
                         first.region.enhetsnummer shouldBe Innlandet.enhetsnummer
-                        first.kontorer.should { (first, second) ->
+                        first.kontorer.should { [first, second] ->
                             first.enhetsnummer shouldBe Gjovik.enhetsnummer
                             second.enhetsnummer shouldBe Sel.enhetsnummer
                         }
@@ -224,7 +224,7 @@ class AvtaleQueriesTest : FunSpec({
                     avtaler = listOf(avtale),
                 ).initialize()
 
-                queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull().kontorstruktur.should { (first, second) ->
+                queries.avtale.getAvtaleDto(avtale.id).shouldNotBeNull().kontorstruktur.should { [first, second] ->
                     first.region.enhetsnummer shouldBe Innlandet.enhetsnummer
                     first.kontorer.shouldHaveSize(1).first().enhetsnummer shouldBe Gjovik.enhetsnummer
 

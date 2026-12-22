@@ -447,7 +447,7 @@ class UtbetalingValidatorTest : FunSpec({
             ),
             UtbetalingValidator.SendTilGodkjenningCtx(
                 utbetaling = utbetaling,
-                tilsagnByLinjeId = linjer.associate { (linje, tilsagn) -> linje.id to tilsagn },
+                tilsagnByLinjeId = linjer.associate { [linje, tilsagn] -> linje.id to tilsagn },
                 eksisterendeUtbetalingIdByLinjeId = eksisterendeUtbetalingIdByLinjeId,
             ),
         )

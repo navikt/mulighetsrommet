@@ -33,7 +33,7 @@ class NavAnsattSyncServiceTest : FunSpec({
         val tomorrow = today.plusDays(1)
 
         test("begge finnes i azure => ingen skal slettes") {
-            val (db, navAnsattService, service) = setup()
+            val [db, navAnsattService, service] = setup()
 
             coEvery { navAnsattService.getNavAnsatteForAllRoles() } returns listOf(
                 ansatt1,
@@ -46,7 +46,7 @@ class NavAnsattSyncServiceTest : FunSpec({
         }
 
         test("bare en ansatt i gruppen => den andre satt til sletting og roller blir fratatt") {
-            val (db, navAnsattService, service) = setup()
+            val [db, navAnsattService, service] = setup()
 
             coEvery { navAnsattService.getNavAnsatteForAllRoles() } returns listOf(
                 ansatt2,
@@ -61,7 +61,7 @@ class NavAnsattSyncServiceTest : FunSpec({
         }
 
         test("ingen fra azure => begge satt til sletting") {
-            val (db, navAnsattService, service) = setup()
+            val [db, navAnsattService, service] = setup()
 
             coEvery { navAnsattService.getNavAnsatteForAllRoles() } returns emptyList()
 
@@ -78,7 +78,7 @@ class NavAnsattSyncServiceTest : FunSpec({
         val today = LocalDate.now()
 
         test("bare en ansatt i gruppen => den andre blir slettet") {
-            val (db, navAnsattService, service) = setup()
+            val [db, navAnsattService, service] = setup()
 
             coEvery { navAnsattService.getNavAnsatteForAllRoles() } returns listOf(
                 ansatt2,
@@ -90,7 +90,7 @@ class NavAnsattSyncServiceTest : FunSpec({
         }
 
         test("ingen ansatt i gruppen => begge blir slettet") {
-            val (db, navAnsattService, service) = setup()
+            val [db, navAnsattService, service] = setup()
 
             coEvery { navAnsattService.getNavAnsatteForAllRoles() } returns emptyList()
 
