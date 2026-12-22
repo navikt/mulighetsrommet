@@ -59,6 +59,7 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Periode
@@ -1775,6 +1776,33 @@ class OppgaverServiceTest : FunSpec({
                 arrangorer = setOf(),
                 ansatt = NavAnsattFixture.DonaldDuck.medRoller(
                     setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_GRUPPETILTAK)),
+                ),
+            )
+
+            oppgaver.shouldBeEmpty()
+        }
+
+        test("ingen oppgave for enkeltplass uten tilsagn når deltakelsen er fullført") {
+            val enkeltplass = GjennomforingDboFixtures.EnkelAmo
+            val deltaker = DeltakerFixtures.createDeltaker(
+                gjennomforingId = enkeltplass.id,
+                status = DeltakerStatusType.FULLFORT,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 3, 31),
+                endretTidspunkt = Instant.parse("2025-03-31T12:00:00Z"),
+            )
+            MulighetsrommetTestDomain(
+                gjennomforinger = listOf(enkeltplass),
+                deltakere = listOf(deltaker),
+            ).initialize(database.api)
+
+            val oppgaver = OppgaverService(database.api, personaliaService).oppgaver(
+                oppgavetyper = setOf(OppgaveType.DELTAKER_MANGLER_TILSAGN),
+                tiltakskoder = setOf(),
+                navEnheter = setOf(),
+                arrangorer = setOf(),
+                ansatt = NavAnsattFixture.DonaldDuck.medRoller(
+                    setOf(NavAnsattRolle.generell(Rolle.OKONOMI_SAKSBEHANDLER_ENKELTPLASS)),
                 ),
             )
 
