@@ -389,13 +389,13 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             }
         }
 
-        test("migrerer ARENA til enkeltplass ved endring av prisinformasjon") {
+        test("endring av prisinformasjon migrerer ARENA til enkeltplass selv om deltakelsen ble fullført før 2026") {
             val arena = GjennomforingDboFixtures.ArenaEnkelAmo.copy(arenaAnsvarligEnhet = "0400")
             val deltaker = DeltakerFixtures.createDeltaker(
                 gjennomforingId = arena.id,
-                status = DeltakerStatusType.DELTAR,
-                startDato = LocalDate.of(2026, 1, 1),
-                sluttDato = null,
+                status = DeltakerStatusType.FULLFORT,
+                startDato = LocalDate.of(2025, 1, 1),
+                sluttDato = LocalDate.of(2025, 12, 31),
                 endretTidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
             )
             database.run {

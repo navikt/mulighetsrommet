@@ -54,15 +54,19 @@ internal fun QueryContext.validerMigreringskandidat(
     }
     val deltaker = repository.deltaker.getByGjennomforing(gjennomforing.id).singleOrNull()
     ensureNotNull(deltaker) {
-        FieldError.of("Deltakeren har ikke en relevant status og periode for migrering fra Arena").nel()
-    }
-    ensure(deltaker.erRelevantForMigrering()) {
-        FieldError.of("Deltakeren har ikke en relevant status og periode for migrering fra Arena").nel()
+        FieldError.of("Gjennomføringen må ha nøyaktig én deltaker").nel()
     }
     val ansvarligEnhet = ensureNotNull(gjennomforing.arena?.ansvarligNavEnhet?.let(::NavEnhetNummer)) {
         FieldError.of("Gjennomføringen mangler ansvarlig Nav-enhet fra Arena").nel()
     }
     return Migreringskandidat(gjennomforing, deltaker, ansvarligEnhet).right()
+}
+
+internal fun Migreringskandidat.validerManuellMigrering(): Validated<Migreringskandidat> = either {
+    ensure(deltaker.erRelevantForMigrering()) {
+        FieldError.of("Deltakeren har ikke en relevant status og periode for migrering fra Arena").nel()
+    }
+    this@validerManuellMigrering
 }
 
 private fun Deltaker.erRelevantForMigrering(): Boolean {

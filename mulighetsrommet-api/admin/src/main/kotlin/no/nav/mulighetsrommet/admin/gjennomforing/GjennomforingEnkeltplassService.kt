@@ -206,7 +206,9 @@ class GjennomforingEnkeltplassService(
 
         return db.transaction {
             commands.gjennomforing.acquireLock(command.id)
-            migrerFraArena(command.id, command.prismodell, norskIdent)
+            hentMigreringskandidat(command.id)
+                .flatMap { it.validerManuellMigrering() }
+                .flatMap { migrerFraArena(it, command.prismodell, norskIdent) }
                 .flatMap { gjennomforing ->
                     getEnkeltplassOrError(gjennomforing.id)
                         .opprettGodkjentOkonomi(behandling)
@@ -226,7 +228,8 @@ class GjennomforingEnkeltplassService(
 
         return db.transaction {
             commands.gjennomforing.acquireLock(gjennomforingId)
-            migrerFraArena(gjennomforingId, prismodell, norskIdent)
+            hentMigreringskandidat(gjennomforingId)
+                .flatMap { migrerFraArena(it, prismodell, norskIdent) }
                 .flatMap { gjennomforing ->
                     getEnkeltplassOrError(gjennomforing.id)
                         .sendOkonomiTilGodkjenning(behandling)
@@ -397,18 +400,21 @@ class GjennomforingEnkeltplassService(
         requireNotNull(personalia.norskIdent())
     }
 
-    private fun QueryContext.migrerFraArena(
-        id: UUID,
-        prisinformasjon: UpsertEnkeltplass.Prismodell,
-        norskIdent: NorskIdent,
-    ): Validated<GjennomforingEnkeltplass> = either {
+    private fun QueryContext.hentMigreringskandidat(id: UUID): Validated<Migreringskandidat> = either {
         val gjennomforing = repository.gjennomforing.getGjennomforingOrError(id)
         ensure(gjennomforing is GjennomforingArena) {
             FieldError.of("Gjennomføringen er ikke av typen Arena").nel()
         }
+        validerMigreringskandidat(gjennomforing, tiltakstyper).bind()
+    }
 
+    private fun QueryContext.migrerFraArena(
+        kandidat: Migreringskandidat,
+        prisinformasjon: UpsertEnkeltplass.Prismodell,
+        norskIdent: NorskIdent,
+    ): Validated<GjennomforingEnkeltplass> = either {
+        val gjennomforing = kandidat.gjennomforing
         val prismodell = validerPrisinformasjon(prisinformasjon, gjennomforing.tiltakstype.tiltakskode).bind()
-        val kandidat = validerMigreringskandidat(gjennomforing, tiltakstyper).bind()
         val upsert = UpsertArenaEnkeltplass(
             id = gjennomforing.id,
             tiltakskode = gjennomforing.tiltakstype.tiltakskode,
