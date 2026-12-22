@@ -61,11 +61,14 @@ export function TilskuddBehandlingDetaljerPage() {
   const [godkjennModalOpen, setGodkjennModalOpen] = useState(false);
   const [errors, setErrors] = useState<FieldError[]>([]);
 
-  const godkjennMutation = useGodkjennTilskuddBehandling(gjennomforingId);
-  const returnerMutation = useReturnerTilskuddBehandling(gjennomforingId);
+  const godkjennMutation = useGodkjennTilskuddBehandling(behandling.id);
+  const returnerMutation = useReturnerTilskuddBehandling(behandling.id);
 
   function godkjenn() {
     godkjennMutation.mutate(behandling.id, {
+      onSuccess: () => {
+        setGodkjennModalOpen(false);
+      },
       onValidationError: (error: ValidationError) => setErrors(error.errors),
     });
   }
