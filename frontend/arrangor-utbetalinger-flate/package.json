@@ -48,6 +48,7 @@
     "html-react-parser": "6.1.10",
     "http-proxy-middleware": "4.2.2",
     "isbot": "5.2.5",
+    "jotai": "3.1.0",
     "morgan": "1.12.1",
     "msw": "3.0.9",
     "react": "19.2.8",

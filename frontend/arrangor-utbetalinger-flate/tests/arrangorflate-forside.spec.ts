@@ -23,6 +23,17 @@ test("Kan navigere til forsiden", async ({ page }) => {
   await sjekkUU(page);
 });
 
+test("Bevarer søk ved bytte av fane", async ({ page }) => {
+  await page.goto("/");
+
+  const search = page.getByRole("searchbox", { name: "Søk i utbetalinger" });
+  await search.fill("tiltakstekst");
+  await page.getByRole("tab", { name: "Historiske" }).click();
+  await page.getByRole("tab", { name: "Aktive" }).click();
+
+  await expect(search).toHaveValue("tiltakstekst");
+});
+
 test("Kan navigere gjennom hele innsendingen", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Start innsending" }).first().click();

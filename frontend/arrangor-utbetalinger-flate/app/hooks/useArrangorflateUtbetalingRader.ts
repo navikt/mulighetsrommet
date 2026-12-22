@@ -6,9 +6,11 @@ import {
   ArrangorflateFilterType,
   GetArrangorflateUtbetalingerData,
 } from "@arrangor-utbetalinger/api-client";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { queryClient } from "~/api/client";
 import { queryKeys } from "~/api/queryKeys";
+import { useAtom } from "jotai";
+import { sessionAtom } from "~/utils/session-atom";
 
 const PAGE_SIZE = 25;
 
@@ -34,13 +36,19 @@ function defaultFilter(type?: ArrangorflateFilterType): ArrangorflateUtbetalingF
   return base;
 }
 
-export function useArrangorflateUtbetalingRader(
-  initialFilter: Partial<ArrangorflateUtbetalingFilter>,
-) {
-  const [filter, setFilter] = useState<ArrangorflateUtbetalingFilter>({
-    ...defaultFilter(initialFilter.type),
-    ...initialFilter,
-  });
+const filterAtoms = {
+  [ArrangorflateFilterType.AKTIVE]: sessionAtom(
+    "arrangorflate-utbetaling-filter-aktive",
+    defaultFilter(ArrangorflateFilterType.AKTIVE),
+  ),
+  [ArrangorflateFilterType.HISTORISKE]: sessionAtom(
+    "arrangorflate-utbetaling-filter-historiske",
+    defaultFilter(ArrangorflateFilterType.HISTORISKE),
+  ),
+};
+
+export function useArrangorflateUtbetalingRader({ type }: { type: ArrangorflateFilterType }) {
+  const [filter, setFilter] = useAtom(filterAtoms[type]);
 
   const oppdaterSok = useCallback(
     (val: string) => {

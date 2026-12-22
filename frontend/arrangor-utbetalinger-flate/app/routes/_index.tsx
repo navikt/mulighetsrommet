@@ -81,7 +81,7 @@ function UtbetalingTabellContent({ type }: { type: ArrangorflateFilterType }) {
     setFilter,
     oppdaterSok,
   } = useArrangorflateUtbetalingRader({ type });
-  const [, setSok, clearSearch] = useTableSearch(oppdaterSok);
+  const [search, setSok, clearSearch] = useTableSearch(filter.sok ?? "", oppdaterSok);
   const sortKeyToParam: Record<string, ArrangorflateUtbetalingFilterOrderBy> = {
     tiltakNavn: ArrangorflateUtbetalingFilterOrderBy.TILTAK,
     arrangorNavn: ArrangorflateUtbetalingFilterOrderBy.ARRANGOR,
@@ -111,6 +111,7 @@ function UtbetalingTabellContent({ type }: { type: ArrangorflateFilterType }) {
           description="Tiltaksnavn, arrangør, periode, beløp"
           hideLabel={false}
           variant="simple"
+          value={search}
           onChange={setSok}
           onClear={clearSearch}
         />
@@ -141,7 +142,7 @@ function TilsagnTabellContent() {
     setFilter,
     updateSearch,
   } = useArrangorflateTilsagnRader();
-  const [, setSearch, clearSearch] = useTableSearch(updateSearch);
+  const [search, setSearch, clearSearch] = useTableSearch(filter.search ?? "", updateSearch);
 
   const paginationProps: PaginationProps = {
     hidden: !paginertTilsagnRader.pagination.totalPages,
@@ -172,6 +173,7 @@ function TilsagnTabellContent() {
           hideLabel={false}
           variant="simple"
           width="30rem"
+          value={search}
           onChange={setSearch}
           onClear={clearSearch}
         />
@@ -198,8 +200,8 @@ function TilsagnTabellContent() {
   );
 }
 
-function useTableSearch(updateSearch: (value: string) => void) {
-  const [search, setSearch] = useState("");
+function useTableSearch(initial: string, updateSearch: (value: string) => void) {
+  const [search, setSearch] = useState(initial);
   const debouncedSearch = useDebounce(search, 300);
 
   useEffect(() => {
