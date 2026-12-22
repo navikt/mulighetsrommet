@@ -6,39 +6,9 @@ import io.kotest.data.row
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
-import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.Tiltakskode
 
 class ArtskontokodeTest : FunSpec({
-    test("utleder artskontokode for Arena ut fra tiltakskode og oppstartstype") {
-        forAll(
-            row(
-                Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
-                Artskontokode.ARBEIDSMARKEDSOPPLAERING,
-                Artskontokode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
-            ),
-            row(
-                Tiltakskode.FAG_OG_YRKESOPPLAERING,
-                Artskontokode.FAG_OG_YRKESOPPLAERING,
-                Artskontokode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING,
-            ),
-            row(
-                Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                Artskontokode.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-            ),
-            row(
-                Tiltakskode.STUDIESPESIALISERING,
-                Artskontokode.STUDIESPESIALISERING,
-                Artskontokode.ENKELTPLASS_STUDIESPESIALISERING,
-            ),
-        ) { tiltakskode, gruppekode, enkeltplasskode ->
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.FELLES) shouldBe gruppekode
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.LOPENDE) shouldBe gruppekode
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.ENKELTPLASS) shouldBe enkeltplasskode
-        }
-    }
-
     test("prismodeller for enkeltplasser gir enkeltplass-artskontokode") {
         forAll(
             row(
@@ -104,9 +74,7 @@ class ArtskontokodeTest : FunSpec({
             row(Tiltakskode.HOYERE_UTDANNING),
             row(Tiltakskode.EKSPERTBISTAND),
         ) { tiltakskode ->
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.FELLES).shouldBeNull()
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.LOPENDE).shouldBeNull()
-            utledArtskontokode(tiltakskode, GjennomforingOppstartstype.ENKELTPLASS).shouldBeNull()
+            utledArtskontokode(tiltakskode, PrismodellType.ANNEN_AVTALT_PRIS).shouldBeNull()
             utledArtskontokode(tiltakskode, PrismodellType.TILSAGN_PER_DELTAKER).shouldBeNull()
             utledArtskontokode(tiltakskode, PrismodellType.ANSKAFFET_ENKELTPLASS).shouldBeNull()
             utledArtskontokode(tiltakskode, PrismodellType.INGEN_KOSTNADER).shouldBeNull()
