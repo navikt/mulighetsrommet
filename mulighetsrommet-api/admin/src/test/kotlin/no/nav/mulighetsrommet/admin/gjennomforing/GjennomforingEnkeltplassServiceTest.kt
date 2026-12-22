@@ -58,7 +58,6 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
-import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
@@ -141,7 +140,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
     )
 
     fun createService(
-        features: Map<Tiltakskode, Set<TiltakstypeFeature>> = mapOf(),
         personaliaPort: PersonaliaPort = mockk {
             coEvery { getPersonaliaAsSystem(any()) } answers { personalia(firstArg()) }
             coEvery { getPersonalia(any(), ansattContext.accessType) } answers { personalia(firstArg()) }
@@ -150,11 +148,9 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         return GjennomforingEnkeltplassService(
             db = database.admin,
             personaliaPort = personaliaPort,
-            tiltakstyper = TiltakstypeService(TiltakstypeService.Config(features), database.admin),
+            tiltakstyper = TiltakstypeService(db = database.admin),
         )
     }
-
-    val migrert = mapOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT))
 
     val opprettetAv = NavAnsattFixture.DonaldDuck.navIdent
     val besluttetAv = NavAnsattFixture.MikkeMus.navIdent
@@ -409,7 +405,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         }
 
         test("bevarer datoer og status satt av updateFromDeltaker") {
-            val service = createService(migrert)
+            val service = createService()
             val soktInn = createRequest()
 
             service.opprettUtkast(soktInn, opprettetAv).shouldBeRight().should { (gjennomforing) ->
@@ -759,35 +755,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             }
         }
 
-        context("når tiltakstype ikke er migrert") {
-            test("oppdaterer ikke gjennomføring") {
-                val deltaker = DeltakerFixtures.createDeltaker(
-                    gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
-                    status = DeltakerStatusType.DELTAR,
-                    startDato = LocalDate.of(2026, 1, 1),
-                    sluttDato = LocalDate.of(2026, 6, 1),
-                )
-
-                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
-
-                gjennomforing.startDato shouldBe GjennomforingFixtures.EnkelAmo.startDato
-                gjennomforing.sluttDato shouldBe GjennomforingFixtures.EnkelAmo.sluttDato
-                gjennomforing.status.type shouldBe GjennomforingFixtures.EnkelAmo.status
-            }
-
-            test("publiserer ikke til kafka") {
-                val deltaker = DeltakerFixtures.createDeltaker(
-                    gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
-                    status = DeltakerStatusType.DELTAR,
-                )
-
-                service.updateFromDeltaker(deltaker, norskIdent)
-
-                publiserteGjennomforinger().shouldBeEmpty()
-            }
-        }
-
-        context("når tiltakstype er migrert") {
+        context("oppdatering fra deltakelse") {
             test("setter status FEILREGISTRERT og fjerner deltakerens datoer og deltidsprosent") {
                 val deltaker = DeltakerFixtures.createDeltaker(
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
@@ -796,7 +764,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     endretTidspunkt = Instant.parse("2025-03-01T12:00:00Z"),
                     deltakelsesprosent = 60f,
                 )
-                val service = createService(migrert)
                 service.updateFromDeltaker(deltaker, norskIdent)
 
                 val (gjennomforing) = service.updateFromDeltaker(
@@ -819,7 +786,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.FULLFORT,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Fullfort
             }
@@ -835,7 +802,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     ),
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.deltidsprosent shouldBe 60.0
             }
@@ -846,7 +813,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     status = DeltakerStatusType.DELTAR,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.deltidsprosent.shouldBeNull()
             }
@@ -860,7 +827,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         sluttDato = LocalDate.of(2025, 11, 30),
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode er oppdatert på deltakelsen")
                 }
@@ -873,7 +840,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         sluttDato = GjennomforingFixtures.EnkelAmo.sluttDato,
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Status er oppdatert på deltakelsen")
                 }
@@ -887,7 +854,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         deltakelsesprosent = 75.0,
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Deltidsprosent er oppdatert på deltakelsen")
                 }
@@ -900,7 +867,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         sluttDato = LocalDate.of(2025, 11, 30),
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode og status er oppdatert på deltakelsen")
                 }
@@ -914,7 +881,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         deltakelsesprosent = 75.0,
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode og deltidsprosent er oppdatert på deltakelsen")
                 }
@@ -928,7 +895,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         deltakelsesprosent = 75.0,
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Status og deltidsprosent er oppdatert på deltakelsen")
                 }
@@ -942,7 +909,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         deltakelsesprosent = 75.0,
                     )
 
-                    createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                    service.updateFromDeltaker(deltaker, norskIdent)
 
                     endringshistorikk(GjennomforingFixtures.EnkelAmo.id) shouldContainExactly listOf("Periode, status og deltidsprosent er oppdatert på deltakelsen")
                 }
@@ -959,7 +926,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     sluttDato = sluttDato,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                val (gjennomforing) = service.updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.startDato shouldBe startDato
                 gjennomforing.sluttDato shouldBe sluttDato
@@ -973,8 +940,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     gjennomforingId = GjennomforingFixtures.EnkelAmo.id,
                     status = DeltakerStatusType.DELTAR,
                 )
-
-                val service = createService(migrert)
 
                 service.updateFromDeltaker(deltaker, norskIdent)
 
@@ -1753,7 +1718,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     deltakere = listOf(lagretDeltaker),
                 ).let { domain -> database.run { domain.initialize() } }
 
-                val service = createService(migrert)
+                val service = createService()
 
                 val deltakerAvbrutt = DeltakerFixtures.createDeltaker(
                     id = lagretDeltaker.id,
@@ -1790,7 +1755,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     endretTidspunkt = tidligereEndretTidspunkt,
                 )
 
-                val (gjennomforing) = createService(migrert).updateFromDeltaker(deltaker, norskIdent)
+                val (gjennomforing) = createService().updateFromDeltaker(deltaker, norskIdent)
 
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Deltar
             }
@@ -1801,7 +1766,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     row(DeltakerStatusType.AVBRUTT_UTKAST),
                     row(DeltakerStatusType.FEILREGISTRERT),
                 ) { deltakerStatus ->
-                    val service = createService(migrert)
+                    val service = createService()
                     val soktInn = createRequest()
                     val behandling = behandling(opprettetAv)
 
@@ -1828,7 +1793,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     row(DeltakerStatusType.AVBRUTT_UTKAST),
                     row(DeltakerStatusType.FEILREGISTRERT),
                 ) { deltakerStatus ->
-                    val service = createService(migrert)
+                    val service = createService()
                     val soktInn = createRequest()
                     val behandling = behandling(opprettetAv)
 
@@ -1861,7 +1826,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     row(DeltakerStatusType.AVBRUTT_UTKAST),
                     row(DeltakerStatusType.FEILREGISTRERT),
                 ) { deltakerStatus ->
-                    val service = createService(migrert)
+                    val service = createService()
                     val soktInn = createRequest()
                     val okonomiBehandling = behandling(opprettetAv)
 
@@ -1896,7 +1861,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     row(DeltakerStatusType.AVBRUTT_UTKAST),
                     row(DeltakerStatusType.FEILREGISTRERT),
                 ) { deltakerStatus ->
-                    val service = createService(migrert)
+                    val service = createService()
                     val soktInn = createRequest()
                     val okonomiBehandling = behandling(opprettetAv)
 
@@ -1963,7 +1928,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 sluttDato = null,
                 endretTidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
             )
-            val service = createService(migrert)
+            val service = createService()
 
             beforeEach {
                 database.run { this.deltaker.save(deltaker) }
@@ -2019,7 +1984,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             test("beholder ARENA når gjennomføringen ikke har noen deltakere") {
                 database.run { this.deltaker.delete(deltaker.id) }
-                val service = createService(migrert, mockk())
+                val service = createService(mockk())
 
                 service.migrerEnkeltplassTilGodkjenning(
                     gjennomforingId = arena.id,
@@ -2043,7 +2008,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 sluttDato = LocalDate.of(2026, 12, 31),
                 endretTidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
             )
-            val service = createService(migrert)
+            val service = createService()
 
             beforeEach {
                 database.run { this.deltaker.save(deltaker) }
@@ -2064,11 +2029,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         ),
                     )
                 }
-                val hoyereUtdanningService = createService(
-                    mapOf(Tiltakskode.HOYERE_UTDANNING to setOf(TiltakstypeFeature.MIGRERT)),
-                )
 
-                hoyereUtdanningService.migrerEnkeltplass(
+                service.migrerEnkeltplass(
                     MigrerEnkeltplass(
                         hoyereUtdanning.id,
                         UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2195,7 +2157,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     personaliaPort.getPersonalia(deltaker.id, ansattContext.accessType)
                 } returns personalia(deltaker.id).copy(avvistGrunn = AvvistGrunn.AVVIST_HABILITET)
 
-                createService(migrert, personaliaPort).migrerEnkeltplass(
+                createService(personaliaPort).migrerEnkeltplass(
                     MigrerEnkeltplass(
                         arena.id,
                         UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2214,7 +2176,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 } throws IllegalArgumentException("Fant ikke personalia")
 
                 shouldThrow<IllegalArgumentException> {
-                    createService(migrert, personaliaPort).migrerEnkeltplass(
+                    createService(personaliaPort).migrerEnkeltplass(
                         MigrerEnkeltplass(
                             arena.id,
                             UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2297,7 +2259,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             )
             database.run { this.deltaker.save(deltaker) }
 
-            val resultat = createService(migrert).migrerEnkeltplass(
+            val resultat = createService().migrerEnkeltplass(
                 MigrerEnkeltplass(
                     arena.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2323,7 +2285,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             )
             database.run { this.deltaker.save(deltaker) }
 
-            createService(migrert).migrerEnkeltplass(
+            createService().migrerEnkeltplass(
                 MigrerEnkeltplass(
                     arena.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2339,7 +2301,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         }
 
         test("beholder ARENA når gjennomføringen ikke har noen deltakere") {
-            val service = createService(migrert, mockk())
+            val service = createService(mockk())
 
             service.migrerEnkeltplass(
                 MigrerEnkeltplass(
@@ -2377,7 +2339,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
             }
 
-            createService(migrert, mockk<PersonaliaPort>()).migrerEnkeltplass(
+            createService(mockk<PersonaliaPort>()).migrerEnkeltplass(
                 MigrerEnkeltplass(
                     arena.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2391,30 +2353,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             database.run {
                 gjennomforing.getGjennomforing(arena.id).shouldBeTypeOf<GjennomforingArena>()
             }
-        }
-
-        test("migrerer ikke før tiltakstypen er migrert") {
-            database.run {
-                deltaker.save(
-                    DeltakerFixtures.createDeltaker(
-                        gjennomforingId = arena.id,
-                        startDato = LocalDate.of(2026, 1, 1),
-                        sluttDato = null,
-                        endretTidspunkt = Instant.parse("2026-01-02T10:00:00Z"),
-                    ),
-                )
-            }
-
-            createService().migrerEnkeltplass(
-                MigrerEnkeltplass(
-                    arena.id,
-                    UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
-                    begrunnelse = "Utgifter til opplæring er vurdert",
-                ),
-                ansattContext,
-            ) shouldBeLeft MigrerEnkeltplassError.Valideringsfeil(
-                listOf(FieldError.of("Tiltakstypen er ikke migrert")),
-            )
         }
 
         test("returnerer valideringsfeil for avtalebasert gjennomføring") {
@@ -2432,7 +2370,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
             }
 
-            createService(migrert).migrerEnkeltplass(
+            createService().migrerEnkeltplass(
                 MigrerEnkeltplass(
                     GjennomforingFixtures.Oppfolging1.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2458,7 +2396,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
             }
 
-            createService(migrert).migrerEnkeltplass(
+            createService().migrerEnkeltplass(
                 MigrerEnkeltplass(
                     annen.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),
@@ -2484,7 +2422,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
             }
 
-            createService(migrert).migrerEnkeltplass(
+            createService().migrerEnkeltplass(
                 MigrerEnkeltplass(
                     arena.id,
                     UpsertEnkeltplass.Prismodell.Anskaffelse(4200),

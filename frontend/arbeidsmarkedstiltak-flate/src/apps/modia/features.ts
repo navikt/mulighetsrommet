@@ -1,6 +1,5 @@
 import {
   TiltakstypeEgenskap,
-  TiltakstypeFeature,
   VeilederflateTiltak,
   VeilederflateTiltakstype,
 } from "@arbeidsmarkedstiltak/api-client";
@@ -21,19 +20,5 @@ export function isOppskrifterEnabled(tiltak: VeilederflateTiltak): boolean {
 }
 
 export function kanOppretteEnkeltplass(tiltakstype: VeilederflateTiltakstype) {
-  return (
-    harFeature(tiltakstype, TiltakstypeFeature.MIGRERT) &&
-    harEgenskap(tiltakstype, TiltakstypeEgenskap.STOTTER_ENKELTPLASSER)
-  );
-}
-
-function harFeature(tiltakstype: VeilederflateTiltakstype, feature: TiltakstypeFeature): boolean {
-  return tiltakstype.features.includes(feature);
-}
-
-function harEgenskap(
-  tiltakstype: VeilederflateTiltakstype,
-  egenskap: TiltakstypeEgenskap,
-): boolean {
-  return tiltakstype.egenskaper.includes(egenskap);
+  return tiltakstype.egenskaper.includes(TiltakstypeEgenskap.STOTTER_ENKELTPLASSER);
 }

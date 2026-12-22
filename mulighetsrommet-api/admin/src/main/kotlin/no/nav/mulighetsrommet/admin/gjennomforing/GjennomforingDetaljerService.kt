@@ -153,8 +153,7 @@ class GjennomforingDetaljerService(
         val ansatt = repository.navAnsatt.get(navIdent) ?: return@session emptySet()
         setOfNotNull(
             GjennomforingHandling.MIGRER_ENKELTPLASS.takeIf {
-                OkonomiAuthorization.erSaksbehandlerEnkeltplass(ansatt).isRight() &&
-                    tiltakskoderForArenaMigrering.any(tiltakstypeService::erMigrert)
+                OkonomiAuthorization.erSaksbehandlerEnkeltplass(ansatt).isRight()
             },
         )
     }

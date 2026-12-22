@@ -9,7 +9,6 @@ import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
-import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
@@ -29,7 +28,6 @@ import java.util.UUID
 class GjennomforingRequestKafkaConsumer(
     private val db: AdminDatabase,
     private val arrangorer: SyncArrangorUseCase,
-    private val tiltakstyper: TiltakstypeService,
     private val enkeltplasser: GjennomforingEnkeltplassService,
 ) : KafkaTopicConsumer<UUID, JsonElement>(
     uuidDeserializer(),
@@ -78,9 +76,6 @@ class GjennomforingRequestKafkaConsumer(
     }
 
     private fun validateTiltakskode(tiltakskode: Tiltakskode, gjennomforingId: UUID) {
-        require(tiltakstyper.erMigrert(tiltakskode)) {
-            "Enkeltplass kan bare opprettes når tiltakstypen er migrert, gjennomforingId: $gjennomforingId, tiltakskode: $tiltakskode"
-        }
         require(tiltakskode.harEgenskap(TiltakstypeEgenskap.STOTTER_ENKELTPLASSER)) {
             "Enkeltplass kan bare opprettes for tiltakstyper med støtte for enkeltplasser, gjennomforingId: $gjennomforingId, tiltakskode: $tiltakskode"
         }

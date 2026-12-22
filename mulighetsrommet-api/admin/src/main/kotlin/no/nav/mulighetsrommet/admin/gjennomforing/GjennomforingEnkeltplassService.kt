@@ -291,10 +291,6 @@ class GjennomforingEnkeltplassService(
         val norskIdent = norskIdent.takeIf { !deltaker.erFeilregistrert() }
         updateFreeTextSearch(enkeltplass.gjennomforing, norskIdent)
 
-        if (!tiltakstyper.erMigrert(enkeltplass.gjennomforing.tiltakstype.tiltakskode)) {
-            return@transaction enkeltplass
-        }
-
         enkeltplass
             .oppdaterFraDeltakelse(deltaker.toDeltakelse())
             .map { lagre(it, Tiltaksadministrasjon) }
@@ -405,7 +401,7 @@ class GjennomforingEnkeltplassService(
         ensure(gjennomforing is GjennomforingArena) {
             FieldError.of("Gjennomføringen er ikke av typen Arena").nel()
         }
-        validerMigreringskandidat(gjennomforing, tiltakstyper).bind()
+        validerMigreringskandidat(gjennomforing).bind()
     }
 
     private fun QueryContext.migrerFraArena(
