@@ -1,6 +1,7 @@
 package no.nav.mulighetsrommet.admin.gjennomforing
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.nel
 import arrow.core.raise.Raise
 import arrow.core.raise.either
@@ -98,6 +99,8 @@ class ArenaEnkeltplassDtoQuery(
     private fun QueryContext.finnMigreringskandidat(id: UUID): Migreringskandidat? {
         val gjennomforing = repository.gjennomforing.getGjennomforing(id) as? GjennomforingArena
             ?: return null
-        return validerMigreringskandidat(gjennomforing, tiltakstyper).getOrNull()
+        return validerMigreringskandidat(gjennomforing, tiltakstyper)
+            .flatMap { it.validerManuellMigrering() }
+            .getOrNull()
     }
 }
