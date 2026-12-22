@@ -54,20 +54,20 @@ export function useValidateTilskuddBehandling() {
   });
 }
 
-export function useGodkjennTilskuddBehandling(gjennomforingId: string) {
+export function useGodkjennTilskuddBehandling(behandlingId: string) {
   const queryClient = useQueryClient();
 
   return useApiMutation<unknown, ProblemDetail, string>({
     mutationFn: (id) => TilskuddBehandlingService.godkjennTilskuddBehandling({ path: { id } }),
     async onSuccess() {
       await queryClient.invalidateQueries({
-        queryKey: QueryKeys.tilskuddBehandlinger(gjennomforingId),
+        queryKey: QueryKeys.tilskuddBehandling(behandlingId),
       });
     },
   });
 }
 
-export function useReturnerTilskuddBehandling(gjennomforingId: string) {
+export function useReturnerTilskuddBehandling(behandlingId: string) {
   const queryClient = useQueryClient();
 
   return useApiMutation<
@@ -79,7 +79,7 @@ export function useReturnerTilskuddBehandling(gjennomforingId: string) {
       TilskuddBehandlingService.returnerTilskuddBehandling({ path: { id }, body }),
     async onSuccess() {
       await queryClient.invalidateQueries({
-        queryKey: QueryKeys.tilskuddBehandlinger(gjennomforingId),
+        queryKey: QueryKeys.tilskuddBehandling(behandlingId),
       });
     },
   });
