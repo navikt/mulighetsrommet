@@ -58,6 +58,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
+import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
@@ -144,11 +145,12 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             coEvery { getPersonaliaAsSystem(any()) } answers { personalia(firstArg()) }
             coEvery { getPersonalia(any(), ansattContext.accessType) } answers { personalia(firstArg()) }
         },
+        features: Map<Tiltakskode, Set<TiltakstypeFeature>> = emptyMap(),
     ): GjennomforingEnkeltplassService {
         return GjennomforingEnkeltplassService(
             db = database.admin,
             personaliaPort = personaliaPort,
-            tiltakstyper = TiltakstypeService(db = database.admin),
+            tiltakstyper = TiltakstypeService(TiltakstypeService.Config(features), database.admin),
         )
     }
 
@@ -193,6 +195,54 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 .shouldBeTypeOf<TiltaksgjennomforingV2Dto.Enkeltplass>()
             record.key.decodeToString() shouldBe gjennomforing.id.toString()
             gjennomforing
+        }
+    }
+
+    context("opprettelse etter utfasing av tiltakstyper") {
+        val service = createService(
+            features = mapOf(
+                Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.UTFASET),
+                Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING to setOf(TiltakstypeFeature.UTFASET),
+                Tiltakskode.HOYERE_UTDANNING to setOf(TiltakstypeFeature.MIGRERT),
+            ),
+        )
+
+        test("avviser nye utkast for utfaset enkeltplass AMO") {
+            val utkast = createRequest().copy(tiltakskode = Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING)
+
+            service.opprettUtkast(utkast, opprettetAv)
+                .shouldBeLeft(listOf(FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset")))
+
+            service.get(utkast.id).shouldBeNull()
+        }
+
+        test("kan behandle utkast på nytt og søke inn etter at tiltakstypen er utfaset") {
+            val utkast = createRequest().copy(tiltakskode = Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING)
+            val forUtfasing = createService()
+            forUtfasing.opprettUtkast(utkast, opprettetAv).shouldBeRight()
+
+            service.opprettUtkast(utkast, opprettetAv).shouldBeRight().gjennomforing.id shouldBe utkast.id
+            service.soktInn(utkast, behandling(opprettetAv)).shouldBeRight()
+
+            service.get(utkast.id).shouldNotBeNull().okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+        }
+
+        test("avviser innsøk uten utkast for utfaset enkeltplass fag- og yrkesopplæring") {
+            val innsok = createRequest().copy(tiltakskode = Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING)
+
+            service.soktInn(innsok, behandling(opprettetAv))
+                .shouldBeLeft(listOf(FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset")))
+
+            service.get(innsok.id).shouldBeNull()
+        }
+
+        test("oppretter fortsatt utkast for høyere utdanning") {
+            database.run { tiltakstype.save(TiltakstypeFixtures.HoyereUtdanning) }
+            val utkast = createRequest().copy(tiltakskode = Tiltakskode.HOYERE_UTDANNING)
+
+            service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
+
+            service.get(utkast.id).shouldNotBeNull().gjennomforing.tiltakstype.tiltakskode shouldBe Tiltakskode.HOYERE_UTDANNING
         }
     }
 

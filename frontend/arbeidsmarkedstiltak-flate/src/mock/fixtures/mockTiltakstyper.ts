@@ -191,8 +191,8 @@ export const mockTiltakstyper: { [name: string]: VeilederflateTiltakstype } = {
     tiltakskode: Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING,
     system: TiltakstypeSystem.TILTAKSADMINISTRASJON,
     tiltaksgruppe: "Opplæring",
-    features: [],
-    egenskaper: [],
+    features: [TiltakstypeFeature.MIGRERT, TiltakstypeFeature.UTFASET],
+    egenskaper: [TiltakstypeEgenskap.STOTTER_ENKELTPLASSER],
     faneinnhold: {
       forHvem: [
         {
@@ -1429,8 +1429,8 @@ export const mockTiltakstyper: { [name: string]: VeilederflateTiltakstype } = {
   },
   enkeltplass_amo: {
     tiltaksgruppe: "Opplæring",
-    features: [],
-    egenskaper: [],
+    features: [TiltakstypeFeature.MIGRERT, TiltakstypeFeature.UTFASET],
+    egenskaper: [TiltakstypeEgenskap.STOTTER_ENKELTPLASSER],
     innsatsgrupper: [
       Innsatsgruppe.TRENGER_VEILEDNING,
       Innsatsgruppe.TRENGER_VEILEDNING_NEDSATT_ARBEIDSEVNE,

@@ -118,6 +118,10 @@ class GjennomforingEnkeltplassService(
             return@transaction enkeltplass.right()
         }
 
+        if (tiltakstyper.erUtfaset(utkast.tiltakskode)) {
+            return@transaction FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset").nel().left()
+        }
+
         upsert(utkast.toUpsert())
             .also { upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering) }
             .also { updateFreeTextSearch(it, norskIdent = null) }
@@ -129,6 +133,10 @@ class GjennomforingEnkeltplassService(
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
         commands.gjennomforing.acquireLock(soktInn.id)
         val enkeltplass = getEnkeltplass(soktInn.id)
+
+        if (enkeltplass == null && tiltakstyper.erUtfaset(soktInn.tiltakskode)) {
+            return@transaction FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset").nel().left()
+        }
 
         when {
             enkeltplass == null -> upsert(soktInn.toUpsert())

@@ -57,8 +57,8 @@ val ApplicationConfigProd = AppConfig(
 
                 Tiltakskode.TILRETTELAGT_ARBEID_ORDINAER to admin + modia,
 
-                Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to admin + modia + migrert,
-                Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING to admin + modia + migrert,
+                Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to admin + modia + migrert + utfaset,
+                Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING to admin + modia + migrert + utfaset,
                 Tiltakskode.HOYERE_UTDANNING to admin + modia + migrert,
 
                 Tiltakskode.ARBEIDSTRENING to admin + modia,
