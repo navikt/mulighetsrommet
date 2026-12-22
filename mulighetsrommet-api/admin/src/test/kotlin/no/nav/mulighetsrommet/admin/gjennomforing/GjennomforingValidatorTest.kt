@@ -20,6 +20,7 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
@@ -32,6 +33,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Tiltak
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.model.Avtaletype
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
@@ -39,6 +41,7 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.SakarkivNummer
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.Validated
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -452,14 +455,21 @@ class GjennomforingValidatorTest : FunSpec({
         }
     }
 
-    context("når gjennonmføring allerede eksisterer") {
+    fun deltaker(status: DeltakerStatusType) = DeltakerFixtures.createDeltaker(
+        gjennomforingId = request.id,
+        status = status,
+        startDato = LocalDate.of(2026, 1, 1),
+        sluttDato = null,
+        endretTidspunkt = Instant.parse("2026-01-01T00:00:00Z"),
+    )
+
+    context("når gjennomføring allerede eksisterer") {
         val gjennomforing = GjennomforingValidator.Context.Gjennomforing(
             arrangorId = ArrangorFixtures.underenhet1.id,
             status = GjennomforingStatusType.GJENNOMFORES,
             oppstart = GjennomforingOppstartstype.LOPENDE,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
-            antallDeltakere = 0,
-            harDeltakelse = false,
+            deltakere = emptyList(),
             harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
@@ -496,15 +506,24 @@ class GjennomforingValidatorTest : FunSpec({
         }
 
         test("deltakelse sperrer bytte til tilsagn per deltaker") {
+            val deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART), deltaker(DeltakerStatusType.DELTAR))
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(antallDeltakere = 1, harDeltakelse = true)),
+                ctx.copy(previous = gjennomforing.copy(deltakere = deltakere)),
             ).shouldBeLeft().shouldContain(
                 FieldError(
                     "/prismodellId",
                     "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi én eller flere har deltatt på gjennomføringen.",
                 ),
             )
+        }
+
+        test("deltakere som venter på oppstart sperrer ikke bytte til tilsagn per deltaker") {
+            val deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART))
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
+                ctx.copy(previous = gjennomforing.copy(deltakere = deltakere)),
+            ).shouldBeRight()
         }
 
         test("skal godta å beholde prismodell tilsagn per deltaker") {
@@ -643,8 +662,7 @@ class GjennomforingValidatorTest : FunSpec({
             status = GjennomforingStatusType.GJENNOMFORES,
             oppstart = GjennomforingOppstartstype.FELLES,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
-            antallDeltakere = 4,
-            harDeltakelse = true,
+            deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART)),
             harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )

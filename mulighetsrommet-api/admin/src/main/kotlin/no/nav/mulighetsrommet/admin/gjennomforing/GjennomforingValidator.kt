@@ -6,6 +6,7 @@ import no.nav.mulighetsrommet.admin.arrangor.ArrangorDto
 import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
+import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
@@ -50,8 +51,7 @@ object GjennomforingValidator {
             val status: GjennomforingStatusType,
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
-            val antallDeltakere: Int,
-            val harDeltakelse: Boolean,
+            val deltakere: List<Deltaker>,
             val harTilsagn: Boolean,
             val prismodell: Prismodell,
         )
@@ -165,7 +165,7 @@ object GjennomforingValidator {
         val blirTilsagnPerDeltaker = valgtPrismodell is Prismodell.TilsagnPerDeltaker
         if (valgtPrismodell != null && varTilsagnPerDeltaker != blirTilsagnPerDeltaker) {
             val navn = PrismodellType.TILSAGN_PER_DELTAKER.navn
-            validate(!ctx.previous.harDeltakelse) {
+            validate(ctx.previous.deltakere.none { it.harDeltatt() }) {
                 FieldError.of(
                     "Du kan ikke bytte til eller fra «$navn» fordi én eller flere har deltatt på gjennomføringen.",
                     GjennomforingDetaljerRequest::prismodellId,
@@ -190,13 +190,13 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::sluttDato,
             )
         }
-        validate(ctx.previous.antallDeltakere <= 0 || request.oppstart == ctx.previous.oppstart) {
+        validate(ctx.previous.deltakere.isEmpty() || request.oppstart == ctx.previous.oppstart) {
             FieldError.of(
                 "Oppstartstype kan ikke endres fordi det er deltakere koblet til gjennomføringen",
                 GjennomforingDetaljerRequest::oppstart,
             )
         }
-        validate(ctx.previous.antallDeltakere <= 0 || request.pameldingType == ctx.previous.pameldingType) {
+        validate(ctx.previous.deltakere.isEmpty() || request.pameldingType == ctx.previous.pameldingType) {
             FieldError.of(
                 "Påmeldingstype kan ikke endres fordi det er deltakere koblet til gjennomføringen",
                 GjennomforingDetaljerRequest::pameldingType,
