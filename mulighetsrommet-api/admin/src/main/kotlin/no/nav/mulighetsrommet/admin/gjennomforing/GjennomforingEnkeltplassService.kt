@@ -26,6 +26,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassEndring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing
@@ -46,7 +47,6 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.model.Agent
-import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import no.nav.mulighetsrommet.model.NOK
@@ -292,21 +292,10 @@ class GjennomforingEnkeltplassService(
             return@transaction enkeltplass
         }
 
-        val upsert = deltaker.toUpsert(enkeltplass.gjennomforing)
-        if (!harEnkeltplassEndringer(upsert, enkeltplass.gjennomforing)) {
-            return@transaction enkeltplass
-        }
-
-        publishTiltaksgjennomforingV2ToKafka(upsert(upsert))
-        getEnkeltplassOrError(deltaker.gjennomforingId)
-            .avbrytGodkjenningHvisNodvendig()
+        enkeltplass
+            .oppdaterFraDeltakelse(deltaker.toDeltakelse())
             .map { lagre(it, Tiltaksadministrasjon) }
-            .getOrElse { error("Klarte ikke avbryte godkjenning av økonomi for enkeltplass: $it") }
-        logEndring(
-            endringsloggFraDeltakelse(upsert, enkeltplass.gjennomforing),
-            deltaker.gjennomforingId,
-            Tiltaksadministrasjon,
-        )
+            .getOrElse { error("Klarte ikke oppdatere enkeltplass fra deltakelse: $it") }
     }
 
     fun get(id: UUID): Enkeltplass? = db.session {
@@ -425,7 +414,7 @@ class GjennomforingEnkeltplassService(
             tiltakskode = gjennomforing.tiltakstype.tiltakskode,
             arrangorId = gjennomforing.arrangor.id,
             navn = gjennomforing.navn,
-            status = toGjennomforingEnkeltplassStatus(kandidat.deltaker.status.type),
+            status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(kandidat.deltaker.status.type),
             startDato = kandidat.deltaker.startDato,
             sluttDato = kandidat.deltaker.sluttDato,
             deltidsprosent = kandidat.deltaker.deltakelsesprosent?.toDouble(),
@@ -438,32 +427,6 @@ class GjennomforingEnkeltplassService(
         upsert(upsert)
             .also { updateFreeTextSearch(it, norskIdent) }
             .also { publishTiltaksgjennomforingV2ToKafka(it) }
-    }
-
-    private fun endringsloggFraDeltakelse(
-        upsert: UpsertArenaEnkeltplass,
-        gjennomforing: GjennomforingEnkeltplass,
-    ): String {
-        val muligeEndringer = listOfNotNull(
-            "periode".takeIf { upsert.startDato != gjennomforing.startDato || upsert.sluttDato != gjennomforing.sluttDato },
-            "status".takeIf { upsert.status != gjennomforing.status },
-            "deltidsprosent".takeIf { upsert.deltidsprosent != gjennomforing.deltidsprosent },
-        )
-        // Vi er garantert at minst en av disser er forskjellig etter harEnkeltplassEndringer-sjekken,
-        // Hvis det ikke lengre er tilfellet, burde man se på dette på nytt
-        require(muligeEndringer.isNotEmpty())
-        val forsteEndring = muligeEndringer[0].replaceFirstChar { it.uppercase() }
-        val endringer = when (muligeEndringer.size) {
-            1 -> forsteEndring
-
-            2 -> "$forsteEndring og ${muligeEndringer[1]}"
-
-            else -> {
-                val andreEndring = muligeEndringer.drop(1).dropLast(1).joinToString(", ")
-                "$forsteEndring, $andreEndring og ${muligeEndringer.last()}"
-            }
-        }
-        return "$endringer er oppdatert på deltakelsen"
     }
 
     context(errors: Raise<EnkeltplassBeslutningError>)
@@ -547,30 +510,32 @@ class GjennomforingEnkeltplassService(
         val gjennomforingId = endring.enkeltplass.gjennomforing.id
         return endring.hendelser
             .mapNotNull { hendelse ->
-                publiser(hendelse)
+                publiser(gjennomforingId, hendelse)
                 endringstekst(hendelse)?.let { logEndring(it, gjennomforingId, endretAv) }
             }
             .lastOrNull()
             ?: endring.enkeltplass
     }
 
-    private fun QueryContext.publiser(hendelse: EnkeltplassHendelse) {
+    private fun QueryContext.publiser(gjennomforingId: UUID, hendelse: EnkeltplassHendelse) {
         when (hendelse) {
             is EnkeltplassHendelse.SendtTilGodkjenning,
             -> publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.OkonomiEndret -> {
                 publishSendtTilBehandling(hendelse.totrinnskontroll, hendelse.prismodell)
-                publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
+                publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
             }
 
             is EnkeltplassHendelse.Returnert,
+            -> publishPrisinformasjonReturnert(hendelse.totrinnskontroll, hendelse.prismodell)
+
             is EnkeltplassHendelse.Tilbakekalt,
             -> publishPrisinformasjonReturnert(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.Godkjent -> {
                 publishPrisinformasjonGodkjent(hendelse.totrinnskontroll, hendelse.prismodell)
-                publishTiltaksgjennomforingV2ToKafka(hendelse.totrinnskontroll.entityId)
+                publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
             }
 
             is EnkeltplassHendelse.SattPaVent,
@@ -578,6 +543,9 @@ class GjennomforingEnkeltplassService(
 
             is EnkeltplassHendelse.OkonomiOpprettet,
             -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
+
+            is EnkeltplassHendelse.DeltakelseOppdatert,
+            -> publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         }
     }
 
@@ -607,6 +575,21 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
 
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
+
+        is EnkeltplassHendelse.DeltakelseOppdatert -> {
+            val felter = Endring.entries.filter { it in endringer }.map {
+                when (it) {
+                    Endring.PERIODE -> "periode"
+                    Endring.STATUS -> "status"
+                    Endring.DELTIDSPROSENT -> "deltidsprosent"
+                }
+            }
+            val opplisting = when (felter.size) {
+                1 -> felter.single()
+                else -> "${felter.dropLast(1).joinToString(", ")} og ${felter.last()}"
+            }
+            "${opplisting.replaceFirstChar { it.uppercase() }} er oppdatert på deltakelsen"
+        }
     }
 
     private fun QueryContext.getEnkeltplass(id: UUID): Enkeltplass? {
@@ -786,95 +769,9 @@ private fun UpsertEnkeltplass.toUpsert(gjennomforing: GjennomforingEnkeltplass? 
     arenaAnsvarligEnhet = gjennomforing?.arena?.ansvarligNavEnhet,
 )
 
-private fun Deltaker.toUpsert(
-    gjennomforing: GjennomforingEnkeltplass,
-): UpsertArenaEnkeltplass {
-    val deltakelse = takeUnless { it.erFeilregistrert() }
-    return UpsertArenaEnkeltplass(
-        id = gjennomforing.id,
-        tiltakskode = gjennomforing.tiltakstype.tiltakskode,
-        arrangorId = gjennomforing.arrangor.id,
-        navn = gjennomforing.navn,
-        prismodell = toUpsertPrismodell(gjennomforing.prismodell),
-        ansvarligEnhet = gjennomforing.ansvarligEnhet.enhetsnummer,
-        arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
-        arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
-        antallPlasser = gjennomforing.antallPlasser,
-        startDato = deltakelse?.startDato,
-        sluttDato = deltakelse?.sluttDato,
-        status = toGjennomforingEnkeltplassStatus(status.type),
-        deltidsprosent = deltakelse?.deltakelsesprosent?.toDouble(),
-    )
-}
-
-private fun toUpsertPrismodell(prismodell: Prismodell): UpsertEnkeltplass.Prismodell = when (prismodell) {
-    is Prismodell.AnskaffetEnkeltplass -> UpsertEnkeltplass.Prismodell.Anskaffelse(prismodell.totalbelop.belop)
-
-    is Prismodell.IngenKostnader -> UpsertEnkeltplass.Prismodell.IngenKostnader(
-        prismodell.prisbetingelser,
-    )
-
-    is Prismodell.TilskuddTilOpplaering -> UpsertEnkeltplass.Prismodell.TilskuddTilOpplaering(
-        prismodell.tilskudd.mapValues { it.value.belop },
-        prismodell.prisbetingelser,
-    )
-
-    is Prismodell.AnnenAvtaltPris,
-    is Prismodell.TilsagnPerDeltaker,
-    is Prismodell.AvtaltPrisPerBenyttetPlassPerHeleUke,
-    is Prismodell.AvtaltPrisPerBenyttetPlassPerManed,
-    is Prismodell.AvtaltPrisPerTimeOppfolgingPerDeltaker,
-    is Prismodell.AvtaltPrisPerBenyttetPlassPerUke,
-    is Prismodell.FastSatsPerAvtaltPlassPerManed,
-    is Prismodell.FastSatsPerBenyttetPlassPerManed,
-    -> error("${prismodell.type} er ikke støttet for enkeltplasser")
-}
-
-/**
- * Statusen til en enkeltplass speiler statusen til deltakeren som er knyttet til gjennomføringen.
- */
-private fun toGjennomforingEnkeltplassStatus(status: DeltakerStatusType): GjennomforingEnkeltplassStatus = when (status) {
-    DeltakerStatusType.UTKAST_TIL_PAMELDING -> GjennomforingEnkeltplassStatus.UtkastTilPamelding
-
-    DeltakerStatusType.SOKT_INN -> GjennomforingEnkeltplassStatus.SoktInn
-
-    DeltakerStatusType.VENTER_PA_OPPSTART -> GjennomforingEnkeltplassStatus.VenterPaOppstart
-
-    DeltakerStatusType.DELTAR -> GjennomforingEnkeltplassStatus.Deltar
-
-    DeltakerStatusType.IKKE_AKTUELL -> GjennomforingEnkeltplassStatus.IkkeAktuell
-
-    DeltakerStatusType.FULLFORT -> GjennomforingEnkeltplassStatus.Fullfort
-
-    DeltakerStatusType.AVBRUTT -> GjennomforingEnkeltplassStatus.Avbrutt
-
-    DeltakerStatusType.AVBRUTT_UTKAST -> GjennomforingEnkeltplassStatus.AvbruttUtkast
-
-    DeltakerStatusType.FEILREGISTRERT -> GjennomforingEnkeltplassStatus.Feilregistrert
-
-    DeltakerStatusType.KLADD,
-    DeltakerStatusType.PABEGYNT_REGISTRERING,
-    DeltakerStatusType.VURDERES,
-    DeltakerStatusType.VENTELISTE,
-    DeltakerStatusType.HAR_SLUTTET,
-    -> error("Forventet ikke deltaker med status $status for enkeltplasser")
-}
-
-private fun harEnkeltplassEndringer(
-    opprett: UpsertArenaEnkeltplass,
-    gjennomforing: GjennomforingEnkeltplass,
-): Boolean = opprett != UpsertArenaEnkeltplass(
-    id = gjennomforing.id,
-    tiltakskode = gjennomforing.tiltakstype.tiltakskode,
-    arrangorId = gjennomforing.arrangor.id,
-    navn = gjennomforing.navn,
-    startDato = gjennomforing.startDato,
-    sluttDato = gjennomforing.sluttDato,
-    status = gjennomforing.status,
-    prismodell = toUpsertPrismodell(gjennomforing.prismodell),
-    deltidsprosent = gjennomforing.deltidsprosent,
-    antallPlasser = gjennomforing.antallPlasser,
-    ansvarligEnhet = gjennomforing.ansvarligEnhet.enhetsnummer,
-    arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
-    arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
+private fun Deltaker.toDeltakelse() = Enkeltplass.Deltakelse(
+    status = status.type,
+    startDato = startDato,
+    sluttDato = sluttDato,
+    deltakelsesprosent = deltakelsesprosent?.toDouble(),
 )

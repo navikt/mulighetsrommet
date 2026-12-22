@@ -9,7 +9,7 @@ class GjennomforingEnkeltplassStatusTest : FunSpec({
         GjennomforingStatusType.entries
             .filter { it.name.startsWith("ENKELTPLASS_") }
             .forEach { type ->
-                GjennomforingEnkeltplassStatus.from(type).sperrerOkonomi() shouldBe
+                GjennomforingEnkeltplassStatus.fromGjennomforingStatusType(type).sperrerOkonomi() shouldBe
                     (
                         type == GjennomforingStatusType.ENKELTPLASS_IKKE_AKTUELL ||
                             type == GjennomforingStatusType.ENKELTPLASS_FEILREGISTRERT
