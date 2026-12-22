@@ -17,7 +17,7 @@ interface Props {
 interface ExecutionTimeData {
   id: number;
   topic: string;
-  lastRetry: Date;
+  lastRetry?: Date;
 }
 
 function FailedKafkaConsumerRecordsOverview({ base }: Props) {
@@ -58,7 +58,7 @@ function FailedKafkaConsumerRecordsOverview({ base }: Props) {
           </Table.Header>
           <Table.Body>
             {records.map((record) => {
-              const lastRetry = formatUTCDate(record.lastRetry);
+              const formattedLastRetry = formatUTCDate(record.lastRetry);
               return (
                 <Table.ExpandableRow
                   togglePlacement="left"
@@ -72,7 +72,7 @@ function FailedKafkaConsumerRecordsOverview({ base }: Props) {
                         setData({
                           id: record.id,
                           topic: record.topic,
-                          lastRetry: new Date(lastRetry),
+                          lastRetry: record.lastRetry ? new Date(record.lastRetry) : undefined,
                         })
                       }
                     />
@@ -80,7 +80,7 @@ function FailedKafkaConsumerRecordsOverview({ base }: Props) {
                   <Table.DataCell>{record.id}</Table.DataCell>
                   <Table.DataCell>{record.topic}</Table.DataCell>
                   <Table.DataCell>{record.retries}</Table.DataCell>
-                  <Table.DataCell>{lastRetry}</Table.DataCell>
+                  <Table.DataCell>{formattedLastRetry}</Table.DataCell>
                   <Table.DataCell>
                     <Button
                       variant="secondary"
