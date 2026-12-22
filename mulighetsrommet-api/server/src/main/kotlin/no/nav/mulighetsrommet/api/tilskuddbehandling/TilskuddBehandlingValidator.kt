@@ -57,6 +57,12 @@ object TilskuddBehandlingValidator {
         behandlendeEnhet: NavEnhetNummer,
         ctx: Ctx,
     ): Validated<TilskuddBehandling> = validation {
+        validate(request.tilskuddVedtak.isNotEmpty()) {
+            FieldError("/tilskuddVedtak", "Du må legge til minst ett vedtak")
+        }
+        validate(request.tilskuddVedtak.map { it.id }.distinct().size == request.tilskuddVedtak.size) {
+            FieldError("/tilskuddVedtak", "Samme vedtak kan ikke legges til flere ganger")
+        }
         val statusSperrerOkonomi = ctx.gjennomforing.statusSperrerOkonomi()
         validate(statusSperrerOkonomi == null) {
             FieldError.of("Kan ikke opprette tilskuddsbehandling fordi deltakelsen har status $statusSperrerOkonomi")

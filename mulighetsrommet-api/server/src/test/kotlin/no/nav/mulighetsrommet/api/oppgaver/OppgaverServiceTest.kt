@@ -2557,7 +2557,9 @@ class OppgaverServiceTest : FunSpec({
             val behandlingOslo = TilskuddFixtures.Behandling.copy(
                 gjennomforingId = GjennomforingDboFixtures.EnkelFagOgYrke.id,
                 id = UUID.randomUUID(),
-                tilskudd = listOf(TilskuddFixtures.TilskuddVedtakInnvilgelse.copy(id = UUID.randomUUID())),
+                tilskudd = listOf(
+                    TilskuddFixtures.TilskuddVedtakInnvilgelse.copy(id = UUID.randomUUID(), tilskuddId = UUID.randomUUID()),
+                ),
             )
 
             MulighetsrommetTestDomain(

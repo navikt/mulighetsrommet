@@ -69,26 +69,22 @@ class TilskuddBehandlingService(
         .map { dbo ->
             db.transaction {
                 queries.tilskuddBehandling.upsert(dbo)
-                val opprettelse = when (dbo.type) {
-                    TilskuddBehandlingType.REGISTRERING -> Totrinnskontroll.opprett(
-                        UUID.randomUUID(),
-                        dbo.id,
-                        TotrinnskontrollType.TILSKUDD_OPPRETTELSE,
-                        navIdent,
-                    )
-
-                    TilskuddBehandlingType.REVURDERING -> Totrinnskontroll.opprett(
-                        UUID.randomUUID(),
-                        dbo.id,
-                        TotrinnskontrollType.TILSKUDD_OPPHOR,
-                        navIdent,
-                    )
-                }
+                val opprettelse = Totrinnskontroll.opprett(
+                    id = UUID.randomUUID(),
+                    entityId = dbo.id,
+                    type = dbo.type.totrinnskontrollType(),
+                    behandletAv = navIdent,
+                )
                 queries.totrinnskontroll.upsert(opprettelse)
                 outbox.publish(opprettelse)
                 logEndring("Sendt til godkjenning", dbo.id, navIdent)
             }
         }
+
+    private fun TilskuddBehandlingType.totrinnskontrollType() = when (this) {
+        TilskuddBehandlingType.REGISTRERING -> TotrinnskontrollType.TILSKUDD_OPPRETTELSE
+        TilskuddBehandlingType.REVURDERING -> TotrinnskontrollType.TILSKUDD_OPPHOR
+    }
 
     suspend fun validerSaksopplysninger(
         request: TilskuddBehandlingRequest,
@@ -173,25 +169,13 @@ class TilskuddBehandlingService(
 
     fun getDetaljerDto(id: UUID, navIdent: NavIdent): TilskuddBehandlingDetaljerDto? {
         return db.session {
-            val behandling = queries.tilskuddBehandling.get(id)
-            behandling?.let {
-                val totrinnskontroll = when (behandling.type) {
-                    TilskuddBehandlingType.REGISTRERING -> queries.totrinnskontroll.getDtoOrError(
-                        behandling.id,
-                        TotrinnskontrollType.TILSKUDD_OPPRETTELSE,
-                    )
-
-                    TilskuddBehandlingType.REVURDERING -> queries.totrinnskontroll.getDtoOrError(
-                        behandling.id,
-                        TotrinnskontrollType.TILSKUDD_OPPHOR,
-                    )
-                }
-                TilskuddBehandlingDetaljerDto(
-                    it,
-                    totrinnskontroll,
-                    handlinger(it, navIdent, totrinnskontroll),
-                )
-            }
+            val behandling = queries.tilskuddBehandling.get(id) ?: return@session null
+            val totrinnskontroll = queries.totrinnskontroll.getDtoOrError(id, behandling.type.totrinnskontrollType())
+            TilskuddBehandlingDetaljerDto(
+                behandling,
+                totrinnskontroll,
+                handlinger(behandling, navIdent, totrinnskontroll),
+            )
         }
     }
 
@@ -200,20 +184,14 @@ class TilskuddBehandlingService(
         navIdent: NavIdent,
     ): Either<List<FieldError>, TilskuddBehandlingDto> = try {
         db.transaction {
-            val behandling = requireNotNull(queries.tilskuddBehandling.get(id)) {
-                "TilskuddBehandling med id $id ble ikke funnet"
-            }
+            val behandling = queries.tilskuddBehandling.getAndAcquireLock(id)
             if (behandling.status.type !== TilskuddBehandlingStatus.TIL_GODKJENNING) {
                 return FieldError
                     .of("Tilskuddsbehandling kan ikke godkjennes fordi det har status ${behandling.status.type.beskrivelse}")
                     .nel()
                     .left()
             }
-            val kontrollType = when (behandling.type) {
-                TilskuddBehandlingType.REGISTRERING -> TotrinnskontrollType.TILSKUDD_OPPRETTELSE
-                TilskuddBehandlingType.REVURDERING -> TotrinnskontrollType.TILSKUDD_OPPHOR
-            }
-            val totrinnskontroll = queries.totrinnskontroll.getOrError(id, kontrollType)
+            val totrinnskontroll = queries.totrinnskontroll.getOrError(id, behandling.type.totrinnskontrollType())
 
             totrinnskontroll.godkjenn(navIdent)
                 .mapLeft { it.toFieldErrors() }
@@ -243,20 +221,14 @@ class TilskuddBehandlingService(
         aarsaker: List<TilskuddBehandlingStatusAarsak>,
         begrunnelse: String?,
     ): Either<List<FieldError>, TilskuddBehandlingDto> = db.transaction {
-        val behandling = requireNotNull(queries.tilskuddBehandling.get(id)) {
-            "TilskuddBehandling med id $id ble ikke funnet"
-        }
+        val behandling = queries.tilskuddBehandling.getAndAcquireLock(id)
         if (behandling.status.type !== TilskuddBehandlingStatus.TIL_GODKJENNING) {
             return FieldError
                 .of("Tilskuddsbehandling kan ikke returneres fordi det har status ${behandling.status.type.beskrivelse}")
                 .nel()
                 .left()
         }
-        val kontrollType = when (behandling.type) {
-            TilskuddBehandlingType.REGISTRERING -> TotrinnskontrollType.TILSKUDD_OPPRETTELSE
-            TilskuddBehandlingType.REVURDERING -> TotrinnskontrollType.TILSKUDD_OPPHOR
-        }
-        queries.totrinnskontroll.getOrError(id, kontrollType)
+        queries.totrinnskontroll.getOrError(id, behandling.type.totrinnskontrollType())
             .returner(navIdent, begrunnelse, aarsaker.map { it.name })
             .mapLeft { it.toFieldErrors() }
             .map { returnert ->
@@ -271,7 +243,7 @@ class TilskuddBehandlingService(
         behandling: TilskuddBehandlingDto,
         navIdent: NavIdent,
         totrinnskontroll: TotrinnskontrollDto,
-    ): Set<TilskuddBehandlingHandling> = db.session {
+    ): Set<TilskuddBehandlingHandling> {
         val kostnadssteder = behandling.tilskuddVedtak.map { it.kostnadssted.enhetsnummer }.toNonEmptySetOrNull()
             ?: error("Tilskuddsbehandling med id=${behandling.id} mangler tilskudd")
         return setOfNotNull(
@@ -325,8 +297,7 @@ class TilskuddBehandlingService(
         behandlingId: UUID,
         saksbehandler: NavIdent,
     ): Either<List<FieldError>, UUID> = db.transaction {
-        val tidligereBehandling = queries.tilskuddBehandling.get(behandlingId)
-            ?: throw IllegalStateException("Fant ikke tilskuddsbehandling for behandlingId=$behandlingId")
+        val tidligereBehandling = queries.tilskuddBehandling.getAndAcquireLock(behandlingId)
         val forrigeTilskuddVedtak = tidligereBehandling.tilskuddVedtak.firstOrNull { it.id == forrigeTilskuddVedtakId }
             ?: throw IllegalStateException("Fant ikke tilskudd for tilskuddVedtakId=$forrigeTilskuddVedtakId i behandlingId=$behandlingId")
 
