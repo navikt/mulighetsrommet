@@ -580,7 +580,7 @@ class OppgaveQueries(private val session: Session) {
             aktiv_deltaker as not materialized (
                 select deltaker.id, deltaker.gjennomforing_id, deltaker.endret_tidspunkt, deltaker.start_dato, deltaker.slutt_dato
                 from deltaker
-                where deltaker.status_type in ('DELTAR', 'VENTER_PA_OPPSTART', 'FULLFORT')
+                where deltaker.status_type in ('DELTAR', 'VENTER_PA_OPPSTART')
                     and deltaker.start_dato is not null
                     and deltaker.slutt_dato is not null
             )
