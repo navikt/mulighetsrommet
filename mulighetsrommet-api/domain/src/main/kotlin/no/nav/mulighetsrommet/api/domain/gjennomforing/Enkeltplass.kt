@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
@@ -14,7 +15,9 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import java.time.LocalDate
 import java.util.UUID
 
 data class Enkeltplass(
@@ -175,9 +178,33 @@ data class Enkeltplass(
         )
     }
 
-    // TODO: Flytt deltakerstyrte oppdateringer inn i en aggregatkommando som også avbryter godkjenning ved behov.
-    // Inntil da må tjenesten kalle denne etter statusoppdateringer, selv når ingen godkjenning skal avbrytes.
-    fun avbrytGodkjenningHvisNodvendig(): Either<EnkeltplassError, EnkeltplassEndring> = either {
+    fun oppdaterFraDeltakelse(
+        deltakelse: Deltakelse,
+    ): Either<EnkeltplassError, EnkeltplassEndring> = either {
+        val oppdatert = gjennomforing.medDeltakelse(deltakelse)
+        val endringer = setOfNotNull(
+            Endring.PERIODE.takeIf {
+                oppdatert.startDato != gjennomforing.startDato || oppdatert.sluttDato != gjennomforing.sluttDato
+            },
+            Endring.STATUS.takeIf { oppdatert.status != gjennomforing.status },
+            Endring.DELTIDSPROSENT.takeIf { oppdatert.deltidsprosent != gjennomforing.deltidsprosent },
+        )
+        if (endringer.isEmpty()) {
+            return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
+        }
+
+        val (enkeltplass, hendelser) = copy(gjennomforing = oppdatert).avbrytGodkjenning().bind()
+        EnkeltplassEndring(
+            enkeltplass = enkeltplass,
+            hendelser = listOf(EnkeltplassHendelse.DeltakelseOppdatert(endringer)) + hendelser,
+        )
+    }
+
+    fun totrinnskontroller(): List<Totrinnskontroll> {
+        return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
+    }
+
+    private fun avbrytGodkjenning(): Either<EnkeltplassError, EnkeltplassEndring> = either {
         if (!gjennomforing.status.avbryterGodkjenning()) {
             return@either EnkeltplassEndring(this@Enkeltplass, emptyList())
         }
@@ -205,10 +232,6 @@ data class Enkeltplass(
 
             else -> EnkeltplassEndring(this@Enkeltplass, emptyList())
         }
-    }
-
-    fun totrinnskontroller(): List<Totrinnskontroll> {
-        return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }
 
     private fun endreOkonomi(
@@ -292,6 +315,24 @@ data class Enkeltplass(
     data class Prisendring(
         val prismodell: Prismodell,
         val totrinnskontroll: Totrinnskontroll,
+    )
+
+    data class Deltakelse(
+        val status: DeltakerStatusType,
+        val startDato: LocalDate?,
+        val sluttDato: LocalDate?,
+        val deltakelsesprosent: Double?,
+    )
+}
+
+private fun GjennomforingEnkeltplass.medDeltakelse(deltakelse: Enkeltplass.Deltakelse): GjennomforingEnkeltplass {
+    val status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(deltakelse.status)
+    val gyldig = deltakelse.takeUnless { status == GjennomforingEnkeltplassStatus.Feilregistrert }
+    return copy(
+        status = status,
+        startDato = gyldig?.startDato,
+        sluttDato = gyldig?.sluttDato,
+        deltidsprosent = gyldig?.deltakelsesprosent,
     )
 }
 

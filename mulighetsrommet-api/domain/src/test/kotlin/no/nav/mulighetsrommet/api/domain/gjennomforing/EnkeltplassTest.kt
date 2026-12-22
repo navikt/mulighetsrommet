@@ -9,6 +9,7 @@ import io.kotest.data.row
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
@@ -20,9 +21,11 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslut
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollError
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import no.nav.mulighetsrommet.model.Valuta
+import java.time.LocalDate
 import java.util.UUID
 
 class EnkeltplassTest : FunSpec({
@@ -537,38 +540,135 @@ class EnkeltplassTest : FunSpec({
         }
     }
 
-    context("avbrytGodkjenningHvisNodvendig") {
-        test("returnerer økonomi til godkjenning når enkeltplassen avbrytes") {
-            forAll(
-                row(GjennomforingEnkeltplassStatus.IkkeAktuell, okonomi),
-                row(GjennomforingEnkeltplassStatus.AvbruttUtkast, okonomi),
-                row(GjennomforingEnkeltplassStatus.Feilregistrert, okonomi),
-                row(GjennomforingEnkeltplassStatus.IkkeAktuell, ventendeOkonomi),
-            ) { status, ventende ->
-                val avbrutt = gjennomforing.copy(status = status)
-                val enkeltplass = Enkeltplass(avbrutt, ventende)
+    context("oppdaterFraDeltakelse") {
+        val deltakelse = Enkeltplass.Deltakelse(
+            status = DeltakerStatusType.SOKT_INN,
+            startDato = null,
+            sluttDato = null,
+            deltakelsesprosent = 100.0,
+        )
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+        test("oppdaterer periode, status og deltidsprosent fra deltakelsen") {
+            val enkeltplass = Enkeltplass(gjennomforing, okonomi)
+
+            (val endret = enkeltplass, val hendelser) = enkeltplass
+                .oppdaterFraDeltakelse(
+                    deltakelse.copy(
+                        status = DeltakerStatusType.DELTAR,
+                        startDato = LocalDate.of(2025, 1, 1),
+                        sluttDato = LocalDate.of(2025, 6, 30),
+                        deltakelsesprosent = 50.0,
+                    ),
+                )
+                .shouldBeRight()
+
+            endret.gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Deltar
+            endret.gjennomforing.startDato shouldBe LocalDate.of(2025, 1, 1)
+            endret.gjennomforing.sluttDato shouldBe LocalDate.of(2025, 6, 30)
+            endret.gjennomforing.deltidsprosent shouldBe 50.0
+            endret.okonomi shouldBe okonomi
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.PERIODE, Endring.STATUS, Endring.DELTIDSPROSENT)),
+            )
+        }
+
+        test("registrerer kun det som er endret på deltakelsen") {
+            forAll(
+                row(deltakelse.copy(startDato = LocalDate.of(2025, 1, 1)), setOf(Endring.PERIODE)),
+                row(deltakelse.copy(sluttDato = LocalDate.of(2025, 6, 30)), setOf(Endring.PERIODE)),
+                row(deltakelse.copy(status = DeltakerStatusType.VENTER_PA_OPPSTART), setOf(Endring.STATUS)),
+                row(deltakelse.copy(deltakelsesprosent = 50.0), setOf(Endring.DELTIDSPROSENT)),
+            ) { oppdatert, endringer ->
+                val (hendelser) = Enkeltplass(gjennomforing, okonomi).oppdaterFraDeltakelse(oppdatert).shouldBeRight()
+
+                hendelser shouldBe listOf(EnkeltplassHendelse.DeltakelseOppdatert(endringer))
+            }
+        }
+
+        test("nullstiller periode og deltidsprosent når deltakelsen er feilregistrert") {
+            val enkeltplass = Enkeltplass(
+                gjennomforing.copy(startDato = LocalDate.of(2025, 1, 1), sluttDato = LocalDate.of(2025, 6, 30)),
+                null,
+            )
+
+            (val endret = enkeltplass, val hendelser) = enkeltplass
+                .oppdaterFraDeltakelse(
+                    deltakelse.copy(
+                        status = DeltakerStatusType.FEILREGISTRERT,
+                        startDato = LocalDate.of(2025, 1, 1),
+                        sluttDato = LocalDate.of(2025, 6, 30),
+                        deltakelsesprosent = 100.0,
+                    ),
+                )
+                .shouldBeRight()
+
+            endret.gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.Feilregistrert
+            endret.gjennomforing.startDato.shouldBeNull()
+            endret.gjennomforing.sluttDato.shouldBeNull()
+            endret.gjennomforing.deltidsprosent.shouldBeNull()
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.PERIODE, Endring.STATUS, Endring.DELTIDSPROSENT)),
+            )
+        }
+
+        test("gjør ingenting når deltakelsen ikke endrer enkeltplassen") {
+            val feilregistrert = gjennomforing.copy(
+                status = GjennomforingEnkeltplassStatus.Feilregistrert,
+                deltidsprosent = null,
+            )
+
+            forAll(
+                row(Enkeltplass(gjennomforing, okonomi), deltakelse),
+                row(
+                    Enkeltplass(feilregistrert, okonomi),
+                    deltakelse.copy(status = DeltakerStatusType.FEILREGISTRERT, startDato = LocalDate.of(2025, 1, 1)),
+                ),
+            ) { enkeltplass, uendret ->
+                (val endret = enkeltplass, val hendelser) = enkeltplass.oppdaterFraDeltakelse(uendret).shouldBeRight()
+
+                endret shouldBe enkeltplass
+                hendelser shouldBe emptyList()
+            }
+        }
+
+        test("returnerer økonomi til godkjenning når deltakelsen avbryter enkeltplassen") {
+            val utenDeltidsprosent = gjennomforing.copy(deltidsprosent = null)
+
+            forAll(
+                row(DeltakerStatusType.IKKE_AKTUELL, GjennomforingEnkeltplassStatus.IkkeAktuell, okonomi),
+                row(DeltakerStatusType.AVBRUTT_UTKAST, GjennomforingEnkeltplassStatus.AvbruttUtkast, okonomi),
+                row(DeltakerStatusType.FEILREGISTRERT, GjennomforingEnkeltplassStatus.Feilregistrert, okonomi),
+                row(DeltakerStatusType.IKKE_AKTUELL, GjennomforingEnkeltplassStatus.IkkeAktuell, ventendeOkonomi),
+            ) { deltakerStatus, status, ventende ->
+                val enkeltplass = Enkeltplass(utenDeltidsprosent, ventende)
+
+                (val endret = enkeltplass, val hendelser) = enkeltplass
+                    .oppdaterFraDeltakelse(deltakelse.copy(status = deltakerStatus, deltakelsesprosent = null))
+                    .shouldBeRight()
 
                 val returnert = endret.okonomi.shouldNotBeNull()
                 returnert.id shouldBe okonomi.id
                 returnert.status shouldBe TotrinnskontrollStatus.RETURNERT
                 returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
-                endret.gjennomforing shouldBe avbrutt
+                endret.gjennomforing.status shouldBe status
                 endret.historikk shouldBe emptySet()
-                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell))
+                hendelser shouldBe listOf(
+                    EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.STATUS)),
+                    EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell),
+                )
             }
         }
 
-        test("returnerer prisendring og beholder godkjent økonomi når enkeltplassen avbrytes") {
+        test("returnerer prisendring og beholder godkjent økonomi når deltakelsen avbryter enkeltplassen") {
             forAll(
                 row(prisendring),
                 row(ventendePrisendring),
             ) { ventende ->
-                val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
-                val enkeltplass = Enkeltplass(avbrutt, godkjentOkonomi, ventende)
+                val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, ventende)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+                (val endret = enkeltplass, val hendelser) = enkeltplass
+                    .oppdaterFraDeltakelse(deltakelse.copy(status = DeltakerStatusType.IKKE_AKTUELL))
+                    .shouldBeRight()
 
                 val returnert = endret.historikk.single()
                 returnert.id shouldBe prisendring.totrinnskontroll.id
@@ -576,41 +676,49 @@ class EnkeltplassTest : FunSpec({
                 returnert.beslutning.shouldNotBeNull().utfortAv shouldBe Tiltaksadministrasjon
                 endret.okonomi shouldBe godkjentOkonomi
                 endret.prisendring.shouldBeNull()
-                endret.gjennomforing shouldBe avbrutt
-                hendelser shouldBe listOf(EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell))
+                endret.gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.IkkeAktuell
+                hendelser shouldBe listOf(
+                    EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.STATUS)),
+                    EnkeltplassHendelse.Returnert(PRISENDRING, returnert, prisendring.prismodell),
+                )
             }
         }
 
-        test("gjør ingenting når enkeltplassen ikke avbrytes") {
+        test("beholder økonomi når deltakelsen ikke avbryter enkeltplassen") {
             forAll(
-                row(GjennomforingEnkeltplassStatus.UtkastTilPamelding),
-                row(GjennomforingEnkeltplassStatus.SoktInn),
-                row(GjennomforingEnkeltplassStatus.VenterPaOppstart),
-                row(GjennomforingEnkeltplassStatus.Deltar),
-                row(GjennomforingEnkeltplassStatus.Fullfort),
-                row(GjennomforingEnkeltplassStatus.Avbrutt),
-            ) { status ->
-                val enkeltplass = Enkeltplass(gjennomforing.copy(status = status), okonomi)
+                row(DeltakerStatusType.UTKAST_TIL_PAMELDING, GjennomforingEnkeltplassStatus.UtkastTilPamelding),
+                row(DeltakerStatusType.VENTER_PA_OPPSTART, GjennomforingEnkeltplassStatus.VenterPaOppstart),
+                row(DeltakerStatusType.DELTAR, GjennomforingEnkeltplassStatus.Deltar),
+                row(DeltakerStatusType.FULLFORT, GjennomforingEnkeltplassStatus.Fullfort),
+                row(DeltakerStatusType.AVBRUTT, GjennomforingEnkeltplassStatus.Avbrutt),
+            ) { deltakerStatus, status ->
+                val enkeltplass = Enkeltplass(gjennomforing, okonomi)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+                (val endret = enkeltplass, val hendelser) = enkeltplass
+                    .oppdaterFraDeltakelse(deltakelse.copy(status = deltakerStatus))
+                    .shouldBeRight()
 
-                endret shouldBe enkeltplass
-                hendelser shouldBe emptyList()
+                endret.gjennomforing.status shouldBe status
+                endret.okonomi shouldBe okonomi
+                hendelser shouldBe listOf(EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.STATUS)))
             }
         }
 
-        test("gjør ingenting når ingen godkjenning venter") {
-            val avbrutt = gjennomforing.copy(status = GjennomforingEnkeltplassStatus.IkkeAktuell)
-
+        test("beholder økonomi som ikke venter på godkjenning når deltakelsen avbryter enkeltplassen") {
             forAll(
-                row(Enkeltplass(avbrutt, null)),
-                row(Enkeltplass(avbrutt, godkjentOkonomi)),
-                row(Enkeltplass(avbrutt, returnertOkonomi)),
-            ) { enkeltplass ->
-                (val endret = enkeltplass, val hendelser) = enkeltplass.avbrytGodkjenningHvisNodvendig().shouldBeRight()
+                row(null),
+                row(godkjentOkonomi),
+                row(returnertOkonomi),
+            ) { gjeldende ->
+                val enkeltplass = Enkeltplass(gjennomforing, gjeldende)
 
-                endret shouldBe enkeltplass
-                hendelser shouldBe emptyList()
+                (val endret = enkeltplass, val hendelser) = enkeltplass
+                    .oppdaterFraDeltakelse(deltakelse.copy(status = DeltakerStatusType.IKKE_AKTUELL))
+                    .shouldBeRight()
+
+                endret.okonomi shouldBe gjeldende
+                endret.historikk shouldBe emptySet()
+                hendelser shouldBe listOf(EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.STATUS)))
             }
         }
     }

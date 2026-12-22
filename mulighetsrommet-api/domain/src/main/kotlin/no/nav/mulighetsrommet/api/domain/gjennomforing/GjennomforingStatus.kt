@@ -3,6 +3,7 @@ package no.nav.mulighetsrommet.api.domain.gjennomforing
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 
 /**
@@ -150,7 +151,7 @@ sealed class GjennomforingEnkeltplassStatus {
     }
 
     companion object {
-        fun from(type: GjennomforingStatusType): GjennomforingEnkeltplassStatus = when (type) {
+        fun fromGjennomforingStatusType(type: GjennomforingStatusType): GjennomforingEnkeltplassStatus = when (type) {
             GjennomforingStatusType.ENKELTPLASS_UTKAST_TIL_PAMELDING -> UtkastTilPamelding
 
             GjennomforingStatusType.ENKELTPLASS_SOKT_INN -> SoktInn
@@ -174,6 +175,33 @@ sealed class GjennomforingEnkeltplassStatus {
             GjennomforingStatusType.AVBRUTT,
             GjennomforingStatusType.AVLYST,
             -> error("$type er ikke støttet for gjennomføringer av type enkeltplass")
+        }
+
+        fun fromDeltakerStatusType(status: DeltakerStatusType): GjennomforingEnkeltplassStatus = when (status) {
+            DeltakerStatusType.UTKAST_TIL_PAMELDING -> UtkastTilPamelding
+
+            DeltakerStatusType.SOKT_INN -> SoktInn
+
+            DeltakerStatusType.VENTER_PA_OPPSTART -> VenterPaOppstart
+
+            DeltakerStatusType.DELTAR -> Deltar
+
+            DeltakerStatusType.IKKE_AKTUELL -> IkkeAktuell
+
+            DeltakerStatusType.FULLFORT -> Fullfort
+
+            DeltakerStatusType.AVBRUTT -> Avbrutt
+
+            DeltakerStatusType.AVBRUTT_UTKAST -> AvbruttUtkast
+
+            DeltakerStatusType.FEILREGISTRERT -> Feilregistrert
+
+            DeltakerStatusType.KLADD,
+            DeltakerStatusType.PABEGYNT_REGISTRERING,
+            DeltakerStatusType.VURDERES,
+            DeltakerStatusType.VENTELISTE,
+            DeltakerStatusType.HAR_SLUTTET,
+            -> error("Forventet ikke deltaker med status $status for enkeltplasser")
         }
     }
 }
