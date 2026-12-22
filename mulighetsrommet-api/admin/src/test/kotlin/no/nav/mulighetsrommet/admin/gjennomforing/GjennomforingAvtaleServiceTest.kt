@@ -3,6 +3,8 @@ package no.nav.mulighetsrommet.admin.gjennomforing
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.data.forAll
+import io.kotest.data.row
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
@@ -113,24 +115,38 @@ class GjennomforingAvtaleServiceTest : FunSpec({
 
         val request = GjennomforingRequestFixtures.createGjennomforingRequest(AvtaleFixtures.oppfolging)
 
-        test("setter artskontokode ved opprettelse") {
-            val avtale = AvtaleFixtures.oppfolging.copy(
-                id = UUID.randomUUID(),
-                tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
-            )
-            database.run {
-                repository.avtale.save(avtale)
-            }
-            val request = GjennomforingRequestFixtures.createGjennomforingRequest(avtale)
-            val gjennomforingRequest = request.copy(
-                detaljer = request.detaljer.copy(
-                    amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+        test("utleder og setter artskontokode ved opprettelse") {
+            forAll(
+                row(
+                    PrismodellFixtures.AnnenAvtaltPris,
+                    Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
                 ),
-            )
+                row(
+                    PrismodellFixtures.TilsagnPerDeltaker,
+                    Artskontokode.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                ),
+            ) { prismodell, artskontokode ->
+                val avtale = AvtaleFixtures.oppfolging.copy(
+                    id = UUID.randomUUID(),
+                    tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                    startDato = LocalDate.of(2026, 1, 1),
+                    sluttDato = LocalDate.of(2026, 12, 31),
+                    opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                    prisinfo = Avtale.Prisinfo.Egendefinert(listOf(prismodell)),
+                )
+                database.run { repository.avtale.save(avtale) }
 
-            service.create(gjennomforingRequest, bertilNavIdent).shouldBeRight()
-                .artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
+                val gjennomforingRequest = GjennomforingRequestFixtures.createGjennomforingRequest(avtale)
+                val request = gjennomforingRequest.copy(
+                    detaljer = gjennomforingRequest.detaljer.copy(
+                        amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+                    ),
+                )
+
+                service.create(request, bertilNavIdent, today = LocalDate.of(2026, 12, 8))
+                    .shouldBeRight()
+                    .artskontokode shouldBe artskontokode
+            }
         }
 
         test("oppretting av gjennomføring blir lagret som et utgående kafka-record") {
@@ -243,9 +259,11 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             val endring = detaljer.copy(prismodellId = tilsagnPerDeltaker.id)
             service.updateDetaljer(request.id, endring, bertilNavIdent, today).shouldBeRight().should {
                 it.prismodell.id shouldBe tilsagnPerDeltaker.id
+                it.artskontokode shouldBe Artskontokode.ENKELTPLASS_NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
             }
             service.updateDetaljer(request.id, detaljer, bertilNavIdent, today).shouldBeRight().should {
                 it.prismodell.id shouldBe annenAvtaltPris.id
+                it.artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
             }
 
             database.run {
@@ -259,11 +277,14 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                     listOf(
                         FieldError(
                             "/prismodellId",
-                            "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'",
+                            "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi én eller flere har deltatt på gjennomføringen.",
                         ),
                     ),
                 )
-            service.getGjennomforingAvtale(request.id).shouldNotBeNull().prismodell.id shouldBe annenAvtaltPris.id
+            service.getGjennomforingAvtale(request.id).shouldNotBeNull().should {
+                it.prismodell.id shouldBe annenAvtaltPris.id
+                it.artskontokode shouldBe Artskontokode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV
+            }
         }
 
         test("oppdaterer navn og publiserer til kafka") {
@@ -276,6 +297,17 @@ class GjennomforingAvtaleServiceTest : FunSpec({
 
             database.run {
                 getGjennomforingKafkaRecords().shouldHaveSize(2)
+            }
+        }
+
+        test("oppdaterer artskontokode også når prismodellen er uendret") {
+            service.create(createRequest, bertilNavIdent).shouldBeRight()
+            database.run { gjennomforing.setArtskontokode(createRequest.id, Artskontokode.OPPFOLGING) }
+
+            val detaljer = createRequest.detaljer.copy(navn = "Oppdatert navn")
+            service.updateDetaljer(createRequest.id, detaljer, bertilNavIdent).shouldBeRight().should {
+                it.prismodell.id shouldBe createRequest.detaljer.prismodellId
+                it.artskontokode.shouldBeNull()
             }
         }
 

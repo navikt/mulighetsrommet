@@ -14,7 +14,7 @@ På enkelte opplæringstiltak kjøper Nav enkeltplasser under en avtale. Plassen
 
 «Tilsagn per deltaker» (`TILSAGN_PER_DELTAKER`, vist som «Tilsagn skal knyttes til deltaker») er en egen prismodell for opplæringstiltak som gjennomføres som enkeltplasser under en avtale. Et tilsagn må knyttes til minst én deltaker på gjennomføringen. Arrangøren kan velge hvilket tilsagn et digitalt utbetalingskrav gjelder. Prismodellen beholder den manuelle prisberegningen slik som for «Annen avtalt pris».
 
-For tilsagn med periodestart fra og med 2027 brukes samme artskonto som for enkeltplasser; for tidligere periodestart brukes den ordinære artskontoen for avtaletiltaket. Ved omleggingen for DVH etterfylles artskontokoden ut fra gjeldende prismodell. Etter omleggingen oppdateres artskontokoden sammen med prismodellen ved et tillatt bytte til eller fra «Tilsagn per deltaker».
+For tilsagn med periodestart fra og med 2027 brukes samme artskonto som for enkeltplasser; for tidligere periodestart brukes den ordinære artskontoen for avtaletiltaket. Ved omleggingen etterfylles artskontokoden ut fra gjeldende prismodell, og berørte gjennomføringer publiseres på nytt til DVH. Deretter utledes artskontokoden fra valgt prismodell ved opprettelse og redigering av gjennomføringen.
 
 En gjennomføring kan bytte til eller fra «Tilsagn per deltaker» så lenge det ikke finnes tilsagn og ingen deltakere har deltatt. Om en deltaker har deltatt, avgjøres ut fra siste lagrede deltakerstatus etter samme regel som ved utbetaling.
 

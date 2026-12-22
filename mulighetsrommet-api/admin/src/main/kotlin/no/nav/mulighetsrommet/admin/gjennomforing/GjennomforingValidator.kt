@@ -6,6 +6,8 @@ import no.nav.mulighetsrommet.admin.arrangor.ArrangorDto
 import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
+import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
+import no.nav.mulighetsrommet.api.domain.gjennomforing.Artskontokode
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
@@ -49,8 +51,8 @@ object GjennomforingValidator {
             val status: GjennomforingStatusType,
             val oppstart: GjennomforingOppstartstype,
             val pameldingType: GjennomforingPameldingType,
-            val antallDeltakere: Int,
-            val harDeltakelseEllerTilsagn: Boolean,
+            val deltakere: List<Deltaker>,
+            val harTilsagn: Boolean,
             val prismodell: Prismodell,
         )
 
@@ -109,7 +111,7 @@ object GjennomforingValidator {
                 id = id,
                 type = GjennomforingType.AVTALE,
                 tiltakskode = ctx.avtale.tiltakskode,
-                artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, result.detaljer.oppstart),
+                artskontokode = result.artskontokode,
                 avtaleId = ctx.avtale.id,
                 arrangorId = result.detaljer.arrangorId,
                 navn = result.detaljer.navn,
@@ -134,6 +136,7 @@ object GjennomforingValidator {
         val administratorer: Set<NavIdent>,
         val arrangorKontaktpersoner: Set<UUID>,
         val kategorisering: OpplaringKategorisering?,
+        val artskontokode: Artskontokode?,
     )
 
     fun validateUpdateDetaljer(
@@ -158,13 +161,22 @@ object GjennomforingValidator {
             )
         }
         val valgtPrismodell = ctx.avtale.prisinfo.toList().find { it.id == request.prismodellId }
-        val bytterTilEllerFraTilsagnPerDeltaker = valgtPrismodell != null &&
-            (ctx.previous.prismodell is Prismodell.TilsagnPerDeltaker) != (valgtPrismodell is Prismodell.TilsagnPerDeltaker)
-        validate(!ctx.previous.harDeltakelseEllerTilsagn || !bytterTilEllerFraTilsagnPerDeltaker) {
-            FieldError.of(
-                "Prismodell kan ikke endres til eller fra prismodell '${PrismodellType.TILSAGN_PER_DELTAKER.navn}'",
-                GjennomforingDetaljerRequest::prismodellId,
-            )
+        val varTilsagnPerDeltaker = ctx.previous.prismodell is Prismodell.TilsagnPerDeltaker
+        val blirTilsagnPerDeltaker = valgtPrismodell is Prismodell.TilsagnPerDeltaker
+        if (valgtPrismodell != null && varTilsagnPerDeltaker != blirTilsagnPerDeltaker) {
+            val navn = PrismodellType.TILSAGN_PER_DELTAKER.navn
+            validate(ctx.previous.deltakere.none { it.harDeltatt() }) {
+                FieldError.of(
+                    "Du kan ikke bytte til eller fra «$navn» fordi én eller flere har deltatt på gjennomføringen.",
+                    GjennomforingDetaljerRequest::prismodellId,
+                )
+            }
+            validate(!ctx.previous.harTilsagn) {
+                FieldError.of(
+                    "Du kan ikke bytte til eller fra «$navn» fordi det finnes tilsagn på gjennomføringen.",
+                    GjennomforingDetaljerRequest::prismodellId,
+                )
+            }
         }
         validate(request.startDato != null && !request.startDato.isBefore(ctx.avtale.startDato)) {
             FieldError.of(
@@ -178,13 +190,13 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::sluttDato,
             )
         }
-        validate(ctx.previous.antallDeltakere <= 0 || request.oppstart == ctx.previous.oppstart) {
+        validate(ctx.previous.deltakere.isEmpty() || request.oppstart == ctx.previous.oppstart) {
             FieldError.of(
                 "Oppstartstype kan ikke endres fordi det er deltakere koblet til gjennomføringen",
                 GjennomforingDetaljerRequest::oppstart,
             )
         }
-        validate(ctx.previous.antallDeltakere <= 0 || request.pameldingType == ctx.previous.pameldingType) {
+        validate(ctx.previous.deltakere.isEmpty() || request.pameldingType == ctx.previous.pameldingType) {
             FieldError.of(
                 "Påmeldingstype kan ikke endres fordi det er deltakere koblet til gjennomføringen",
                 GjennomforingDetaljerRequest::pameldingType,
@@ -253,7 +265,7 @@ object GjennomforingValidator {
                 GjennomforingDetaljerRequest::oppmoteSted,
             )
         }
-        validate(ctx.avtale.prisinfo.toList().any { it.id == detaljer.prismodellId }) {
+        val prismodell = validateNotNull(ctx.avtale.prisinfo.toList().find { it.id == detaljer.prismodellId }) {
             FieldError.of(
                 "Du må velge en prismodell fra avtalen",
                 GjennomforingDetaljerRequest::prismodellId,
@@ -335,6 +347,7 @@ object GjennomforingValidator {
             administratorer = detaljer.administratorer,
             arrangorKontaktpersoner = detaljer.arrangorKontaktpersoner,
             kategorisering = kategorisering,
+            artskontokode = utledArtskontokode(ctx.avtale.tiltakskode, requireNotNull(prismodell).type),
         )
     }
 

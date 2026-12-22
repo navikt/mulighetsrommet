@@ -578,6 +578,18 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         session.execute(queryOf(query, prismodellId, gjennomforingId))
     }
 
+    fun setArtskontokode(id: UUID, artskontokode: Artskontokode?) {
+        @Language("PostgreSQL")
+        val query = """
+            update gjennomforing
+            set artskontokode = :artskontokode
+            where id = :id::uuid
+              and artskontokode is distinct from :artskontokode
+        """.trimIndent()
+
+        session.execute(queryOf(query, mapOf("id" to id, "artskontokode" to artskontokode?.name)))
+    }
+
     fun setFreeTextSearch(id: UUID, content: List<String>) {
         @Language("PostgreSQL")
         val query = """

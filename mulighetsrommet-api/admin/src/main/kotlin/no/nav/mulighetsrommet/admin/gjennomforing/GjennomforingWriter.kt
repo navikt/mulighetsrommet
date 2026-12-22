@@ -40,6 +40,8 @@ interface GjennomforingWriter {
 
     fun setPrismodellId(gjennomforingId: UUID, prismodellId: UUID)
 
+    fun setArtskontokode(id: UUID, artskontokode: Artskontokode?)
+
     fun setFreeTextSearch(id: UUID, content: List<String>)
 
     fun setPublisert(id: UUID, publisert: Boolean): Int

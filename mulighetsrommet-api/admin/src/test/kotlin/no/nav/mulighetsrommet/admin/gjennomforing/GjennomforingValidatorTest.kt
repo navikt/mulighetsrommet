@@ -20,6 +20,7 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
@@ -32,6 +33,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Tiltak
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.model.Avtaletype
+import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
@@ -39,6 +41,7 @@ import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.SakarkivNummer
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.Validated
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
@@ -119,6 +122,21 @@ class GjennomforingValidatorTest : FunSpec({
         c: GjennomforingValidator.Context,
     ): Validated<GjennomforingValidator.DetaljerResult> {
         return GjennomforingValidator.validateUpdateDetaljer(c, r.id, r.detaljer)
+    }
+
+    test("prismodellen må være valgt fra avtalen ved opprettelse") {
+        forAll(
+            row(null),
+            row(UUID.fromString("11111111-1111-1111-1111-111111111111")),
+            row(PrismodellFixtures.AnskaffetEnkeltplass.id),
+        ) { prismodellId ->
+            validateCreate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellId)),
+                ctx,
+            ).shouldBeLeft(
+                listOf(FieldError("/prismodellId", "Du må velge en prismodell fra avtalen")),
+            )
+        }
     }
 
     test("skal ikke kunne sette felles oppstart når tiltaket krever løpende oppstart") {
@@ -436,14 +454,23 @@ class GjennomforingValidatorTest : FunSpec({
             it.navEnheter.shouldBe(setOf(Innlandet.enhetsnummer, Gjovik.enhetsnummer))
         }
     }
-    context("når gjennonmføring allerede eksisterer") {
+
+    fun deltaker(status: DeltakerStatusType) = DeltakerFixtures.createDeltaker(
+        gjennomforingId = request.id,
+        status = status,
+        startDato = LocalDate.of(2026, 1, 1),
+        sluttDato = null,
+        endretTidspunkt = Instant.parse("2026-01-01T00:00:00Z"),
+    )
+
+    context("når gjennomføring allerede eksisterer") {
         val gjennomforing = GjennomforingValidator.Context.Gjennomforing(
             arrangorId = ArrangorFixtures.underenhet1.id,
             status = GjennomforingStatusType.GJENNOMFORES,
             oppstart = GjennomforingOppstartstype.LOPENDE,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
-            antallDeltakere = 0,
-            harDeltakelseEllerTilsagn = false,
+            deltakere = emptyList(),
+            harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
@@ -466,28 +493,43 @@ class GjennomforingValidatorTest : FunSpec({
             }
         }
 
-        test("skal ikke kunne bytte fra prismodell tilsagn per deltaker til en annen prismodell") {
+        test("tilsagn sperrer bytte fra tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = annenPrismodell.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harTilsagn = true)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+                FieldError(
+                    "/prismodellId",
+                    "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi det finnes tilsagn på gjennomføringen.",
+                ),
             )
         }
 
-        test("skal ikke kunne bytte fra en annen prismodell til prismodell tilsagn per deltaker") {
+        test("deltakelse sperrer bytte til tilsagn per deltaker") {
+            val deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART), deltaker(DeltakerStatusType.DELTAR))
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(deltakere = deltakere)),
             ).shouldBeLeft().shouldContain(
-                FieldError("/prismodellId", "Prismodell kan ikke endres til eller fra prismodell 'Tilsagn skal knyttes til deltaker'"),
+                FieldError(
+                    "/prismodellId",
+                    "Du kan ikke bytte til eller fra «Tilsagn skal knyttes til deltaker» fordi én eller flere har deltatt på gjennomføringen.",
+                ),
             )
+        }
+
+        test("deltakere som venter på oppstart sperrer ikke bytte til tilsagn per deltaker") {
+            val deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART))
+            validateUpdate(
+                request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
+                ctx.copy(previous = gjennomforing.copy(deltakere = deltakere)),
+            ).shouldBeRight()
         }
 
         test("skal godta å beholde prismodell tilsagn per deltaker") {
             validateUpdate(
                 request.copy(detaljer = request.detaljer.copy(prismodellId = prismodellTilsagnPerDeltaker.id)),
-                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harDeltakelseEllerTilsagn = true)),
+                ctx.copy(previous = gjennomforing.copy(prismodell = prismodellTilsagnPerDeltaker, harTilsagn = true)),
             ).shouldBeRight()
         }
 
@@ -497,7 +539,7 @@ class GjennomforingValidatorTest : FunSpec({
                 ctx.copy(
                     previous = gjennomforing.copy(
                         prismodell = prismodellTilsagnPerDeltaker,
-                        harDeltakelseEllerTilsagn = true,
+                        harTilsagn = true,
                     ),
                     avtale = ctx.avtale.copy(
                         prisinfo = Avtale.Prisinfo.Egendefinert(
@@ -620,8 +662,8 @@ class GjennomforingValidatorTest : FunSpec({
             status = GjennomforingStatusType.GJENNOMFORES,
             oppstart = GjennomforingOppstartstype.FELLES,
             pameldingType = GjennomforingPameldingType.DIREKTE_VEDTAK,
-            antallDeltakere = 4,
-            harDeltakelseEllerTilsagn = true,
+            deltakere = listOf(deltaker(DeltakerStatusType.VENTER_PA_OPPSTART)),
+            harTilsagn = false,
             prismodell = PrismodellFixtures.AvtaltPrisPerTimeOppfolging,
         )
 
