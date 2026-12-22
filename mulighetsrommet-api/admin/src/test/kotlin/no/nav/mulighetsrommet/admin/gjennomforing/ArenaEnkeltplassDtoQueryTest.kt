@@ -22,18 +22,15 @@ import no.nav.mulighetsrommet.admin.deltaker.DeltakelserPort
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.admin.testing.TestAdminDatabase
-import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.domain.deltaker.Deltaker
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
-import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NavIdent
 import no.nav.mulighetsrommet.model.NorskIdent
-import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.mulighetsrommet.validation.FieldError
@@ -86,13 +83,8 @@ class ArenaEnkeltplassDtoQueryTest : FunSpec({
         db: TestAdminDatabase,
         detaljer: GjennomforingDetaljerService = mockk(),
         deltakelser: DeltakelserPort = mockk(),
-        migrerteTiltakskoder: Set<Tiltakskode> = setOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING),
     ) = ArenaEnkeltplassDtoQuery(
         db,
-        TiltakstypeService(
-            TiltakstypeService.Config(migrerteTiltakskoder.associateWith { setOf(TiltakstypeFeature.MIGRERT) }),
-            db,
-        ),
         detaljer,
         deltakelser,
     )
@@ -198,26 +190,6 @@ class ArenaEnkeltplassDtoQueryTest : FunSpec({
             .execute(FinnArenaEnkeltplassInput("12345678901"), ansattContext)
             .shouldBeRight()
             .shouldBeEmpty()
-    }
-
-    test("tiltakstypen må være migrert før den tilbys for migrering") {
-        createQuery(db, migrerteTiltakskoder = emptySet())
-            .execute(FinnArenaEnkeltplassInput("2020/42"), ansattContext)
-            .shouldBeRight()
-            .shouldBeEmpty()
-    }
-
-    test("migrering av en annen enkeltplasstype åpner ikke migrering av gjennomføringen") {
-        val detaljer = mockk<GjennomforingDetaljerService>()
-        val query = createQuery(
-            db,
-            detaljer,
-            migrerteTiltakskoder = setOf(Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING),
-        )
-
-        query.execute(FinnArenaEnkeltplassInput("2020/42"), ansattContext).shouldBeRight().shouldBeEmpty()
-
-        coVerify { detaljer wasNot Called }
     }
 
     test("oppslag avviser en deltaker som ikke kan migreres") {

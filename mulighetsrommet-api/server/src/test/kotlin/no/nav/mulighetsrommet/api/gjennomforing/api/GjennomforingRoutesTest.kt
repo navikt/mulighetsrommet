@@ -24,7 +24,6 @@ import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingDetaljerRequest
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingHandling
 import no.nav.mulighetsrommet.admin.navansatt.EntraGroupNavAnsattRolleMapping
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures.createGjennomforingRequest
-import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.ApplicationConfigTest
 import no.nav.mulighetsrommet.api.clients.pdl.PdlGradering
 import no.nav.mulighetsrommet.api.clients.tilgangsmaskin.TilgangsmaskinResponse
@@ -40,7 +39,6 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
-import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.getAnsattClaims
 import no.nav.mulighetsrommet.api.mockAmtDeltakerPersonalia
@@ -56,7 +54,6 @@ import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.ProblemDetail
-import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.security.mock.oauth2.MockOAuth2Server
@@ -408,11 +405,7 @@ class GjennomforingRoutesTest : FunSpec({
         )
         val base = "/api/tiltaksadministrasjon/enkeltplasser"
 
-        val config = appConfig().copy(
-            tiltakstyper = TiltakstypeService.Config(
-                mapOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT)),
-            ),
-        )
+        val config = appConfig()
 
         beforeEach {
             MulighetsrommetTestDomain(
@@ -444,7 +437,7 @@ class GjennomforingRoutesTest : FunSpec({
             }
         }
 
-        test("saksbehandlertilgang gir migreringshandling når en støttet tiltakstype er migrert") {
+        test("saksbehandlertilgang gir migreringshandling") {
             withTestApplication(config) {
                 val token = oauth
                     .issueToken(claims = getAnsattClaims(ansatt, setOf(generellRolle, enkeltplassSaksbehandler)))

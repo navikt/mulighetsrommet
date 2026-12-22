@@ -36,7 +36,6 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
-import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
@@ -87,14 +86,10 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
     fun createConsumer(
         enkeltplasser: GjennomforingEnkeltplassService,
         arrangorer: SyncArrangorUseCase = mockSyncArrangor,
-        tiltakstypeConfig: TiltakstypeService.Config = TiltakstypeService.Config(
-            features = mapOf(Tiltakskode.ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT)),
-        ),
     ): GjennomforingRequestKafkaConsumer {
         return GjennomforingRequestKafkaConsumer(
             db = database.admin,
             arrangorer = arrangorer,
-            tiltakstyper = TiltakstypeService(tiltakstypeConfig, database.admin),
             enkeltplasser = enkeltplasser,
         )
     }
@@ -103,7 +98,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
         return GjennomforingEnkeltplassService(
             database.admin,
             mockk(),
-            TiltakstypeService(TiltakstypeService.Config(), database.admin),
+            TiltakstypeService(db = database.admin),
         )
     }
 
@@ -122,7 +117,6 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
         val request = GjennomforingRequest.EnkeltplassUtkast(gjennomforingId, payload)
 
         test("oppretter gjennomforing uten å sende økonomi til godkjenning") {
-
             val consumer = createConsumer(service)
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
@@ -168,9 +162,9 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             service.get(gjennomforingId).shouldBeNull()
         }
 
-        test("kaster feil dersom tiltakskoden ikke er migrert") {
-            val ikkeMigrertConfig = TiltakstypeService.Config(features = emptyMap())
-            val consumer = createConsumer(service, tiltakstypeConfig = ikkeMigrertConfig)
+        test("avviser utkast for tiltakskode som ikke støtter enkeltplasser") {
+            val consumer = createConsumer(service)
+            val request = request.copy(payload = payload.copy(tiltakskode = Tiltakskode.OPPFOLGING))
 
             shouldThrowExactly<IllegalArgumentException> {
                 consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
@@ -243,9 +237,9 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             service.get(gjennomforingId).shouldBeNull()
         }
 
-        test("kaster feil dersom tiltakskoden ikke er migrert") {
-            val ikkeMigrertConfig = TiltakstypeService.Config(features = emptyMap())
-            val consumer = createConsumer(service, tiltakstypeConfig = ikkeMigrertConfig)
+        test("avviser innsøk for tiltakskode som ikke støtter enkeltplasser") {
+            val consumer = createConsumer(service)
+            val request = request.copy(payload = payload.copy(tiltakskode = Tiltakskode.OPPFOLGING))
 
             shouldThrowExactly<IllegalArgumentException> {
                 consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
@@ -415,12 +409,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
                     avvistGrunn = null,
                 )
             }
-            val tiltakstyper = TiltakstypeService(
-                TiltakstypeService.Config(
-                    mapOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT)),
-                ),
-                database.admin,
-            )
+            val tiltakstyper = TiltakstypeService(TiltakstypeService.Config(), database.admin)
             val enkeltplasser = GjennomforingEnkeltplassService(database.admin, personaliaPort, tiltakstyper)
 
             val request = GjennomforingRequest.EnkeltplassEndrePrisinformasjon(

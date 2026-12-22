@@ -237,7 +237,6 @@ private fun kafka(appConfig: AppConfig) = module {
                 get(),
                 get(),
                 get(),
-                get(),
             ),
             config.clients.tilskuddArrangorUtbetaling to TilskuddArrangorUtbetalingConsumer(
                 get(),
@@ -551,7 +550,7 @@ private fun services(appConfig: AppConfig) = module {
         )
     }
     single { TiltakBeskrivelseAdminService(get(), get()) }
-    single { ArenaEnkeltplassDtoQuery(get(), get(), get(), AmtDeltakelserPort(get(), get())) }
+    single { ArenaEnkeltplassDtoQuery(get(), get(), AmtDeltakelserPort(get(), get())) }
     single {
         GjennomforingEnkeltplassService(
             db = get(),

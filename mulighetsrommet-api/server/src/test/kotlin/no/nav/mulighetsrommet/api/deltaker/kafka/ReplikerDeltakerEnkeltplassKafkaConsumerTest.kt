@@ -11,26 +11,22 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingAvtaleStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
-import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeFeature
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.AFT1
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.EnkelAmo
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
-import no.nav.mulighetsrommet.model.Tiltakskode
 import java.time.LocalDateTime
 
 class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
     val database = extension(ApiDatabaseTestListener())
 
-    fun createConsumer(
-        features: Map<Tiltakskode, Set<TiltakstypeFeature>> = mapOf(),
-    ): ReplikerDeltakerEnkeltplassKafkaConsumer {
+    fun createConsumer(): ReplikerDeltakerEnkeltplassKafkaConsumer {
         val service = GjennomforingEnkeltplassService(
             database.admin,
             mockk(),
-            TiltakstypeService(TiltakstypeService.Config(features), database.admin),
+            TiltakstypeService(db = database.admin),
         )
         return ReplikerDeltakerEnkeltplassKafkaConsumer(
             db = database.api,
@@ -50,15 +46,14 @@ class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
             personIdent = "12345678910",
         )
 
-        val features = mapOf(Tiltakskode.ARBEIDSFORBEREDENDE_TRENING to setOf(TiltakstypeFeature.MIGRERT))
-        createConsumer(features).consume(deltaker.id, Json.encodeToJsonElement(deltaker))
+        createConsumer().consume(deltaker.id, Json.encodeToJsonElement(deltaker))
 
         database.run {
             queries.gjennomforing.getGjennomforingAvtaleOrError(AFT1.id).status shouldBe GjennomforingAvtaleStatus.Gjennomfores
         }
     }
 
-    test("oppdaterer ikke gjennomføring når tiltakstype enda ikke er migrert") {
+    test("oppdaterer enkeltplass fra deltaker") {
         MulighetsrommetTestDomain(
             gjennomforinger = listOf(EnkelAmo.copy(status = GjennomforingStatusType.ENKELTPLASS_DELTAR)),
         ).initialize(database.api)
@@ -70,25 +65,6 @@ class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
         )
 
         createConsumer().consume(deltaker.id, Json.encodeToJsonElement(deltaker))
-
-        database.run {
-            queries.gjennomforing.getGjennomforingEnkeltplassOrError(EnkelAmo.id).status shouldBe GjennomforingEnkeltplassStatus.Deltar
-        }
-    }
-
-    test("oppdaterer gjennomføring når tiltakstypen er migrert") {
-        MulighetsrommetTestDomain(
-            gjennomforinger = listOf(EnkelAmo.copy(status = GjennomforingStatusType.ENKELTPLASS_DELTAR)),
-        ).initialize(database.api)
-
-        val deltaker = AmtDeltakerEksternV1DtoFixtures.createAmtDeltakerDto(
-            gjennomforingId = EnkelAmo.id,
-            status = DeltakerStatusType.FULLFORT,
-            personIdent = "12345678910",
-        )
-
-        val features = mapOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT))
-        createConsumer(features).consume(deltaker.id, Json.encodeToJsonElement(deltaker))
 
         database.run {
             queries.gjennomforing.getGjennomforingEnkeltplassOrError(EnkelAmo.id).status shouldBe GjennomforingEnkeltplassStatus.Fullfort
@@ -106,8 +82,7 @@ class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
             deltakere = listOf(lagretDeltaker),
         ).initialize(database.api)
 
-        val features = mapOf(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING to setOf(TiltakstypeFeature.MIGRERT))
-        val consumer = createConsumer(features)
+        val consumer = createConsumer()
 
         val deltaker = AmtDeltakerEksternV1DtoFixtures.createAmtDeltakerDto(
             id = lagretDeltaker.id,

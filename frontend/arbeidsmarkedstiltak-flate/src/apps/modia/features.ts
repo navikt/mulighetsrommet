@@ -22,18 +22,7 @@ export function isOppskrifterEnabled(tiltak: VeilederflateTiltak): boolean {
 
 export function kanOppretteEnkeltplass(tiltakstype: VeilederflateTiltakstype) {
   return (
-    harFeature(tiltakstype, TiltakstypeFeature.MIGRERT) &&
-    harEgenskap(tiltakstype, TiltakstypeEgenskap.STOTTER_ENKELTPLASSER)
+    tiltakstype.egenskaper.includes(TiltakstypeEgenskap.STOTTER_ENKELTPLASSER) &&
+    !tiltakstype.features.includes(TiltakstypeFeature.UTFASET)
   );
-}
-
-function harFeature(tiltakstype: VeilederflateTiltakstype, feature: TiltakstypeFeature): boolean {
-  return tiltakstype.features.includes(feature);
-}
-
-function harEgenskap(
-  tiltakstype: VeilederflateTiltakstype,
-  egenskap: TiltakstypeEgenskap,
-): boolean {
-  return tiltakstype.egenskaper.includes(egenskap);
 }

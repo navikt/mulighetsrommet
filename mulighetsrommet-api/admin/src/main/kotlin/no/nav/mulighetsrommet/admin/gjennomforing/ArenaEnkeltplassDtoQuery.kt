@@ -10,7 +10,6 @@ import no.nav.mulighetsrommet.admin.QueryContext
 import no.nav.mulighetsrommet.admin.deltaker.DeltakelserError
 import no.nav.mulighetsrommet.admin.deltaker.DeltakelserPort
 import no.nav.mulighetsrommet.admin.navansatt.NavAnsattContext
-import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.model.NorskIdent
@@ -28,7 +27,6 @@ sealed interface FinnArenaEnkeltplassError {
 
 class ArenaEnkeltplassDtoQuery(
     private val db: AdminDatabase,
-    private val tiltakstyper: TiltakstypeService,
     private val detaljer: GjennomforingDetaljerService,
     private val deltakelser: DeltakelserPort,
 ) {
@@ -99,7 +97,7 @@ class ArenaEnkeltplassDtoQuery(
     private fun QueryContext.finnMigreringskandidat(id: UUID): Migreringskandidat? {
         val gjennomforing = repository.gjennomforing.getGjennomforing(id) as? GjennomforingArena
             ?: return null
-        return validerMigreringskandidat(gjennomforing, tiltakstyper)
+        return validerMigreringskandidat(gjennomforing)
             .flatMap { it.validerManuellMigrering() }
             .getOrNull()
     }

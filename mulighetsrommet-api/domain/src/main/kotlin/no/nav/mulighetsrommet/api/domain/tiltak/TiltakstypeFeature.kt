@@ -12,7 +12,8 @@ enum class TiltakstypeFeature {
     VISES_I_MODIA,
 
     /**
-     * Administreres i Tiltaksadministrasjon og deles med Arena
+     * Tiltakstypen ble tidligere forvaltet i Arena.
+     * Vi publiserer fortsatt gjennomføringer til Arena, men oppdaterer bare Arena-metadata fra innkommende hendelser.
      */
     MIGRERT,
 
