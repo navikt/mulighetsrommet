@@ -49,7 +49,7 @@ class EnkeltplassTest : FunSpec({
         test("sender økonomi til godkjenning for ny enkeltplass") {
             val enkeltplass = Enkeltplass(gjennomforing, null)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Skolepenger"))
                 .shouldBeRight()
 
@@ -83,7 +83,7 @@ class EnkeltplassTest : FunSpec({
                 row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
                 row(Enkeltplass(gjennomforing, nyOkonomi, historikk = setOf(returnertOkonomi))),
             ) { enkeltplass ->
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(okonomi.id, behandletAv))
                     .shouldBeRight()
 
@@ -122,7 +122,7 @@ class EnkeltplassTest : FunSpec({
             ) { tilBeslutning ->
                 val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Ny pris"))
                     .shouldBeRight()
 
@@ -148,7 +148,7 @@ class EnkeltplassTest : FunSpec({
         test("endrer pris for returnert økonomi uten å returnere den på nytt") {
             val enkeltplass = Enkeltplass(gjennomforing, returnertOkonomi)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
                 .shouldBeRight()
 
@@ -163,7 +163,7 @@ class EnkeltplassTest : FunSpec({
         test("sender prisendring til godkjenning når økonomien er godkjent") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Ny pris"))
                 .shouldBeRight()
 
@@ -185,7 +185,7 @@ class EnkeltplassTest : FunSpec({
         test("ny prisendring returnerer ventende prisendring") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
                 .shouldBeRight()
 
@@ -212,7 +212,7 @@ class EnkeltplassTest : FunSpec({
             )
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .endrePrisinformasjon(ingenKostnader, TotrinnskontrollBehandling(nyKontrollId, behandletAv))
                 .shouldBeRight()
 
@@ -242,7 +242,7 @@ class EnkeltplassTest : FunSpec({
                 row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring), prisendring.totrinnskontroll.id),
                 row(Enkeltplass(gjennomforing, nyOkonomi, historikk = setOf(returnertOkonomi)), okonomi.id),
             ) { enkeltplass, kontrollId ->
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .endrePrisinformasjon(nyPris, TotrinnskontrollBehandling(kontrollId, behandletAv))
                     .shouldBeRight()
 
@@ -268,7 +268,7 @@ class EnkeltplassTest : FunSpec({
             ) { tilBeslutning ->
                 val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .tilbakekall(okonomi.id, behandletAv).shouldBeRight()
 
                 val tilbakekalt = endret.okonomi.shouldNotBeNull()
@@ -285,7 +285,7 @@ class EnkeltplassTest : FunSpec({
         test("trekker tilbake ventende prisendring") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .tilbakekall(prisendring.totrinnskontroll.id, behandletAv)
                 .shouldBeRight()
 
@@ -322,7 +322,7 @@ class EnkeltplassTest : FunSpec({
                 row(Enkeltplass(gjennomforing, okonomi)),
                 row(Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)),
             ) { enkeltplass ->
-                (val endret = enkeltplass, val hendelser) = enkeltplass.tilbakekall(ukjentId, behandletAv).shouldBeRight()
+                val (endret = enkeltplass, hendelser) = enkeltplass.tilbakekall(ukjentId, behandletAv).shouldBeRight()
 
                 endret shouldBe enkeltplass
                 hendelser shouldBe emptyList()
@@ -338,7 +338,7 @@ class EnkeltplassTest : FunSpec({
             ) { tilBeslutning ->
                 val enkeltplass = Enkeltplass(gjennomforing, tilBeslutning)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, besluttetAv))
                     .shouldBeRight()
 
@@ -357,7 +357,7 @@ class EnkeltplassTest : FunSpec({
         test("godkjent prisendring blir gjeldende økonomi og pris") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .godkjennOkonomi(TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv))
                 .shouldBeRight()
 
@@ -427,7 +427,7 @@ class EnkeltplassTest : FunSpec({
         test("setter økonomi på vent og returnerer oppdatert enkeltplass") {
             val enkeltplass = Enkeltplass(gjennomforing, okonomi)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .settOkonomiPaVent(TotrinnskontrollBeslutning(okonomi.id, besluttetAv, "Trenger mer informasjon"))
                 .shouldBeRight()
 
@@ -445,7 +445,7 @@ class EnkeltplassTest : FunSpec({
         test("setter prisendring på vent uten å endre godkjent økonomi eller gjeldende pris") {
             val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, prisendring)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .settOkonomiPaVent(TotrinnskontrollBeslutning(prisendring.totrinnskontroll.id, besluttetAv))
                 .shouldBeRight()
 
@@ -508,7 +508,7 @@ class EnkeltplassTest : FunSpec({
         test("oppretter økonomi som godkjennes av systemet") {
             val enkeltplass = Enkeltplass(gjennomforing, null)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .opprettGodkjentOkonomi(TotrinnskontrollBehandling(nyKontrollId, behandletAv, "Overført"))
                 .shouldBeRight()
 
@@ -551,7 +551,7 @@ class EnkeltplassTest : FunSpec({
         test("oppdaterer periode, status og deltidsprosent fra deltakelsen") {
             val enkeltplass = Enkeltplass(gjennomforing, okonomi)
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .oppdaterFraDeltakelse(
                     deltakelse.copy(
                         status = DeltakerStatusType.DELTAR,
@@ -591,7 +591,7 @@ class EnkeltplassTest : FunSpec({
                 null,
             )
 
-            (val endret = enkeltplass, val hendelser) = enkeltplass
+            val (endret = enkeltplass, hendelser) = enkeltplass
                 .oppdaterFraDeltakelse(
                     deltakelse.copy(
                         status = DeltakerStatusType.FEILREGISTRERT,
@@ -624,7 +624,7 @@ class EnkeltplassTest : FunSpec({
                     deltakelse.copy(status = DeltakerStatusType.FEILREGISTRERT, startDato = LocalDate.of(2025, 1, 1)),
                 ),
             ) { enkeltplass, uendret ->
-                (val endret = enkeltplass, val hendelser) = enkeltplass.oppdaterFraDeltakelse(uendret).shouldBeRight()
+                val (endret = enkeltplass, hendelser) = enkeltplass.oppdaterFraDeltakelse(uendret).shouldBeRight()
 
                 endret shouldBe enkeltplass
                 hendelser shouldBe emptyList()
@@ -642,7 +642,7 @@ class EnkeltplassTest : FunSpec({
             ) { deltakerStatus, status, ventende ->
                 val enkeltplass = Enkeltplass(utenDeltidsprosent, ventende)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .oppdaterFraDeltakelse(deltakelse.copy(status = deltakerStatus, deltakelsesprosent = null))
                     .shouldBeRight()
 
@@ -666,7 +666,7 @@ class EnkeltplassTest : FunSpec({
             ) { ventende ->
                 val enkeltplass = Enkeltplass(gjennomforing, godkjentOkonomi, ventende)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .oppdaterFraDeltakelse(deltakelse.copy(status = DeltakerStatusType.IKKE_AKTUELL))
                     .shouldBeRight()
 
@@ -694,7 +694,7 @@ class EnkeltplassTest : FunSpec({
             ) { deltakerStatus, status ->
                 val enkeltplass = Enkeltplass(gjennomforing, okonomi)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .oppdaterFraDeltakelse(deltakelse.copy(status = deltakerStatus))
                     .shouldBeRight()
 
@@ -712,7 +712,7 @@ class EnkeltplassTest : FunSpec({
             ) { gjeldende ->
                 val enkeltplass = Enkeltplass(gjennomforing, gjeldende)
 
-                (val endret = enkeltplass, val hendelser) = enkeltplass
+                val (endret = enkeltplass, hendelser) = enkeltplass
                     .oppdaterFraDeltakelse(deltakelse.copy(status = DeltakerStatusType.IKKE_AKTUELL))
                     .shouldBeRight()
 

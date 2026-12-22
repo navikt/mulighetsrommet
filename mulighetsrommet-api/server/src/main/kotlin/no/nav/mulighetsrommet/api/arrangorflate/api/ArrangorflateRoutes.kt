@@ -189,7 +189,7 @@ fun Route.arrangorflateRoutes() {
                 return@get respondWithManglerTilgangHosArrangor()
             }
             val filter = getArrangorflateTilsagnFilter()
-            (val totalCount, val data = items) = db.session {
+            val (totalCount, items) = db.session {
                 queries.arrangorflate.tilsagn
                     .getFiltered(
                         arrangorer = tilganger,
@@ -200,7 +200,7 @@ fun Route.arrangorflateRoutes() {
                     )
                     .map { it.toRadDto() }
             }
-            val response = PaginatedResponse.of(filter.pagination, totalCount, data)
+            val response = PaginatedResponse.of(filter.pagination, totalCount, items)
             call.respond(response)
         }
 
