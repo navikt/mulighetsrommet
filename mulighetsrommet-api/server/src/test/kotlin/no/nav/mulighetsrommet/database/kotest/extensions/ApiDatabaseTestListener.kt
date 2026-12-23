@@ -52,8 +52,7 @@ class ApiDatabaseTestListener(
     }
 
     override suspend fun afterSpec(spec: Spec) {
-        truncateAll()
-        delegate?.close()
+        delegate?.use { truncateAll() }
     }
 
     inline fun <T> run(block: TransactionalQueryContext.(TransactionalSession) -> T): T = api.transaction {

@@ -32,8 +32,7 @@ class SqlAdminDatabaseTestListener : BeforeSpecListener, AfterSpecListener {
     }
 
     override suspend fun afterSpec(spec: Spec) {
-        truncateAll()
-        delegate?.close()
+        delegate?.use { truncateAll() }
     }
 
     inline fun <T> run(block: SqlQueryContext.() -> T): T = delegate!!.transaction {
