@@ -24,11 +24,11 @@ import no.nav.mulighetsrommet.api.QueryContext
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
@@ -563,7 +563,7 @@ class TilsagnServiceTest : FunSpec({
                 tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
                 startDato = LocalDate.of(2026, 1, 1),
                 sluttDato = LocalDate.of(2027, 12, 31),
-                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
                 prisinfo = Avtale.Prisinfo.Egendefinert(listOf(prismodell)),
             )
             val gjennomforing = GjennomforingDboFixtures.GruppeAmo1.copy(

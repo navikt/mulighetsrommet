@@ -9,6 +9,7 @@ import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorIfMissing
 import no.nav.mulighetsrommet.admin.arrangor.SyncArrangorUseCase
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
 import no.nav.mulighetsrommet.admin.gjennomforing.UpsertEnkeltplass
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.api.domain.arrangor.Arrangor
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassError
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
@@ -59,7 +60,7 @@ class GjennomforingRequestKafkaConsumer(
         validateTiltakskode(payload.tiltakskode, gjennomforingId)
 
         val arrangor = getArrangor(payload.organisasjonsnummer)
-        val utkast = toRequest(gjennomforingId, arrangor.id, payload)
+        val utkast = toCommand(gjennomforingId, arrangor.id, payload, payload.kategorisering?.let(::toKategorisering))
         enkeltplasser.opprettUtkast(utkast, payload.opprettetAv)
             .onLeft { errors -> error("Klarte ikke opprette enkeltplass: $errors") }
     }
@@ -69,7 +70,7 @@ class GjennomforingRequestKafkaConsumer(
         validateTiltakskode(payload.tiltakskode, gjennomforingId)
 
         val arrangor = getArrangor(payload.organisasjonsnummer)
-        val soktInn = toRequest(gjennomforingId, arrangor.id, payload)
+        val soktInn = toCommand(gjennomforingId, arrangor.id, payload, payload.kategorisering?.let(::toKategorisering))
         val behandling = totrinnskontroll.toBehandling()
         enkeltplasser.soktInn(soktInn, behandling)
             .onLeft { errors -> error("Klarte ikke opprette enkeltplass: $errors") }
@@ -103,12 +104,23 @@ class GjennomforingRequestKafkaConsumer(
 
             is GjennomforingEnkeltplass -> enkeltplasser.endreInnhold(
                 request.gjennomforingId,
-                request.payload?.let(KategoriseringMapper::fromKafkaPayload),
+                request.payload?.let(::toKategorisering),
                 request.behandletAv,
             )
 
             else -> error("Gjennomføring med id=${request.gjennomforingId} er ikke en enkeltplass eller et Arena-tiltak")
         }
+    }
+
+    private fun toKategorisering(kategorisering: GjennomforingRequest.OpplaringKategorisering): OpplaringKategoriseringRequest {
+        val kodeverk = db.session {
+            KategoriseringMapper.Kodeverk(
+                kurstyper = queries.opplaering.getKurstyper(),
+                bransjer = queries.opplaering.getBransjer(),
+                forerkort = queries.opplaering.getForerkortKlasser(),
+            )
+        }
+        return KategoriseringMapper.fromKafkaPayload(kategorisering, kodeverk)
     }
 
     private suspend fun handterEnkeltplassEndrePrisinformasjon(request: GjennomforingRequest.EnkeltplassEndrePrisinformasjon) {
@@ -152,16 +164,17 @@ class GjennomforingRequestKafkaConsumer(
     }
 }
 
-private fun toRequest(
+private fun toCommand(
     gjennomforingId: UUID,
     arrangorId: UUID,
     payload: GjennomforingRequest.UpsertEnkeltplass,
+    kategorisering: OpplaringKategoriseringRequest?,
 ) = UpsertEnkeltplass(
     id = gjennomforingId,
     tiltakskode = payload.tiltakskode,
     arrangorId = arrangorId,
     ansvarligEnhet = payload.ansvarligEnhet,
-    kategorisering = payload.kategorisering?.let(KategoriseringMapper::fromKafkaPayload),
+    kategorisering = kategorisering,
     prismodell = toPrismodell(payload.prisinformasjon),
 )
 

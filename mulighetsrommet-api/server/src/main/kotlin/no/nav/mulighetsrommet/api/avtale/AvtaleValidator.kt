@@ -19,9 +19,6 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing.ArrangorUnd
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetDto
 import no.nav.mulighetsrommet.api.domain.navenhet.NavEnhetType
-import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
-import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
-import no.nav.mulighetsrommet.api.domain.opplaring.InnholdElement
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
@@ -53,7 +50,6 @@ object AvtaleValidator {
         val previous: Avtale?,
         val arrangor: AvtaleArrangor?,
         val administratorer: List<NavAnsatt>,
-        val kategorisering: Kategorisering,
         val tiltakstype: Tiltakstype,
         val navEnheter: List<NavEnhetDto>,
     ) {
@@ -76,14 +72,6 @@ object AvtaleValidator {
             val utdanningslop: UtdanningslopDetaljer?,
             val status: GjennomforingStatusType,
             val prismodellId: UUID,
-        )
-
-        data class Kategorisering(
-            val kurstyper: Set<Kurstype>,
-            val bransjer: Set<Bransje>,
-            val forerkort: Set<ForerkortKlasse>,
-            val innholdElementer: Set<InnholdElement>,
-            val utdanninger: List<UtdanningslopDetaljer>,
         )
 
         data class Tiltakstype(
@@ -435,13 +423,11 @@ object AvtaleValidator {
 
         validateSlettetNavAnsatte(ctx.administratorer)
 
-        val opplaring = context(ctx.kategorisering) {
-            validateOpplaringKategorisering(
-                request.tiltakskode,
-                request.amoKategorisering,
-                request.utdanningslop,
-            ).bind()
-        }
+        val opplaring = validateOpplaringKategorisering(
+            request.tiltakskode,
+            request.amoKategorisering,
+            request.utdanningslop,
+        ).bind()
 
         val arrangor = ctx.arrangor?.let {
             validateArrangor(it, request.arrangor?.kontaktpersoner).bind()
@@ -564,7 +550,6 @@ object AvtaleValidator {
         }
     }
 
-    context(ctx: Ctx.Kategorisering)
     private fun FieldValidator.validateOpplaringKategorisering(
         tiltakskode: Tiltakskode,
         amoKategorisering: AmoKategoriseringRequest?,
@@ -636,25 +621,12 @@ object AvtaleValidator {
         else -> null
     }.right()
 
-    context(ctx: Ctx.Kategorisering)
     private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
         return OpplaringKategorisering(
-            kurstype = ctx.kurstyper.find { it.kode == kurstype }?.id,
-            bransje = ctx.bransjer.find { it.kode == bransje }?.id,
-            forerkort = ctx.forerkort.mapNotNull {
-                if (forerkort?.contains(it.kode) == true) {
-                    it.id
-                } else {
-                    null
-                }
-            }.toSet(),
-            innholdElementer = ctx.innholdElementer.mapNotNull {
-                if (innholdElementer?.contains(it.kode) == true) {
-                    it.id
-                } else {
-                    null
-                }
-            }.toSet(),
+            kurstype = kurstype,
+            bransje = bransje,
+            forerkort = forerkort?.toSet() ?: emptySet(),
+            innholdElementer = innholdElementer?.toSet() ?: emptySet(),
             norskprove = norskprove,
             sertifiseringer = sertifiseringer?.toSet() ?: emptySet(),
             utdanningslop = null, // TODO: Håndteres seperat per nå, så lenge AmoKategoriseringRequest består

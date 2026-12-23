@@ -18,10 +18,10 @@ data class OpplaringKategoriseringDetaljer(
 )
 
 fun OpplaringKategoriseringDetaljer.toOpplaringKategorisering(): OpplaringKategorisering = OpplaringKategorisering(
-    kurstype = kurstype?.id,
-    bransje = bransje?.id,
-    forerkort = forerkort.map { it.id }.toSet(),
-    innholdElementer = innholdElementer.map { it.id }.toSet(),
+    kurstype = kurstype?.kode,
+    bransje = bransje?.kode,
+    forerkort = forerkort.map { it.kode }.toSet(),
+    innholdElementer = innholdElementer.map { it.kode }.toSet(),
     norskprove = norskprove,
     sertifiseringer = sertifiseringer,
     utdanningslop = utdanningslop?.toUtdanningslop(),

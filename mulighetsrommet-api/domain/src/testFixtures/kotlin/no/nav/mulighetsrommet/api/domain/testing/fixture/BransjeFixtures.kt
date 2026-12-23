@@ -54,17 +54,4 @@ object BransjeFixtures {
         kode = Bransje.Kode.ANDRE_BRANSJER,
         navn = "Andre bransjer",
     )
-
-    fun all() = setOf(
-        byggOgAnlegg,
-        ingenior,
-        helseOgPleier,
-        barnOgUngdomsarbeid,
-        kontorarbeid,
-        butikk,
-        industriarbeid,
-        reiseliv,
-        serviceyrker,
-        andre,
-    )
 }

@@ -668,24 +668,23 @@ class GjennomforingEnkeltplassService(
         tiltakskode: Tiltakskode,
         kategorisering: OpplaringKategoriseringRequest?,
     ) {
-        val kurstyper = queries.opplaering.getKurstyper()
-        val kurstypeId = when (tiltakskode) {
+        val kurstype = when (tiltakskode) {
             Tiltakskode.STUDIESPESIALISERING,
-            -> kurstyper.find { it.kode == Kurstype.Kode.STUDIESPESIALISERING }?.id
+            -> Kurstype.Kode.STUDIESPESIALISERING
 
             Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
             Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
-            -> kurstyper.find { it.kode == Kurstype.Kode.BRANSJE_OG_YRKESRETTET }?.id
+            -> Kurstype.Kode.BRANSJE_OG_YRKESRETTET
 
             Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
             Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
-            -> kategorisering?.kurstypeId
+            -> kategorisering?.kurstype
 
             else -> null
         }
         val opplaringKategorisering = OpplaringKategorisering(
-            kurstype = kurstypeId,
-            bransje = kategorisering?.bransjeId,
+            kurstype = kurstype,
+            bransje = kategorisering?.bransje,
             forerkort = kategorisering?.forerkort?.toSet() ?: emptySet(),
             sertifiseringer = kategorisering?.sertifiseringer ?: emptySet(),
             utdanningslop = kategorisering?.utdanningsprogramId?.let { programId ->

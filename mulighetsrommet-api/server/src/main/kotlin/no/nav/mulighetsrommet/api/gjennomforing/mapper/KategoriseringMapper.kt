@@ -1,19 +1,38 @@
 package no.nav.mulighetsrommet.api.gjennomforing.mapper
 
 import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
-import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringResponse
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringResponse.Representerer
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.gjennomforing.kafka.GjennomforingRequest
 
 object KategoriseringMapper {
-    fun fromKafkaPayload(kategorisering: GjennomforingRequest.OpplaringKategorisering): OpplaringKategoriseringRequest {
+    data class Kodeverk(
+        val kurstyper: Set<Kurstype>,
+        val bransjer: Set<Bransje>,
+        val forerkort: Set<ForerkortKlasse>,
+    )
+
+    fun fromKafkaPayload(
+        kategorisering: GjennomforingRequest.OpplaringKategorisering,
+        kodeverk: Kodeverk,
+    ): OpplaringKategoriseringRequest {
+        val verdier = kategorisering.verdier
         return OpplaringKategoriseringRequest(
-            kurstypeId = kategorisering.verdier[OpplaringKategoriseringResponse.Representerer.KURSTYPE_ID]?.firstOrNull(),
-            bransjeId = kategorisering.verdier[OpplaringKategoriseringResponse.Representerer.BRANSJE_ID]?.firstOrNull(),
+            kurstype = verdier[Representerer.KURSTYPE_ID]?.firstOrNull()?.let { id ->
+                requireNotNull(kodeverk.kurstyper.find { it.id == id }) { "Ukjent kurstype med id=$id" }.kode
+            },
+            bransje = verdier[Representerer.BRANSJE_ID]?.firstOrNull()?.let { id ->
+                requireNotNull(kodeverk.bransjer.find { it.id == id }) { "Ukjent bransje med id=$id" }.kode
+            },
             sertifiseringer = kategorisering.sertifiseringer.map { Sertifisering(it.id, it.navn) }.toSet(),
-            forerkort = kategorisering.verdier[OpplaringKategoriseringResponse.Representerer.FORERKORT],
-            utdanningsprogramId = kategorisering.verdier[OpplaringKategoriseringResponse.Representerer.UTDANNINGSPROGRAM_ID]?.firstOrNull(),
-            larefag = kategorisering.verdier[OpplaringKategoriseringResponse.Representerer.LAREFAG],
+            forerkort = verdier[Representerer.FORERKORT]?.map { id ->
+                requireNotNull(kodeverk.forerkort.find { it.id == id }) { "Ukjent førerkort med id=$id" }.kode
+            },
+            utdanningsprogramId = verdier[Representerer.UTDANNINGSPROGRAM_ID]?.firstOrNull(),
+            larefag = verdier[Representerer.LAREFAG],
             // Ikke kategorisert hos Komet
             innholdElementer = null,
             norskprove = null,

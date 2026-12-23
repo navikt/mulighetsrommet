@@ -42,8 +42,8 @@ class OpplaringKategoriseringQueries(private val session: Session) : OpplaringKa
                 norskprove
             ) values (
                 :id::uuid,
-                :kurstype_id::uuid,
-                :bransje_id::uuid,
+                (select id from opplaring_kategorisering_kurstype where kode = :kurstype),
+                (select id from opplaring_kategorisering_bransje where kode = :bransje),
                 :utdanningsprogram_id::uuid,
                 :norskprove::boolean
             )
@@ -56,8 +56,8 @@ class OpplaringKategoriseringQueries(private val session: Session) : OpplaringKa
 
         val params = mapOf(
             "id" to kategoriseringId,
-            "kurstype_id" to kategorisering.kurstype,
-            "bransje_id" to kategorisering.bransje,
+            "kurstype" to kategorisering.kurstype?.name,
+            "bransje" to kategorisering.bransje?.name,
             "norskprove" to kategorisering.norskprove,
             "utdanningsprogram_id" to kategorisering.utdanningslop?.utdanningsprogram,
         )
@@ -72,61 +72,54 @@ class OpplaringKategoriseringQueries(private val session: Session) : OpplaringKa
 
     private fun TransactionalSession.upsertInnholdsElementer(
         kategoriseringId: UUID,
-        innholdElementer: Set<UUID>,
+        innholdElementer: Set<InnholdElement.Kode>,
     ) {
-        @Language("PostgreSQL")
-        val upsertJoinTable = """
-        insert into opplaring_kategorisering_innhold_element (
-            opplaring_kategorisering_id,
-            innhold_element_id
-        )
-        values (?, ?)
-        on conflict do nothing
-        """.trimIndent()
-
         @Language("PostgreSQL")
         val deleteJoins = """
             delete from opplaring_kategorisering_innhold_element
-            where opplaring_kategorisering_id = ?
+            where opplaring_kategorisering_id = :id::uuid
         """.trimIndent()
 
-        execute(
-            queryOf(deleteJoins, kategoriseringId),
-        )
+        @Language("PostgreSQL")
+        val insertJoins = """
+            insert into opplaring_kategorisering_innhold_element (opplaring_kategorisering_id, innhold_element_id)
+            select :id::uuid, id
+            from opplaring_innhold_element
+            where kode = any(:koder)
+        """.trimIndent()
 
-        batchPreparedStatement(
-            upsertJoinTable,
-            innholdElementer.map { elementId -> listOf(kategoriseringId, elementId) },
+        val params = mapOf(
+            "id" to kategoriseringId,
+            "koder" to createArrayOfValue(innholdElementer) { it.name },
         )
+        execute(queryOf(deleteJoins, params))
+        execute(queryOf(insertJoins, params))
     }
 
     private fun TransactionalSession.updateForerkort(
         kategoriseringId: UUID,
-        forerkort: Set<UUID>,
+        forerkort: Set<ForerkortKlasse.Kode>,
     ) {
-        @Language("PostgreSQL")
-        val upsertJoinTable = """
-        insert into opplaring_kategorisering_forerkort(
-            opplaring_kategorisering_id,
-            forerkort_id
-        )
-        values (?, ?)
-        on conflict do nothing
-        """.trimIndent()
-
         @Language("PostgreSQL")
         val deleteJoins = """
             delete from opplaring_kategorisering_forerkort
-            where opplaring_kategorisering_id = ? and not (forerkort_id = any (?))
+            where opplaring_kategorisering_id = :id::uuid
         """.trimIndent()
 
-        batchPreparedStatement(
-            upsertJoinTable,
-            forerkort.map { id -> listOf(kategoriseringId, id) },
+        @Language("PostgreSQL")
+        val insertJoins = """
+            insert into opplaring_kategorisering_forerkort (opplaring_kategorisering_id, forerkort_id)
+            select :id::uuid, id
+            from opplaring_forerkort
+            where kode = any(:koder)
+        """.trimIndent()
+
+        val params = mapOf(
+            "id" to kategoriseringId,
+            "koder" to createArrayOfValue(forerkort) { it.name },
         )
-        execute(
-            queryOf(deleteJoins, kategoriseringId, createUuidArray(forerkort)),
-        )
+        execute(queryOf(deleteJoins, params))
+        execute(queryOf(insertJoins, params))
     }
 
     private fun TransactionalSession.updateSertifiseringer(

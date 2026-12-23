@@ -9,13 +9,9 @@ import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
 import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
-import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
-import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
-import no.nav.mulighetsrommet.api.domain.opplaring.InnholdElement
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
-import no.nav.mulighetsrommet.api.domain.opplaring.UtdanningslopDetaljer
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.tiltak.PrismodellType
 import no.nav.mulighetsrommet.model.Avtaletype
@@ -40,7 +36,6 @@ object GjennomforingValidator {
     data class Context(
         val today: LocalDate,
         val avtale: Avtale,
-        val kategorisering: Kategorisering,
         val arrangor: ArrangorDto?,
         val previous: Gjennomforing? = null,
     ) {
@@ -52,14 +47,6 @@ object GjennomforingValidator {
             val antallDeltakere: Int,
             val harDeltakelseEllerTilsagn: Boolean,
             val prismodell: Prismodell,
-        )
-
-        data class Kategorisering(
-            val kurstyper: Set<Kurstype>,
-            val bransjer: Set<Bransje>,
-            val forerkort: Set<ForerkortKlasse>,
-            val innholdElementer: Set<InnholdElement>,
-            val utdanninger: List<UtdanningslopDetaljer>,
         )
 
         fun harEgenskap(vararg egenskap: TiltakstypeEgenskap): Boolean {
@@ -306,7 +293,7 @@ object GjennomforingValidator {
 
         detaljer = validateOrResetTilgjengeligForArrangorDato(detaljer)
 
-        val kategorisering = context(ctx.avtale, ctx.kategorisering) {
+        val kategorisering = context(ctx.avtale) {
             validateAmoKategorisering(
                 detaljer.amoKategorisering,
                 detaljer.utdanningslop,
@@ -433,7 +420,7 @@ object GjennomforingValidator {
         return utdanningslop.right()
     }
 
-    context(avtale: Avtale, kategorisering: Context.Kategorisering)
+    context(avtale: Avtale)
     fun validateAmoKategorisering(
         amoKategorisering: AmoKategoriseringRequest?,
         utdanningslop: Utdanningslop?,
@@ -546,25 +533,12 @@ object GjennomforingValidator {
         return detaljer.copy(tilgjengeligForArrangorDato = nextTilgjengeligForArrangorDato)
     }
 
-    context(ctx: Context.Kategorisering)
     private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
         return OpplaringKategorisering(
-            kurstype = ctx.kurstyper.find { it.kode == kurstype }?.id,
-            bransje = ctx.bransjer.find { it.kode == bransje }?.id,
-            forerkort = ctx.forerkort.mapNotNull {
-                if (forerkort?.contains(it.kode) == true) {
-                    it.id
-                } else {
-                    null
-                }
-            }.toSet(),
-            innholdElementer = ctx.innholdElementer.mapNotNull {
-                if (innholdElementer?.contains(it.kode) == true) {
-                    it.id
-                } else {
-                    null
-                }
-            }.toSet(),
+            kurstype = kurstype,
+            bransje = bransje,
+            forerkort = forerkort?.toSet() ?: emptySet(),
+            innholdElementer = innholdElementer?.toSet() ?: emptySet(),
             norskprove = norskprove,
             sertifiseringer = sertifiseringer?.toSet() ?: emptySet(),
             utdanningslop = null, // TODO: Håndteres seperat per nå, så lenge AmoKategoriseringRequest består
