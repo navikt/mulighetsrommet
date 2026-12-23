@@ -4313,7 +4313,7 @@ components:
     OpenApiVersion:
       type: number
       enum:
-        - 37
+        - 38
     RedaksjoneltInnholdLenke:
       type: object
       properties:
