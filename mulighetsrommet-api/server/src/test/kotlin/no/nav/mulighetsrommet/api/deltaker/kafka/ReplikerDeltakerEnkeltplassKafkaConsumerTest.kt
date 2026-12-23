@@ -12,15 +12,20 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassS
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
+import no.nav.mulighetsrommet.api.gjennomforing.service.GjennomforingArenaService
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.AFT1
+import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.ArenaEnkelAmo
 import no.nav.mulighetsrommet.api.persistence.testing.fixture.GjennomforingDboFixtures.EnkelAmo
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.GjennomforingStatusType
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
     val database = extension(ApiDatabaseTestListener())
+
+    afterEach { database.truncateAll() }
 
     fun createConsumer(): ReplikerDeltakerEnkeltplassKafkaConsumer {
         val service = GjennomforingEnkeltplassService(
@@ -30,8 +35,31 @@ class ReplikerDeltakerEnkeltplassKafkaConsumerTest : FunSpec({
         )
         return ReplikerDeltakerEnkeltplassKafkaConsumer(
             db = database.api,
-            service = service,
+            enkeltplassService = service,
+            arenaService = GjennomforingArenaService(database.api),
         )
+    }
+
+    test("oppdaterer Arena-enkeltplass fra deltaker") {
+        MulighetsrommetTestDomain(gjennomforinger = listOf(ArenaEnkelAmo)).initialize(database.api)
+        val deltaker = AmtDeltakerEksternV1DtoFixtures.createAmtDeltakerDto(
+            gjennomforingId = ArenaEnkelAmo.id,
+            status = DeltakerStatusType.DELTAR,
+            personIdent = "12345678910",
+            endretTidspunkt = LocalDateTime.of(2026, 12, 1, 12, 0),
+            startDato = LocalDate.of(2026, 12, 1),
+            sluttDato = LocalDate.of(2027, 6, 1),
+        ).copy(deltakelsesprosent = 60f, dagerPerUke = 3f)
+
+        createConsumer().consume(deltaker.id, Json.encodeToJsonElement(deltaker))
+
+        database.run {
+            val gjennomforing = checkNotNull(repository.gjennomforingArena.get(ArenaEnkelAmo.id))
+            gjennomforing.status shouldBe GjennomforingAvtaleStatus.Gjennomfores
+            gjennomforing.startDato shouldBe LocalDate.of(2026, 12, 1)
+            gjennomforing.sluttDato shouldBe LocalDate.of(2027, 6, 1)
+            gjennomforing.deltidsprosent shouldBe 60.0
+        }
     }
 
     test("oppdaterer ikke gjennomføring av typen avtale") {

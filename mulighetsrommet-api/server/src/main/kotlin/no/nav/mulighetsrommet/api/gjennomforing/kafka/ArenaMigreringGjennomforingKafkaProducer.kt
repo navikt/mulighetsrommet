@@ -49,7 +49,7 @@ class ArenaMigreringGjennomforingKafkaProducer(
             arenaGjennomforing?.arenaId,
         )
 
-        migrertGjennomforing?.also { publish(it) }
+        publish(migrertGjennomforing)
     }
 
     private fun gjennomforingSkalDelesMedArena(gjennomforing: TiltaksgjennomforingV2Dto): Boolean {

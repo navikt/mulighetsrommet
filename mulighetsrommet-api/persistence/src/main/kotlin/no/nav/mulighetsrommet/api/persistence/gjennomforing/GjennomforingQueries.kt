@@ -510,10 +510,15 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         )
     }
 
-    override fun getGjennomforingArenaOrError(id: UUID): GjennomforingArena {
-        return getGjennomforing(id) as? GjennomforingArena ?: error(
-            "Gjennomføring med id $id er ikke av type GjennomforingArena",
-        )
+    fun getGjennomforingArena(id: UUID): GjennomforingArena? {
+        @Language("PostgreSQL")
+        val query = """
+            select *
+            from view_gjennomforing
+            where id = ?::uuid and gjennomforing_type = 'ARENA'
+        """.trimIndent()
+
+        return session.single(queryOf(query, id)) { it.toGjennomforingArena() }
     }
 
     override fun getGjennomforingAvtaleDetaljerOrError(id: UUID): GjennomforingAvtaleDetaljer {
@@ -715,12 +720,12 @@ class GjennomforingQueries(private val session: Session) : GjennomforingReposito
         session.execute(queryOf(query, params))
     }
 
-    fun aquireLock(id: UUID) {
+    fun acquireLock(id: UUID): Boolean {
         @Language("PostgreSQL")
         val query = """
             select id from gjennomforing where id = ?::uuid for update
         """.trimIndent()
-        session.execute(queryOf(query, id))
+        return session.single(queryOf(query, id)) { it.uuid("id") } != null
     }
 
     fun deleteKoordinatorForGjennomforing(
@@ -802,7 +807,7 @@ private fun Row.toGjennomforingKompakt(): GjennomforingKompakt {
                 id = uuid("id"),
                 navn = string("navn"),
                 lopenummer = Tiltaksnummer(string("lopenummer")),
-                startDato = localDate("start_dato"),
+                startDato = localDateOrNull("start_dato"),
                 sluttDato = localDateOrNull("slutt_dato"),
                 status = toGjennomforingAvtaleStatus(),
                 arrangor = arrangor,
@@ -842,12 +847,7 @@ private fun Row.toGjennomforingAvtale(): GjennomforingAvtale {
         opprettetTidspunkt = instant("opprettet_tidspunkt"),
         oppdatertTidspunkt = instant("oppdatert_tidspunkt"),
         deltidsprosent = doubleOrNull("deltidsprosent"),
-        arena = stringOrNull("arena_tiltaksnummer")?.let {
-            Gjennomforing.ArenaData(
-                tiltaksnummer = Tiltaksnummer(it),
-                ansvarligNavEnhet = stringOrNull("arena_nav_enhet_enhetsnummer"),
-            )
-        },
+        arena = toArenaData(),
         kontorstruktur = Kontorstruktur.fromNavEnheter(toNavEnheter()),
         stengt = toStengtePerioder(),
     )
@@ -941,12 +941,7 @@ private fun Row.toGjennomforingEnkeltplass(): GjennomforingEnkeltplass {
             navn = string("tiltakstype_navn"),
             tiltakskode = Tiltakskode.valueOf(string("tiltakstype_tiltakskode")),
         ),
-        arena = stringOrNull("arena_tiltaksnummer")?.let {
-            Gjennomforing.ArenaData(
-                tiltaksnummer = Tiltaksnummer(it),
-                ansvarligNavEnhet = stringOrNull("arena_nav_enhet_enhetsnummer"),
-            )
-        },
+        arena = toArenaData(),
         navn = string("navn"),
         startDato = localDateOrNull("start_dato"),
         sluttDato = localDateOrNull("slutt_dato"),
@@ -966,8 +961,10 @@ private fun Row.toAnsvarligEnhet(): AnsvarligEnhet = AnsvarligEnhet(
 )
 
 private fun Row.toGjennomforingArena(): GjennomforingArena {
+    val id = uuid("id")
+
     return GjennomforingArena(
-        id = uuid("id"),
+        id = id,
         artskontokode = stringOrNull("artskontokode")?.let { Artskontokode.valueOf(it) },
         lopenummer = Tiltaksnummer(string("lopenummer")),
         opprettetTidspunkt = instant("opprettet_tidspunkt"),
@@ -983,19 +980,23 @@ private fun Row.toGjennomforingArena(): GjennomforingArena {
             navn = string("tiltakstype_navn"),
             tiltakskode = Tiltakskode.valueOf(string("tiltakstype_tiltakskode")),
         ),
-        arena = stringOrNull("arena_tiltaksnummer")?.let {
-            Gjennomforing.ArenaData(
-                tiltaksnummer = Tiltaksnummer(it),
-                ansvarligNavEnhet = stringOrNull("arena_nav_enhet_enhetsnummer"),
-            )
+        arena = checkNotNull(toArenaData()) {
+            "Arena-gjennomføring $id mangler Arena-tiltaksnummer"
         },
         navn = string("navn"),
-        startDato = localDate("start_dato"),
+        startDato = localDateOrNull("start_dato"),
         sluttDato = localDateOrNull("slutt_dato"),
         status = toGjennomforingAvtaleStatus(),
-        deltidsprosent = double("deltidsprosent"),
+        deltidsprosent = doubleOrNull("deltidsprosent"),
         antallPlasser = int("antall_plasser"),
         oppstart = GjennomforingOppstartstype.valueOf(string("oppstart")),
         pameldingType = GjennomforingPameldingType.valueOf(string("pamelding_type")),
+        ansvarligEnhet = stringOrNull("ansvarlig_enhet_enhetsnummer")?.let(::NavEnhetNummer),
     )
+}
+
+private fun Row.toArenaData(): Gjennomforing.ArenaData? {
+    val tiltaksnummer = stringOrNull("arena_tiltaksnummer") ?: return null
+    val ansvarligNavEnhet = string("arena_nav_enhet_enhetsnummer")
+    return Gjennomforing.ArenaData(Tiltaksnummer(tiltaksnummer), ansvarligNavEnhet)
 }

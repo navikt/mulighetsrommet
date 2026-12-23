@@ -34,6 +34,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArena
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
+import no.nav.mulighetsrommet.api.domain.gjennomforing.toDeltakelse
 import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorizationError
@@ -429,8 +430,8 @@ class GjennomforingEnkeltplassService(
             sluttDato = kandidat.deltaker.sluttDato,
             deltidsprosent = kandidat.deltaker.deltakelsesprosent?.toDouble(),
             antallPlasser = gjennomforing.antallPlasser,
-            arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
-            arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
+            arenaTiltaksnummer = gjennomforing.arena.tiltaksnummer,
+            arenaAnsvarligEnhet = gjennomforing.arena.ansvarligNavEnhet,
             ansvarligEnhet = kandidat.ansvarligEnhet,
             prismodell = prismodell,
         )
@@ -777,11 +778,4 @@ private fun UpsertEnkeltplass.toUpsert(gjennomforing: GjennomforingEnkeltplass? 
     navn = gjennomforing?.navn,
     arenaTiltaksnummer = gjennomforing?.arena?.tiltaksnummer,
     arenaAnsvarligEnhet = gjennomforing?.arena?.ansvarligNavEnhet,
-)
-
-private fun Deltaker.toDeltakelse() = Enkeltplass.Deltakelse(
-    status = status.type,
-    startDato = startDato,
-    sluttDato = sluttDato,
-    deltakelsesprosent = deltakelsesprosent?.toDouble(),
 )

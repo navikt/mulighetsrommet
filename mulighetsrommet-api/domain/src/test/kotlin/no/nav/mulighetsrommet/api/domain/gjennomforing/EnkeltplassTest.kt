@@ -541,7 +541,7 @@ class EnkeltplassTest : FunSpec({
     }
 
     context("oppdaterFraDeltakelse") {
-        val deltakelse = Enkeltplass.Deltakelse(
+        val deltakelse = Deltakelse(
             status = DeltakerStatusType.SOKT_INN,
             startDato = null,
             sluttDato = null,

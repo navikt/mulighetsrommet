@@ -58,9 +58,7 @@ internal fun QueryContext.validerMigreringskandidat(
     ensureNotNull(deltaker) {
         FieldError.of("Gjennomføringen må ha nøyaktig én deltaker").nel()
     }
-    val ansvarligEnhet = ensureNotNull(gjennomforing.arena?.ansvarligNavEnhet?.let(::NavEnhetNummer)) {
-        FieldError.of("Gjennomføringen mangler ansvarlig Nav-enhet fra Arena").nel()
-    }
+    val ansvarligEnhet = NavEnhetNummer(gjennomforing.arena.ansvarligNavEnhet)
     return Migreringskandidat(gjennomforing, deltaker, ansvarligEnhet).right()
 }
 

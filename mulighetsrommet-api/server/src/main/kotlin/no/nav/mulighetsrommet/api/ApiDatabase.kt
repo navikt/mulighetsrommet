@@ -13,6 +13,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorRepository
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerForslagRepository
 import no.nav.mulighetsrommet.api.domain.deltaker.DeltakerRepository
+import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingArenaRepository
 import no.nav.mulighetsrommet.api.domain.tiltak.TiltakstypeRepository
 import no.nav.mulighetsrommet.api.domain.tiltakbeskrivelse.TiltakBeskrivelseRepository
 import no.nav.mulighetsrommet.api.persistence.arrangor.ArrangorQueries
@@ -21,6 +22,7 @@ import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerForslagQueries
 import no.nav.mulighetsrommet.api.persistence.deltaker.DeltakerQueries
 import no.nav.mulighetsrommet.api.persistence.endringshistorikk.EndringshistorikkQueries
 import no.nav.mulighetsrommet.api.persistence.gjennomforing.GjennomforingQueries
+import no.nav.mulighetsrommet.api.persistence.gjennomforing.SqlGjennomforingArenaRepository
 import no.nav.mulighetsrommet.api.persistence.kostnadssted.KostnadsstedQueries
 import no.nav.mulighetsrommet.api.persistence.navansatt.NavAnsattQueries
 import no.nav.mulighetsrommet.api.persistence.navenhet.NavEnhetQueries
@@ -121,6 +123,7 @@ open class QueryContext(open val session: Session, topics: KafkaTopics) {
         val tiltakBeskrivelse: TiltakBeskrivelseRepository = queries.tiltakBeskrivelse
         val deltaker: DeltakerRepository = queries.deltaker
         val deltakerForslag: DeltakerForslagRepository = queries.deltakerForslag
+        val gjennomforingArena: GjennomforingArenaRepository = SqlGjennomforingArenaRepository(queries.gjennomforing)
     }
 }
 
