@@ -116,8 +116,7 @@ export function AvtaleDetaljerForm() {
               label={avtaletekster.tiltakstypeLabel}
               rules={{
                 onChange: () => {
-                  setValue("detaljer.amoKategorisering", null);
-                  setValue("detaljer.utdanningslop", null);
+                  setValue("detaljer.opplaring", null);
                 },
               }}
             >

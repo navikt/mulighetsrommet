@@ -12,7 +12,7 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.api.avtale.AvtaleValidator.Ctx
 import no.nav.mulighetsrommet.api.avtale.api.DetaljerRequest
 import no.nav.mulighetsrommet.api.avtale.api.VeilederinfoRequest
@@ -66,7 +66,7 @@ class AvtaleValidatorTest : FunSpec({
     val gruppeAmo = createAvtaleRequest(
         Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
         avtaletype = Avtaletype.OFFENTLIG_OFFENTLIG,
-        amo = AmoKategoriseringRequest(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
+        opplaring = OpplaringKategoriseringRequest(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
     )
     val forhaandsgodkjent = createAvtaleRequest(
         Tiltakskode.ARBEIDSFORBEREDENDE_TRENING,
@@ -440,12 +440,12 @@ class AvtaleValidatorTest : FunSpec({
         val avtaleMedEndringer = avtaleRequest.copy(
             detaljer = avtaleRequest.detaljer.copy(
                 tiltakskode = TiltakstypeFixtures.GruppeFagOgYrkesopplaering.tiltakskode,
-                utdanningslop = null,
+                opplaring = null,
             ),
         )
 
         AvtaleValidator.validateCreateAvtale(avtaleMedEndringer, ctx) shouldBeLeft listOf(
-            FieldError("/detaljer/utdanningslop", "Du må velge et utdanningsprogram og minst ett lærefag"),
+            FieldError("/detaljer/opplaring/utdanningslop", "Du må velge et utdanningsprogram og minst ett lærefag"),
         )
     }
 
@@ -453,16 +453,18 @@ class AvtaleValidatorTest : FunSpec({
         val avtaleMedEndringer = avtaleRequest.copy(
             detaljer = avtaleRequest.detaljer.copy(
                 tiltakskode = TiltakstypeFixtures.GruppeFagOgYrkesopplaering.tiltakskode,
-                utdanningslop = Utdanningslop(
-                    utdanningsprogram = UUID.randomUUID(),
-                    utdanninger = setOf(),
+                opplaring = OpplaringKategoriseringRequest(
+                    utdanningslop = Utdanningslop(
+                        utdanningsprogram = UUID.randomUUID(),
+                        utdanninger = emptySet(),
+                    ),
                 ),
             ),
         )
 
         AvtaleValidator.validateCreateAvtale(avtaleMedEndringer, ctx).shouldBeLeft(
             listOf(
-                FieldError("/detaljer/utdanningslop", "Du må velge minst ett lærefag"),
+                FieldError("/detaljer/opplaring/utdanningslop", "Du må velge minst ett lærefag"),
             ),
         )
     }
@@ -1144,12 +1146,12 @@ class AvtaleValidatorTest : FunSpec({
     }
 
     context("amo kategorisering") {
-        test("amoKategorisering er påkrevd hvis gruppe amo") {
+        test("opplaring er påkrevd hvis gruppe amo") {
             AvtaleValidator.validateCreateAvtale(
-                gruppeAmo.copy(detaljer = gruppeAmo.detaljer.copy(amoKategorisering = null)),
+                gruppeAmo.copy(detaljer = gruppeAmo.detaljer.copy(opplaring = null)),
                 ctx,
             ).shouldBeLeft(
-                listOf(FieldError("/detaljer/amoKategorisering/kurstype", "Du må velge en kurstype")),
+                listOf(FieldError("/detaljer/opplaring/kurstype", "Du må velge en kurstype")),
             )
         }
 
@@ -1158,18 +1160,18 @@ class AvtaleValidatorTest : FunSpec({
                 gruppeAmo.copy(
                     detaljer = gruppeAmo.detaljer.copy(
                         tiltakskode = Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
-                        amoKategorisering = AmoKategoriseringRequest(
+                        opplaring = OpplaringKategoriseringRequest(
                             kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
                         ),
                     ),
                 ),
                 ctx,
             ).shouldBeLeft(
-                listOf(FieldError("/detaljer/amoKategorisering/bransje", "Du må velge en bransje")),
+                listOf(FieldError("/detaljer/opplaring/bransje", "Du må velge en bransje")),
             )
         }
 
-        test("amoKategorisering blir mappet til riktig type") {
+        test("opplaring blir mappet til riktig type") {
             AvtaleValidator.validateCreateAvtale(
                 gruppeAmo,
                 ctx,
@@ -1181,7 +1183,7 @@ class AvtaleValidatorTest : FunSpec({
                 gruppeAmo.copy(
                     detaljer = gruppeAmo.detaljer.copy(
                         tiltakskode = Tiltakskode.STUDIESPESIALISERING,
-                        amoKategorisering = null,
+                        opplaring = null,
                     ),
                 ),
                 ctx,
@@ -1193,7 +1195,7 @@ class AvtaleValidatorTest : FunSpec({
                 gruppeAmo.copy(
                     detaljer = gruppeAmo.detaljer.copy(
                         tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                        amoKategorisering = AmoKategoriseringRequest(
+                        opplaring = OpplaringKategoriseringRequest(
                             kurstype = Kurstype.Kode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE,
 
                         ),
@@ -1208,7 +1210,7 @@ class AvtaleValidatorTest : FunSpec({
                 gruppeAmo.copy(
                     detaljer = gruppeAmo.detaljer.copy(
                         tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                        amoKategorisering = AmoKategoriseringRequest(
+                        opplaring = OpplaringKategoriseringRequest(
                             kurstype = Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER,
                             innholdElementer = listOf(
                                 InnholdElement.Kode.GRUNNLEGGENDE_FERDIGHETER,
@@ -1227,7 +1229,7 @@ class AvtaleValidatorTest : FunSpec({
             AvtaleValidator.validateCreateAvtale(
                 gruppeAmo.copy(
                     detaljer = gruppeAmo.detaljer.copy(
-                        amoKategorisering = AmoKategoriseringRequest(
+                        opplaring = OpplaringKategoriseringRequest(
                             kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
                             bransje = Bransje.Kode.KONTORARBEID,
                             forerkort = listOf(
@@ -1269,7 +1271,7 @@ class AvtaleValidatorTest : FunSpec({
                 AvtaleValidator.validateCreateAvtale(
                     gruppeAmo.copy(
                         detaljer = gruppeAmo.detaljer.copy(
-                            amoKategorisering = AmoKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
+                            opplaring = OpplaringKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
                         ),
                     ),
                     ctx,
@@ -1281,10 +1283,10 @@ class AvtaleValidatorTest : FunSpec({
         test("totalramme må være positiv") {
             // TODO
             AvtaleValidator.validateCreateAvtale(
-                gruppeAmo.copy(detaljer = gruppeAmo.detaljer.copy(amoKategorisering = null)),
+                gruppeAmo.copy(detaljer = gruppeAmo.detaljer.copy(opplaring = null)),
                 ctx,
             ).shouldBeLeft(
-                listOf(FieldError("/detaljer/amoKategorisering/kurstype", "Du må velge en kurstype")),
+                listOf(FieldError("/detaljer/opplaring/kurstype", "Du må velge en kurstype")),
             )
         }
     }

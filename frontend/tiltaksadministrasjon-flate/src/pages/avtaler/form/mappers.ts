@@ -6,10 +6,10 @@ import {
   VeilederinfoOutputValues,
 } from "@/pages/avtaler/form/validation";
 import {
-  AmoKategoriseringRequest,
   DetaljerRequest,
   KurstypeKode,
   OpplaringKategoriseringDetaljer,
+  OpplaringKategoriseringRequest,
   OpprettAvtaleRequest,
   PersonvernRequest,
   PrismodellRequest,
@@ -50,13 +50,12 @@ export function toDetaljerRequest(data: AvtaleDetaljerOutputValues): DetaljerReq
     sakarkivNummer: detaljer.sakarkivNummer || null,
     sluttDato: detaljer.sluttDato || null,
     arrangor: detaljer.arrangor?.hovedenhet ? { ...detaljer.arrangor } : null,
-    amoKategorisering: detaljer.amoKategorisering || null,
+    opplaring: medNorskprove(detaljer.opplaring),
     opsjonsmodell: {
       type: detaljer.opsjonsmodell.type,
       opsjonMaksVarighet: detaljer.opsjonsmodell.opsjonMaksVarighet || null,
       customOpsjonsmodellNavn: detaljer.opsjonsmodell.customOpsjonsmodellNavn || null,
     },
-    utdanningslop: detaljer.utdanningslop || null,
   };
 }
 
@@ -87,57 +86,40 @@ export function toVeilederinfoRequest(data: VeilederinfoOutputValues): Veilederi
   };
 }
 
-export function toAmoKategoriseringRequest(
-  opplaring: OpplaringKategoriseringDetaljer | null,
-): AmoKategoriseringRequest | null {
-  switch (opplaring?.kurstype?.kode) {
-    case KurstypeKode.BRANSJE_OG_YRKESRETTET:
-      return {
-        kurstype: KurstypeKode.BRANSJE_OG_YRKESRETTET,
-        bransje: opplaring.bransje?.kode ?? null,
-        sertifiseringer: opplaring.sertifiseringer,
-        forerkort: opplaring.forerkort.map((f) => f.kode),
-        innholdElementer: opplaring.innholdElementer.map((e) => e.kode),
-        norskprove: null,
-      };
-    case KurstypeKode.NORSKOPPLAERING:
-      return {
-        kurstype: KurstypeKode.NORSKOPPLAERING,
-        innholdElementer: opplaring.innholdElementer.map((e) => e.kode),
-        norskprove: opplaring.norskprove,
-        bransje: null,
-        sertifiseringer: null,
-        forerkort: null,
-      };
-    case KurstypeKode.GRUNNLEGGENDE_FERDIGHETER:
-      return {
-        kurstype: KurstypeKode.GRUNNLEGGENDE_FERDIGHETER,
-        innholdElementer: opplaring.innholdElementer.map((e) => e.kode),
-        norskprove: null,
-        bransje: null,
-        sertifiseringer: null,
-        forerkort: null,
-      };
-    case KurstypeKode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE:
-      return {
-        kurstype: KurstypeKode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE,
-        innholdElementer: opplaring.innholdElementer.map((e) => e.kode),
-        norskprove: null,
-        bransje: null,
-        sertifiseringer: null,
-        forerkort: null,
-      };
-    case KurstypeKode.STUDIESPESIALISERING:
-      return {
-        kurstype: KurstypeKode.STUDIESPESIALISERING,
-        innholdElementer: null,
-        norskprove: null,
-        bransje: null,
-        sertifiseringer: null,
-        forerkort: null,
-      };
+export function medNorskprove(
+  opplaring: OpplaringKategoriseringRequest | null | undefined,
+): OpplaringKategoriseringRequest | null {
+  if (!opplaring) return null;
+  return {
+    ...opplaring,
+    norskprove:
+      opplaring.kurstype === KurstypeKode.NORSKOPPLAERING ? (opplaring.norskprove ?? false) : null,
+  };
+}
 
-    case undefined:
-      return null;
-  }
+export function toOpplaringKategoriseringRequest(
+  opplaring: OpplaringKategoriseringDetaljer | null,
+): OpplaringKategoriseringRequest | null {
+  if (!opplaring?.kurstype && !opplaring?.utdanningslop) return null;
+
+  const kurstype = opplaring.kurstype?.kode ?? null;
+  const bransjerettet = kurstype === KurstypeKode.BRANSJE_OG_YRKESRETTET;
+  const { utdanningslop } = opplaring;
+  return medNorskprove({
+    kurstype,
+    bransje: bransjerettet ? (opplaring.bransje?.kode ?? null) : null,
+    sertifiseringer: bransjerettet ? opplaring.sertifiseringer : null,
+    forerkort: bransjerettet ? opplaring.forerkort.map((f) => f.kode) : null,
+    innholdElementer:
+      kurstype && kurstype !== KurstypeKode.STUDIESPESIALISERING
+        ? opplaring.innholdElementer.map((e) => e.kode)
+        : null,
+    norskprove: opplaring.norskprove,
+    utdanningslop: utdanningslop
+      ? {
+          utdanningsprogram: utdanningslop.utdanningsprogram.id,
+          utdanninger: utdanningslop.utdanninger.map((utdanning) => utdanning.id),
+        }
+      : null,
+  });
 }

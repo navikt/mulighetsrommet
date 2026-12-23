@@ -1,6 +1,6 @@
 package no.nav.mulighetsrommet.api.fixtures
 
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.api.avtale.api.DetaljerRequest
 import no.nav.mulighetsrommet.api.avtale.api.OpprettAvtaleRequest
 import no.nav.mulighetsrommet.api.avtale.api.PersonvernRequest
@@ -32,7 +32,7 @@ fun createAvtaleRequest(
     administratorer: List<NavIdent> = listOf(NavAnsattFixture.DonaldDuck.navIdent),
     prismodell: List<Prismodell> = listOf(PrismodellFixtures.AnnenAvtaltPris),
     opsjonsmodell: Opsjonsmodell = Opsjonsmodell(OpsjonsmodellType.TO_PLUSS_EN, LocalDate.now().plusYears(3)),
-    amo: AmoKategoriseringRequest? = null,
+    opplaring: OpplaringKategoriseringRequest? = null,
 ): OpprettAvtaleRequest {
     return OpprettAvtaleRequest(
         id = UUID.randomUUID(),
@@ -45,9 +45,8 @@ fun createAvtaleRequest(
             sluttDato = LocalDate.now().plusMonths(1),
             administratorer = administratorer,
             avtaletype = avtaletype,
-            amoKategorisering = amo,
+            opplaring = opplaring,
             opsjonsmodell = opsjonsmodell,
-            utdanningslop = null,
         ),
         veilederinformasjon = VeilederinfoRequest(
             navEnheter = listOf(NavEnhetNummer("0400"), NavEnhetNummer("0502")),

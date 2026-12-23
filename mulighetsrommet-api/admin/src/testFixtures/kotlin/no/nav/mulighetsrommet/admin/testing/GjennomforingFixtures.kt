@@ -228,7 +228,7 @@ object GjennomforingFixtures {
                 deltidsprosent = 100.0,
                 oppmoteSted = null,
                 tilgjengeligForArrangorDato = null,
-                amoKategorisering = null,
+                opplaring = null,
                 ansvarligEnhet = ansvarligEnhet,
             ),
             veilederinformasjon = GjennomforingVeilederinfoRequest(

@@ -1,14 +1,12 @@
 import { FaneinnholdSchema } from "@/components/redaksjoneltInnhold/FaneinnholdSchema";
 import z from "zod";
 import {
-  AmoKategoriseringRequest,
   Avtaletype,
+  OpplaringKategoriseringRequest,
   OpsjonsmodellType,
   PersonopplysningType,
   PrismodellType,
   Tiltakskode,
-  Utdanningslop,
-  UtdanningslopDetaljer,
   Valuta,
 } from "@tiltaksadministrasjon/api-client";
 
@@ -45,8 +43,7 @@ export const avtaleDetaljerSchema = z.object({
           message: "Saksnummer må være på formatet 'år/løpenummer'",
         },
       ),
-    amoKategorisering: z.custom<AmoKategoriseringRequest>().nullish(),
-    utdanningslop: z.custom<Utdanningslop>().nullable(),
+    opplaring: z.custom<OpplaringKategoriseringRequest>().nullish(),
     arrangor: z
       .object({
         hovedenhet: z.string(),
@@ -84,12 +81,12 @@ export const validateAvtaledetaljer = (
   }
   if (
     detaljer.tiltakskode === Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING &&
-    !detaljer.amoKategorisering
+    !detaljer.opplaring?.kurstype
   ) {
     ctx.addIssue({
       code: "custom",
       message: "Du må velge en kurstype",
-      path: ["amoKategorisering.kurstype"],
+      path: ["detaljer", "opplaring", "kurstype"],
     });
   }
   if (detaljer.arrangor?.hovedenhet && detaljer.arrangor.underenheter.length === 0) {
@@ -104,13 +101,6 @@ export const validateAvtaledetaljer = (
 export const avtaleDetaljerFormSchema = avtaleDetaljerSchema.superRefine((data, ctx) => {
   validateAvtaledetaljer(ctx, data);
 });
-
-export function toUtdanningslop(data: UtdanningslopDetaljer): Utdanningslop {
-  return {
-    utdanningsprogram: data.utdanningsprogram.id,
-    utdanninger: data.utdanninger.map((utdanning) => utdanning.id),
-  };
-}
 
 export type AvtaleDetaljerInputValues = z.infer<typeof avtaleDetaljerFormSchema>;
 export type AvtaleDetaljerOutputValues = z.infer<typeof avtaleDetaljerFormSchema>;

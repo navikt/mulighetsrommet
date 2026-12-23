@@ -8,8 +8,7 @@ import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import arrow.core.raise.zipOrAccumulate
 import kotlinx.serialization.Serializable
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
-import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.model.Faneinnhold
 import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.GjennomforingPameldingType
@@ -117,8 +116,7 @@ data class GjennomforingDetaljerRequest(
     val deltidsprosent: Double?,
     @Serializable(with = LocalDateSerializer::class)
     val tilgjengeligForArrangorDato: LocalDate?,
-    val amoKategorisering: AmoKategoriseringRequest?,
-    val utdanningslop: Utdanningslop? = null,
+    val opplaring: OpplaringKategoriseringRequest?,
     @Serializable(with = UUIDSerializer::class)
     val prismodellId: UUID?,
     val pameldingType: GjennomforingPameldingType?,

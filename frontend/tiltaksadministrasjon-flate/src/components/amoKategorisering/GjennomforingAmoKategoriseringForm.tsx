@@ -38,33 +38,33 @@ export function GjennomforingAmoKategoriseringForm({ avtale }: Props) {
           </Select>
           {avtaleAmo.forerkort.length > 0 && (
             <ForerkortForm
-              path="amoKategorisering.forerkort"
+              path="opplaring.forerkort"
               options={avtaleAmo.forerkort.map((f) => f.kode)}
             />
           )}
           {avtaleAmo.sertifiseringer.length > 0 && (
             <SertifiseringerSkjema
-              path="amoKategorisering.sertifiseringer"
+              path="opplaring.sertifiseringer"
               options={avtaleAmo.sertifiseringer}
             />
           )}
           <InnholdElementerForm
-            path="amoKategorisering.innholdElementer"
+            path="opplaring.innholdElementer"
             tiltakskode={avtale.tiltakstype.tiltakskode}
           />
         </>
       )}
       {avtaleAmo.kurstype?.kode === KurstypeKode.NORSKOPPLAERING && (
         <NorksopplaeringForm
-          norskprovePath="amoKategorisering.norskprove"
-          innholdElementerPath="amoKategorisering.innholdElementer"
+          norskprovePath="opplaring.norskprove"
+          innholdElementerPath="opplaring.innholdElementer"
           tiltakskode={avtale.tiltakstype.tiltakskode}
         />
       )}
       {(avtaleAmo.kurstype?.kode === KurstypeKode.GRUNNLEGGENDE_FERDIGHETER ||
         avtaleAmo.kurstype?.kode === KurstypeKode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE) && (
         <InnholdElementerForm
-          path="amoKategorisering.innholdElementer"
+          path="opplaring.innholdElementer"
           tiltakskode={avtale.tiltakstype.tiltakskode}
         />
       )}

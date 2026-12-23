@@ -16,8 +16,8 @@ import io.kotest.matchers.types.shouldBeTypeOf
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.aarsakerbegrunnelse.AarsakerOgBegrunnelseRequest
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.api.contracts.gjennomforing.TiltaksgjennomforingV2Dto
 import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorKontaktperson
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
@@ -124,7 +124,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             val request = GjennomforingRequestFixtures.createGjennomforingRequest(avtale)
             val gjennomforingRequest = request.copy(
                 detaljer = request.detaljer.copy(
-                    amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+                    opplaring = OpplaringKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
                 ),
             )
 
@@ -226,7 +226,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                 prismodellId = annenAvtaltPris.id,
             )
             val detaljer = request.detaljer.copy(
-                amoKategorisering = AmoKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+                opplaring = OpplaringKategoriseringRequest(kurstype = Kurstype.Kode.NORSKOPPLAERING),
             )
             service.create(request.copy(detaljer = detaljer), bertilNavIdent, today).shouldBeRight()
 

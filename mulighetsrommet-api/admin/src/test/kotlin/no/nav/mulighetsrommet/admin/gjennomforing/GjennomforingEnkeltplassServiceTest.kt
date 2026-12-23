@@ -47,6 +47,7 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
+import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
@@ -291,7 +292,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             val kategorisering = OpplaringKategoriseringRequest(
                 bransje = Bransje.Kode.BYGG_OG_ANLEGG,
                 forerkort = listOf(ForerkortKlasse.Kode.B, ForerkortKlasse.Kode.BE),
-                sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
+                sertifiseringer = listOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
             )
             val utkast = createRequest(kategorisering)
 
@@ -329,9 +330,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
         }
 
         test("lagrer kategorisering fag og yrke") {
+            val program = UtdanningFixtures.Utdanningsprogrammer.byggOgAnlegg
+            val larefag = UtdanningFixtures.Utdanninger.fjellOgBergverksfaget
             val request = OpplaringKategoriseringRequest(
-                utdanningsprogramId = UtdanningFixtures.Utdanningsprogrammer.byggOgAnlegg.id,
-                larefag = listOf(UtdanningFixtures.Utdanninger.fjellOgBergverksfaget.id),
+                utdanningslop = Utdanningslop(program.id, setOf(larefag.id)),
             )
             val utkast = createRequest(request)
 
@@ -339,8 +341,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             database.run {
                 val utdanningslop = opplaering.get(utkast.id)?.utdanningslop.shouldNotBeNull()
-                utdanningslop.utdanningsprogram.id.shouldBe(request.utdanningsprogramId)
-                utdanningslop.utdanninger.map { it.id }.shouldContainExactly(request.larefag?.first())
+                utdanningslop.utdanningsprogram.id shouldBe program.id
+                utdanningslop.utdanninger.map { it.id }.shouldContainExactly(larefag.id)
             }
         }
 

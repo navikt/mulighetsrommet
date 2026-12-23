@@ -22,7 +22,7 @@ export function AvtaleBransjeForm({ tiltakskode }: Props) {
             <BransjeHelpText />
           </LabelWithHelpText>
         }
-        name="detaljer.amoKategorisering.bransje"
+        name="detaljer.opplaring.bransje"
         placeholder="Velg bransje"
         options={[
           {
@@ -67,11 +67,11 @@ export function AvtaleBransjeForm({ tiltakskode }: Props) {
           },
         ]}
       />
-      <ForerkortForm<AvtaleFormValues> path="detaljer.amoKategorisering.forerkort" />
-      <SertifiseringerSkjema<AvtaleFormValues> path="detaljer.amoKategorisering.sertifiseringer" />
+      <ForerkortForm<AvtaleFormValues> path="detaljer.opplaring.forerkort" />
+      <SertifiseringerSkjema<AvtaleFormValues> path="detaljer.opplaring.sertifiseringer" />
       <InnholdElementerForm<AvtaleFormValues>
         tiltakskode={tiltakskode}
-        path={"detaljer.amoKategorisering.innholdElementer"}
+        path={"detaljer.opplaring.innholdElementer"}
       />
     </>
   );

@@ -4737,26 +4737,21 @@ components:
           $ref: "#/components/schemas/Avtaletype"
         opsjonsmodell:
           $ref: "#/components/schemas/Opsjonsmodell"
-        amoKategorisering:
+        opplaring:
           oneOf:
           - type: "null"
-          - $ref: "#/components/schemas/AmoKategoriseringRequest"
-        utdanningslop:
-          oneOf:
-          - type: "null"
-          - $ref: "#/components/schemas/Utdanningslop"
+          - $ref: "#/components/schemas/OpplaringKategoriseringRequest"
       required:
       - administratorer
-      - amoKategorisering
       - arrangor
       - avtaletype
       - navn
+      - opplaring
       - opsjonsmodell
       - sakarkivNummer
       - sluttDato
       - startDato
       - tiltakskode
-      - utdanningslop
     DetaljerRequest.Arrangor:
       type: object
       properties:
@@ -4809,7 +4804,7 @@ components:
       - INGEN_OPSJONSMULIGHET
       - VALGFRI_SLUTTDATO
       - ANNET
-    AmoKategoriseringRequest:
+    OpplaringKategoriseringRequest:
       type: object
       properties:
         kurstype:
@@ -4842,6 +4837,10 @@ components:
           - array
           items:
             $ref: "#/components/schemas/Sertifisering"
+        utdanningslop:
+          oneOf:
+          - type: "null"
+          - $ref: "#/components/schemas/Utdanningslop"
       required:
       - bransje
       - forerkort
@@ -4849,6 +4848,7 @@ components:
       - kurstype
       - norskprove
       - sertifiseringer
+      - utdanningslop
     Kurstype.Kode:
       type: string
       enum:
@@ -5953,14 +5953,10 @@ components:
           - "null"
           - string
           format: date
-        amoKategorisering:
+        opplaring:
           oneOf:
           - type: "null"
-          - $ref: "#/components/schemas/AmoKategoriseringRequest"
-        utdanningslop:
-          oneOf:
-          - type: "null"
-          - $ref: "#/components/schemas/Utdanningslop"
+          - $ref: "#/components/schemas/OpplaringKategoriseringRequest"
         prismodellId:
           type:
           - "null"
@@ -5976,13 +5972,13 @@ components:
           - string
       required:
       - administratorer
-      - amoKategorisering
       - ansvarligEnhet
       - antallPlasser
       - arrangorId
       - arrangorKontaktpersoner
       - deltidsprosent
       - navn
+      - opplaring
       - oppmoteSted
       - oppstart
       - pameldingType
@@ -5990,7 +5986,6 @@ components:
       - sluttDato
       - startDato
       - tilgjengeligForArrangorDato
-      - utdanningslop
     GjennomforingOppstartstype:
       type: string
       enum:

@@ -41,7 +41,6 @@ import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiBeslutningContext
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
-import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
@@ -686,13 +685,8 @@ class GjennomforingEnkeltplassService(
             kurstype = kurstype,
             bransje = kategorisering?.bransje,
             forerkort = kategorisering?.forerkort?.toSet() ?: emptySet(),
-            sertifiseringer = kategorisering?.sertifiseringer ?: emptySet(),
-            utdanningslop = kategorisering?.utdanningsprogramId?.let { programId ->
-                Utdanningslop(
-                    utdanningsprogram = programId,
-                    utdanninger = kategorisering.larefag?.toSet() ?: emptySet(),
-                )
-            },
+            sertifiseringer = kategorisering?.sertifiseringer.orEmpty().toSet(),
+            utdanningslop = kategorisering?.utdanningslop,
         )
         queries.opplaering.upsert(id, opplaringKategorisering)
     }

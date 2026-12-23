@@ -2,7 +2,8 @@ package no.nav.mulighetsrommet.api.avtale
 
 import arrow.core.Either
 import arrow.core.right
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringValidator
 import no.nav.mulighetsrommet.api.avtale.api.DetaljerRequest
 import no.nav.mulighetsrommet.api.avtale.api.OpprettAvtaleRequest
 import no.nav.mulighetsrommet.api.avtale.api.OpprettOpsjonLoggRequest
@@ -168,19 +169,21 @@ object AvtaleValidator {
                 }
 
                 gjennomforing.utdanningslop?.also {
-                    validate(request.utdanningslop?.utdanningsprogram == it.utdanningsprogram.id) {
+                    validate(request.opplaring?.utdanningslop?.utdanningsprogram == it.utdanningsprogram.id) {
                         FieldError.of(
                             "Utdanningsprogram kan ikke endres fordi en gjennomføring allerede er opprettet for utdanningsprogrammet ${it.utdanningsprogram.navn}",
-                            DetaljerRequest::utdanningslop,
+                            DetaljerRequest::opplaring,
+                            OpplaringKategoriseringRequest::utdanningslop,
                         )
                     }
 
                     it.utdanninger.forEach { utdanning ->
-                        val utdanninger = request.utdanningslop?.utdanninger ?: listOf()
+                        val utdanninger = request.opplaring?.utdanningslop?.utdanninger ?: listOf()
                         validate(utdanninger.contains(utdanning.id)) {
                             FieldError.of(
                                 "Lærefaget ${utdanning.navn} mangler i avtalen, men er i bruk på en av avtalens gjennomføringer",
-                                DetaljerRequest::utdanningslop,
+                                DetaljerRequest::opplaring,
+                                OpplaringKategoriseringRequest::utdanningslop,
                             )
                         }
                     }
@@ -425,8 +428,7 @@ object AvtaleValidator {
 
         val opplaring = validateOpplaringKategorisering(
             request.tiltakskode,
-            request.amoKategorisering,
-            request.utdanningslop,
+            request.opplaring,
         ).bind()
 
         val arrangor = ctx.arrangor?.let {
@@ -552,50 +554,18 @@ object AvtaleValidator {
 
     private fun FieldValidator.validateOpplaringKategorisering(
         tiltakskode: Tiltakskode,
-        amoKategorisering: AmoKategoriseringRequest?,
-        utdanningslop: Utdanningslop?,
+        opplaring: OpplaringKategoriseringRequest?,
     ): Either<List<FieldError>, OpplaringKategorisering?> = when (tiltakskode) {
-        Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING -> {
-            requireValid(amoKategorisering?.kurstype != null) {
-                FieldError.of(
-                    "Du må velge en kurstype",
-                    DetaljerRequest::amoKategorisering,
-                    AmoKategoriseringRequest::kurstype,
-                )
-            }
-            if (amoKategorisering.kurstype == Kurstype.Kode.BRANSJE_OG_YRKESRETTET) {
-                requireValid(amoKategorisering.bransje != null) {
-                    FieldError.of(
-                        "Du må velge en bransje",
-                        DetaljerRequest::amoKategorisering,
-                        AmoKategoriseringRequest::bransje,
-                    )
-                }
-            }
-            amoKategorisering.toOpplaringKategorisering()
-        }
-
-        Tiltakskode.ARBEIDSMARKEDSOPPLAERING -> {
-            requireValid(amoKategorisering?.bransje != null) {
-                FieldError.of(
-                    "Du må velge en bransje",
-                    DetaljerRequest::amoKategorisering,
-                    AmoKategoriseringRequest::bransje,
-                )
-            }
-            amoKategorisering.copy(kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET).toOpplaringKategorisering()
-        }
+        Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
+        Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+        -> OpplaringKategoriseringValidator.validateAmo(tiltakskode, opplaring, DetaljerRequest::opplaring).bind()
 
         Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV -> {
-            requireValid(amoKategorisering?.kurstype != null) {
-                FieldError.of(
-                    "Du må velge en kurstype",
-                    DetaljerRequest::amoKategorisering,
-                    AmoKategoriseringRequest::kurstype,
-                )
-            }
+            val kategorisering = OpplaringKategoriseringValidator
+                .validateAmo(tiltakskode, opplaring, DetaljerRequest::opplaring)
+                .bind()
             validate(
-                amoKategorisering.kurstype in listOf(
+                kategorisering.kurstype in listOf(
                     Kurstype.Kode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE,
                     Kurstype.Kode.NORSKOPPLAERING,
                     Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER,
@@ -603,35 +573,23 @@ object AvtaleValidator {
             ) {
                 FieldError.of(
                     "Ugyldig kurstype",
-                    DetaljerRequest::amoKategorisering,
-                    AmoKategoriseringRequest::kurstype,
+                    DetaljerRequest::opplaring,
+                    OpplaringKategoriseringRequest::kurstype,
                 )
             }
-            amoKategorisering.toOpplaringKategorisering()
+            kategorisering
         }
 
         Tiltakskode.STUDIESPESIALISERING,
-        -> AmoKategoriseringRequest(kurstype = Kurstype.Kode.STUDIESPESIALISERING).toOpplaringKategorisering()
+        -> OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING)
 
         Tiltakskode.FAG_OG_YRKESOPPLAERING,
         Tiltakskode.GRUPPE_FAG_OG_YRKESOPPLAERING,
         ->
-            validateUtdanningslop(utdanningslop).bind()
+            validateUtdanningslop(opplaring?.utdanningslop).bind()
 
         else -> null
     }.right()
-
-    private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
-        return OpplaringKategorisering(
-            kurstype = kurstype,
-            bransje = bransje,
-            forerkort = forerkort?.toSet() ?: emptySet(),
-            innholdElementer = innholdElementer?.toSet() ?: emptySet(),
-            norskprove = if (kurstype == Kurstype.Kode.NORSKOPPLAERING) norskprove ?: false else null,
-            sertifiseringer = sertifiseringer?.toSet() ?: emptySet(),
-            utdanningslop = null, // TODO: Håndteres seperat per nå, så lenge AmoKategoriseringRequest består
-        )
-    }
 
     private fun FieldValidator.validateUtdanningslop(
         utdanningslop: Utdanningslop?,
@@ -639,11 +597,16 @@ object AvtaleValidator {
         validateNotNull(utdanningslop) {
             FieldError.of(
                 "Du må velge et utdanningsprogram og minst ett lærefag",
-                DetaljerRequest::utdanningslop,
+                DetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
             )
         }
         validate(utdanningslop == null || utdanningslop.utdanninger.isNotEmpty()) {
-            FieldError.of("Du må velge minst ett lærefag", DetaljerRequest::utdanningslop)
+            FieldError.of(
+                "Du må velge minst ett lærefag",
+                DetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
+            )
         }
 
         return OpplaringKategorisering(utdanningslop = utdanningslop).right()
