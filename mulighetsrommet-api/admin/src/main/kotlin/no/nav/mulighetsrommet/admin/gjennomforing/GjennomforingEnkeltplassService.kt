@@ -145,11 +145,7 @@ class GjennomforingEnkeltplassService(
         behandletAv: NavIdent,
     ): Enkeltplass = db.transaction {
         val enkeltplass = getAndAcquireLock(gjennomforingId)
-        upsertKategorisering(
-            gjennomforingId,
-            enkeltplass.gjennomforing.tiltakstype.tiltakskode,
-            kategorisering,
-        )
+        upsertKategorisering(gjennomforingId, enkeltplass.gjennomforing.tiltakskode, kategorisering)
         publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         logEndring("Innhold endret", gjennomforingId, behandletAv)
     }
@@ -162,7 +158,7 @@ class GjennomforingEnkeltplassService(
         val enkeltplass = getAndAcquireLock(gjennomforingId)
         validerPrisinformasjon(
             prisinformasjon,
-            enkeltplass.gjennomforing.tiltakstype.tiltakskode,
+            enkeltplass.gjennomforing.tiltakskode,
         ).flatMap { prismodell ->
             enkeltplass
                 .endrePrisinformasjon(toPrismodell(UUID.randomUUID(), prismodell), behandling)
@@ -245,21 +241,10 @@ class GjennomforingEnkeltplassService(
         val personalia = db.session { getDeltaker(id) }?.let { personaliaPort.getPersonaliaAsSystem(it.id) }
 
         return db.transaction {
-            val enkeltplass = getAndAcquireLock(id)
-            if (enkeltplass.gjennomforing.arena == arenadata) {
-                return@transaction enkeltplass
-            }
-
-            val arenaData = SetGjennomforingArenaData(
-                id = id,
-                tiltaksnummer = arenadata.tiltaksnummer,
-                arenaAnsvarligEnhet = arenadata.ansvarligNavEnhet,
-            )
-            commands.gjennomforing.setArenaData(arenaData)
-
-            updateFreeTextSearch(id, personalia?.norskIdent())
-            publishTiltaksgjennomforingV2ToKafka(id)
-            logEndring("Oppdatert med tiltaksnummer fra Arena", id, Tiltaksadministrasjon)
+            val endring = getAndAcquireLock(id)
+                .settArenaData(arenadata)
+            lagre(endring, Tiltaksadministrasjon)
+                .also { updateFreeTextSearch(id, personalia?.norskIdent()) }
         }
     }
 
@@ -432,7 +417,7 @@ class GjennomforingEnkeltplassService(
         val ansatt = repository.navAnsatt.getOrError(navIdent)
         val kontekst = OkonomiBeslutningContext(
             GjennomforingType.ENKELTPLASS,
-            nonEmptySetOf(enkeltplass.gjennomforing.ansvarligEnhet.enhetsnummer),
+            nonEmptySetOf(enkeltplass.gjennomforing.ansvarligEnhet),
         )
         OkonomiAuthorization.erOkonomiBeslutter(ansatt, kontekst).onLeft { error ->
             when (error) {
@@ -461,7 +446,7 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.upsert(
         enkeltplass: UpsertEnkeltplass,
-        gjennomforing: GjennomforingEnkeltplass? = null,
+        gjennomforing: Enkeltplass.Gjennomforing? = null,
     ) {
         val prismodellId = upsertPrismodell(enkeltplass.id, enkeltplass.prismodell)
         upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
@@ -469,7 +454,7 @@ class GjennomforingEnkeltplassService(
 
     private fun UpsertEnkeltplass.toUpsertGjennomforing(
         prismodellId: UUID,
-        gjennomforing: GjennomforingEnkeltplass?,
+        gjennomforing: Enkeltplass.Gjennomforing?,
     ): UpsertGjennomforing {
         val tiltakstype = tiltakstyper.getByTiltakskode(tiltakskode)
         return UpsertGjennomforing(
@@ -551,6 +536,7 @@ class GjennomforingEnkeltplassService(
             -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.DeltakelseOppdatert,
+            EnkeltplassHendelse.ArenaDataOppdatert,
             -> publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         }
     }
@@ -581,6 +567,8 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
 
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
+
+        EnkeltplassHendelse.ArenaDataOppdatert -> "Oppdatert med tiltaksnummer fra Arena"
 
         is EnkeltplassHendelse.DeltakelseOppdatert -> {
             val felter = Endring.entries.filter { it in endringer }.map {

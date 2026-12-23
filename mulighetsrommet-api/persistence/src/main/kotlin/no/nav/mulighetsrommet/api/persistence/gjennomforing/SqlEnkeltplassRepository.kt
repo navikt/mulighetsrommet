@@ -9,6 +9,8 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.api.persistence.tiltak.PrismodellQueries
 import no.nav.mulighetsrommet.api.persistence.totrinnskontroll.TotrinnskontrollQueries
 import no.nav.mulighetsrommet.database.withTransaction
+import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
+import no.nav.mulighetsrommet.model.GjennomforingPameldingType
 import java.util.UUID
 
 class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassRepository {
@@ -29,16 +31,15 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
             "Totrinnskontroller kan ikke fjernes fra en enkeltplass"
         }
 
-        val gjennomforing = enkeltplass.gjennomforing
-        if (gjennomforing.prismodell != eksisterende?.gjennomforing?.prismodell) {
-            prismodeller.upsert(gjennomforing.prismodell)
+        if (enkeltplass.prismodell != eksisterende?.prismodell) {
+            prismodeller.upsert(enkeltplass.prismodell)
         }
         enkeltplass.prisendring?.prismodell
             ?.takeIf { it != eksisterende?.prisendring?.prismodell }
             ?.let(prismodeller::upsert)
-        if (gjennomforing != eksisterende?.gjennomforing) {
-            gjennomforinger.upsert(gjennomforing.toDbo())
-        }
+        enkeltplass.toGjennomforingDbo()
+            .takeIf { it != eksisterende?.toGjennomforingDbo() }
+            ?.let(gjennomforinger::upsert)
         kontroller
             .filter { it != eksisterendeKontroller[it.id] }
             .forEach(totrinnskontroll::upsert)
@@ -47,10 +48,10 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
             ?.let(enkeltplassOkonomi::upsert)
 
         val tidligerePrismodeller = listOfNotNull(
-            eksisterende?.gjennomforing?.prismodell?.id,
+            eksisterende?.prismodell?.id,
             eksisterende?.prisendring?.prismodell?.id,
         )
-        val gjeldendePrismodeller = listOfNotNull(gjennomforing.prismodell.id, enkeltplass.prisendring?.prismodell?.id)
+        val gjeldendePrismodeller = listOfNotNull(enkeltplass.prismodell.id, enkeltplass.prisendring?.prismodell?.id)
         (tidligerePrismodeller - gjeldendePrismodeller.toSet()).forEach(prismodeller::deletePrismodell)
     }
 
@@ -73,7 +74,13 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
         }
         val referert = setOfNotNull(referanse?.totrinnskontrollId, referanse?.prisendringTotrinnskontrollId)
         val historikk = kontroller.filterKeys { it !in referert }.values.toSet()
-        return Enkeltplass(gjennomforing, okonomi, prisendring, historikk)
+        return Enkeltplass(
+            gjennomforing = gjennomforing.toEnkeltplassGjennomforing(),
+            prismodell = gjennomforing.prismodell,
+            okonomi = okonomi,
+            prisendring = prisendring,
+            historikk = historikk,
+        )
     }
 
     override fun getOrError(id: UUID): Enkeltplass = checkNotNull(get(id)) {
@@ -89,25 +96,40 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
         )
     }
 
-    private fun GjennomforingEnkeltplass.toDbo() = GjennomforingDbo(
+    private fun GjennomforingEnkeltplass.toEnkeltplassGjennomforing() = Enkeltplass.Gjennomforing(
         id = id,
-        type = GjennomforingType.ENKELTPLASS,
         tiltakskode = tiltakstype.tiltakskode,
         artskontokode = artskontokode,
         arrangorId = arrangor.id,
+        ansvarligEnhet = ansvarligEnhet.enhetsnummer,
         navn = navn,
+        status = status,
         startDato = startDato,
         sluttDato = sluttDato,
-        status = status.type,
         deltidsprosent = deltidsprosent,
         antallPlasser = antallPlasser,
-        oppstart = oppstart,
-        pameldingType = pameldingType,
+        arena = arena,
+    )
+
+    private fun Enkeltplass.toGjennomforingDbo() = GjennomforingDbo(
+        id = gjennomforing.id,
+        type = GjennomforingType.ENKELTPLASS,
+        tiltakskode = gjennomforing.tiltakskode,
+        artskontokode = gjennomforing.artskontokode,
+        arrangorId = gjennomforing.arrangorId,
+        navn = gjennomforing.navn,
+        startDato = gjennomforing.startDato,
+        sluttDato = gjennomforing.sluttDato,
+        status = gjennomforing.status.type,
+        deltidsprosent = gjennomforing.deltidsprosent,
+        antallPlasser = gjennomforing.antallPlasser,
+        oppstart = GjennomforingOppstartstype.ENKELTPLASS,
+        pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
         avtaleId = null,
         prismodellId = prismodell.id,
-        ansvarligEnhet = ansvarligEnhet.enhetsnummer,
-        arenaTiltaksnummer = arena?.tiltaksnummer,
-        arenaAnsvarligEnhet = arena?.ansvarligNavEnhet,
+        ansvarligEnhet = gjennomforing.ansvarligEnhet,
+        arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
+        arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
     )
 
     private companion object {
