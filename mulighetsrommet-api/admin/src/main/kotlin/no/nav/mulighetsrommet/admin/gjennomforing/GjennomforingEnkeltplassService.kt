@@ -628,7 +628,7 @@ class GjennomforingEnkeltplassService(
             gjennomforingId,
             LocalDateTime.now(),
         ) {
-            Json.encodeToJsonElement(enkeltplass.gjennomforing)
+            Json.encodeToJsonElement(enkeltplass)
         }
         return enkeltplass
     }

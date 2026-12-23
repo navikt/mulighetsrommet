@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
+import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
@@ -20,6 +21,7 @@ import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import java.time.LocalDate
 import java.util.UUID
 
+@Serializable
 data class Enkeltplass(
     val gjennomforing: GjennomforingEnkeltplass,
     val okonomi: Totrinnskontroll?,
@@ -312,6 +314,7 @@ data class Enkeltplass(
         kontroll
     }
 
+    @Serializable
     data class Prisendring(
         val prismodell: Prismodell,
         val totrinnskontroll: Totrinnskontroll,
