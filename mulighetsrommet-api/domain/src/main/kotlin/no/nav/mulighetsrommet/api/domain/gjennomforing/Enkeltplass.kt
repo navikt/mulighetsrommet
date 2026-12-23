@@ -23,6 +23,7 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
+import no.nav.mulighetsrommet.model.GjennomforingOppstartstype
 import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import no.nav.mulighetsrommet.model.Tiltakskode
@@ -348,6 +349,40 @@ data class Enkeltplass(
     }
 
     companion object {
+        fun opprett(
+            id: UUID,
+            tiltakskode: Tiltakskode,
+            navn: String,
+            arrangorId: UUID,
+            ansvarligEnhet: NavEnhetNummer,
+            prismodell: Prismodell,
+            opplaring: OpplaringKategorisering,
+        ): EnkeltplassEndring {
+            val gjennomforing = Gjennomforing(
+                id = id,
+                tiltakskode = tiltakskode,
+                artskontokode = utledArtskontokode(tiltakskode, GjennomforingOppstartstype.ENKELTPLASS),
+                arrangorId = arrangorId,
+                ansvarligEnhet = ansvarligEnhet,
+                navn = navn,
+                status = GjennomforingEnkeltplassStatus.UtkastTilPamelding,
+                startDato = null,
+                sluttDato = null,
+                arena = null,
+                deltidsprosent = null,
+                antallPlasser = 1,
+            )
+            return EnkeltplassEndring(
+                enkeltplass = Enkeltplass(
+                    gjennomforing = gjennomforing,
+                    prismodell = prismodell,
+                    okonomi = null,
+                    opplaring = kategoriser(tiltakskode, opplaring),
+                ),
+                hendelser = listOf(EnkeltplassHendelse.Opprettet),
+            )
+        }
+
         fun kategoriser(tiltakskode: Tiltakskode, opplaring: OpplaringKategorisering): OpplaringKategorisering {
             val kurstype = when (tiltakskode) {
                 Tiltakskode.STUDIESPESIALISERING,

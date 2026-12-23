@@ -102,11 +102,9 @@ class GjennomforingEnkeltplassService(
             return@transaction FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset").nel().left()
         }
 
-        upsert(utkast)
-        upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering)
-        updateFreeTextSearch(utkast.id, norskIdent = null)
-        publishTiltaksgjennomforingV2ToKafka(utkast.id)
-        logEndring("Opprettet utkast", utkast.id, opprettetAv).right()
+        lagre(opprett(utkast), opprettetAv)
+            .also { updateFreeTextSearch(utkast.id, norskIdent = null) }
+            .right()
     }
 
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
@@ -117,25 +115,25 @@ class GjennomforingEnkeltplassService(
             return@transaction FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset").nel().left()
         }
 
-        when {
-            enkeltplass == null -> {
-                upsert(soktInn)
-                upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
-                updateFreeTextSearch(soktInn.id, norskIdent = null)
-                publishTiltaksgjennomforingV2ToKafka(soktInn.id)
-            }
-
-            enkeltplass.okonomi == null -> {
+        val endring = if (enkeltplass == null) {
+            opprett(soktInn).og { it.sendOkonomiTilGodkjenning(behandling) }
+        } else {
+            if (enkeltplass.okonomi == null) {
                 upsert(soktInn, enkeltplass.gjennomforing)
                 upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
                 publishTiltaksgjennomforingV2ToKafka(soktInn.id)
             }
+            getEnkeltplassOrError(soktInn.id).sendOkonomiTilGodkjenning(behandling)
         }
 
-        getEnkeltplassOrError(soktInn.id)
-            .sendOkonomiTilGodkjenning(behandling)
+        endring
             .mapLeft { it.toFieldErrors() }
-            .map { lagre(it, behandling.behandletAv) { "Deltaker søkt inn" } }
+            .map { soktInnEndring ->
+                lagre(soktInnEndring, behandling.behandletAv) { hendelse ->
+                    "Deltaker søkt inn".takeIf { hendelse is EnkeltplassHendelse.SendtTilGodkjenning }
+                }
+            }
+            .onRight { if (enkeltplass == null) updateFreeTextSearch(soktInn.id, norskIdent = null) }
     }
 
     fun endreInnhold(
@@ -442,9 +440,22 @@ class GjennomforingEnkeltplassService(
         commands.gjennomforing.upsert(gjennomforing)
     }
 
+    private fun opprett(enkeltplass: UpsertEnkeltplass): EnkeltplassEndring {
+        val tiltakstype = tiltakstyper.getByTiltakskode(enkeltplass.tiltakskode)
+        return Enkeltplass.opprett(
+            id = enkeltplass.id,
+            tiltakskode = tiltakstype.tiltakskode,
+            navn = tiltakstype.navn,
+            arrangorId = enkeltplass.arrangorId,
+            ansvarligEnhet = enkeltplass.ansvarligEnhet,
+            prismodell = toPrismodell(UUID.randomUUID(), enkeltplass.prismodell),
+            opplaring = enkeltplass.kategorisering.toOpplaringKategorisering(),
+        )
+    }
+
     private fun QueryContext.upsert(
         enkeltplass: UpsertEnkeltplass,
-        gjennomforing: Enkeltplass.Gjennomforing? = null,
+        gjennomforing: Enkeltplass.Gjennomforing,
     ) {
         val prismodellId = upsertPrismodell(enkeltplass.id, enkeltplass.prismodell)
         upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
@@ -452,7 +463,7 @@ class GjennomforingEnkeltplassService(
 
     private fun UpsertEnkeltplass.toUpsertGjennomforing(
         prismodellId: UUID,
-        gjennomforing: Enkeltplass.Gjennomforing?,
+        gjennomforing: Enkeltplass.Gjennomforing,
     ): UpsertGjennomforing {
         val tiltakstype = tiltakstyper.getByTiltakskode(tiltakskode)
         return UpsertGjennomforing(
@@ -461,20 +472,20 @@ class GjennomforingEnkeltplassService(
             tiltakskode = tiltakstype.tiltakskode,
             artskontokode = utledArtskontokode(tiltakstype.tiltakskode, GjennomforingOppstartstype.ENKELTPLASS),
             arrangorId = arrangorId,
-            navn = gjennomforing?.navn ?: tiltakstype.navn,
-            startDato = gjennomforing?.startDato,
-            sluttDato = gjennomforing?.sluttDato,
-            status = (gjennomforing?.status ?: GjennomforingEnkeltplassStatus.UtkastTilPamelding).type,
+            navn = gjennomforing.navn,
+            startDato = gjennomforing.startDato,
+            sluttDato = gjennomforing.sluttDato,
+            status = gjennomforing.status.type,
             oppstart = GjennomforingOppstartstype.ENKELTPLASS,
             pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
             avtaleId = null,
             prismodellId = prismodellId,
             ansvarligEnhet = ansvarligEnhet,
             // TODO: fjerne fra enkeltplasser når feltene ikke lengre trengs for å deles med arena
-            deltidsprosent = gjennomforing?.deltidsprosent,
-            antallPlasser = gjennomforing?.antallPlasser ?: 1,
-            arenaTiltaksnummer = gjennomforing?.arena?.tiltaksnummer,
-            arenaAnsvarligEnhet = gjennomforing?.arena?.ansvarligNavEnhet,
+            deltidsprosent = gjennomforing.deltidsprosent,
+            antallPlasser = gjennomforing.antallPlasser,
+            arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
+            arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
         )
     }
 
@@ -534,6 +545,7 @@ class GjennomforingEnkeltplassService(
             -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.DeltakelseOppdatert,
+            EnkeltplassHendelse.Opprettet,
             EnkeltplassHendelse.ArenaDataOppdatert,
             EnkeltplassHendelse.InnholdEndret,
             -> publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
@@ -566,6 +578,8 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
 
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
+
+        EnkeltplassHendelse.Opprettet -> "Opprettet utkast"
 
         EnkeltplassHendelse.ArenaDataOppdatert -> "Oppdatert med tiltaksnummer fra Arena"
 

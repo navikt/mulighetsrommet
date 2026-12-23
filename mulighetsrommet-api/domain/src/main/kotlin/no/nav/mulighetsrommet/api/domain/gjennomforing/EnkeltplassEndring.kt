@@ -1,12 +1,19 @@
 package no.nav.mulighetsrommet.api.domain.gjennomforing
 
+import arrow.core.Either
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 
 data class EnkeltplassEndring(
     val enkeltplass: Enkeltplass,
     val hendelser: List<EnkeltplassHendelse>,
-)
+) {
+    fun <E> og(kommando: (Enkeltplass) -> Either<E, EnkeltplassEndring>): Either<E, EnkeltplassEndring> {
+        return kommando(enkeltplass).map { neste ->
+            EnkeltplassEndring(neste.enkeltplass, hendelser + neste.hendelser)
+        }
+    }
+}
 
 sealed interface EnkeltplassHendelse {
     enum class Rolle {
@@ -63,6 +70,8 @@ sealed interface EnkeltplassHendelse {
             DELTIDSPROSENT,
         }
     }
+
+    data object Opprettet : EnkeltplassHendelse
 
     data object ArenaDataOppdatert : EnkeltplassHendelse
 

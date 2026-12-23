@@ -50,6 +50,79 @@ class EnkeltplassTest : FunSpec({
         .shouldBeRight()
     val godkjentPrisendring = prisendring.totrinnskontroll.godkjenn(besluttetAv).shouldBeRight()
 
+    context("opprett") {
+        val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
+
+        fun opprett(tiltakskode: Tiltakskode, opplaring: OpplaringKategorisering) = Enkeltplass.opprett(
+            id = gjennomforing.id,
+            tiltakskode = tiltakskode,
+            navn = "Arbeidsmarkedsopplæring (enkeltplass)",
+            arrangorId = gjennomforing.arrangorId,
+            ansvarligEnhet = gjennomforing.ansvarligEnhet,
+            prismodell = prismodell,
+            opplaring = opplaring,
+        )
+
+        test("oppretter utkast til påmelding uten økonomi") {
+            val (enkeltplass, hendelser) = opprett(
+                Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+                OpplaringKategorisering(bransje = Bransje.Kode.KONTORARBEID),
+            )
+
+            enkeltplass.gjennomforing shouldBe Enkeltplass.Gjennomforing(
+                id = gjennomforing.id,
+                tiltakskode = Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+                artskontokode = Artskontokode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
+                arrangorId = gjennomforing.arrangorId,
+                ansvarligEnhet = gjennomforing.ansvarligEnhet,
+                navn = "Arbeidsmarkedsopplæring (enkeltplass)",
+                status = GjennomforingEnkeltplassStatus.UtkastTilPamelding,
+                startDato = null,
+                sluttDato = null,
+                deltidsprosent = null,
+                antallPlasser = 1,
+                arena = null,
+            )
+            enkeltplass.prismodell shouldBe prismodell
+            enkeltplass.okonomi.shouldBeNull()
+            enkeltplass.prisendring.shouldBeNull()
+            enkeltplass.historikk shouldBe emptySet()
+            hendelser shouldBe listOf(EnkeltplassHendelse.Opprettet)
+        }
+
+        test("kurstype bestemmes av tiltakstypen") {
+            val (enkeltplass) = opprett(
+                Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+                OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING, bransje = Bransje.Kode.KONTORARBEID),
+            )
+
+            enkeltplass.opplaring shouldBe OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+            )
+        }
+
+        test("sender økonomi til godkjenning i samme endring som opprettelsen") {
+            val (enkeltplass, hendelser) = opprett(Tiltakskode.ARBEIDSMARKEDSOPPLAERING, OpplaringKategorisering())
+                .og { it.sendOkonomiTilGodkjenning(TotrinnskontrollBehandling(okonomi.id, behandletAv, "Skolepenger")) }
+                .shouldBeRight()
+
+            val tilGodkjenning = enkeltplass.okonomi.shouldNotBeNull()
+            tilGodkjenning.id shouldBe okonomi.id
+            tilGodkjenning.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            hendelser shouldBe listOf(
+                EnkeltplassHendelse.Opprettet,
+                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, prismodell),
+            )
+        }
+
+        test("avbryter når kommandoen etter opprettelsen feiler") {
+            opprett(Tiltakskode.ARBEIDSMARKEDSOPPLAERING, OpplaringKategorisering())
+                .og { it.godkjennOkonomi(TotrinnskontrollBeslutning(okonomi.id, besluttetAv)) }
+                .shouldBeLeft(EnkeltplassError.OkonomiIkkeSendtTilGodkjenning)
+        }
+    }
+
     context("sendOkonomiTilGodkjenning") {
         val nyKontrollId = UUID.fromString("74ae4c11-58cf-4fc7-8fa4-b37c4ee61a07")
         val behandletAv = NavAnsattFixture.DonaldDuck.navIdent
