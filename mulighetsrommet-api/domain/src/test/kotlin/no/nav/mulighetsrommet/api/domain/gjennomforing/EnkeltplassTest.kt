@@ -824,7 +824,25 @@ class EnkeltplassTest : FunSpec({
             }
         }
 
-        test("endrer ingenting når innholdet er uendret etter at kurstype er bestemt") {
+        test("endrer ingenting når innholdet er uendret") {
+            val opplaring = OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+            )
+            val enkeltplass = Enkeltplass(
+                gjennomforing = gjennomforing.copy(tiltakskode = Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING),
+                prismodell = prismodell,
+                okonomi = okonomi,
+                opplaring = opplaring,
+            )
+
+            val (endret = enkeltplass, hendelser) = enkeltplass.endreInnhold(opplaring)
+
+            endret shouldBe enkeltplass
+            hendelser shouldBe emptyList()
+        }
+
+        test("kurstype som bestemmes av tiltakstypen regnes ikke som en endring") {
             val enkeltplass = Enkeltplass(
                 gjennomforing = gjennomforing.copy(tiltakskode = Tiltakskode.STUDIESPESIALISERING),
                 prismodell = prismodell,
