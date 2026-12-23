@@ -1279,15 +1279,4 @@ class AvtaleValidatorTest : FunSpec({
             }
         }
     }
-    context("rammedetaljer") {
-        test("totalramme må være positiv") {
-            // TODO
-            AvtaleValidator.validateCreateAvtale(
-                gruppeAmo.copy(detaljer = gruppeAmo.detaljer.copy(opplaring = null)),
-                ctx,
-            ).shouldBeLeft(
-                listOf(FieldError("/detaljer/opplaring/kurstype", "Du må velge en kurstype")),
-            )
-        }
-    }
 })
