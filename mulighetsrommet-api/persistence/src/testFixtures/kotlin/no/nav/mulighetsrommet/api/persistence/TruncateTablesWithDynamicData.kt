@@ -2,6 +2,7 @@ package no.nav.mulighetsrommet.api.persistence
 
 import kotliquery.Session
 import kotliquery.queryOf
+import no.nav.mulighetsrommet.database.createTextArray
 
 /**
  * Sletter innholdet i alle standard databasetabell som _ikke_ inneholder hardkodet applikasjonsdata.
@@ -40,13 +41,15 @@ fun truncateTablesWithDynamicData(session: Session) {
         "bruker_utbetaling_type",
     )
 
-    val tableNames = session.list(
-        queryOf("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'"),
-    ) {
-        it.string("table_name")
-    }
+    val query = """
+        select string_agg(format('%I.%I', table_schema, table_name), ', ') as tables
+        from information_schema.tables
+        where table_schema = 'public' and table_type = 'BASE TABLE'
+          and table_name <> all(?)
+    """.trimIndent()
+    val tables = session.single(queryOf(query, session.createTextArray(excludedTables))) {
+        it.stringOrNull("tables")
+    } ?: return
 
-    tableNames.filter { it !in excludedTables }.forEach {
-        session.execute(queryOf("truncate table $it restart identity cascade"))
-    }
+    session.execute(queryOf("truncate table $tables restart identity cascade"))
 }
