@@ -32,6 +32,7 @@ import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.shared.PaginatedResult
@@ -101,7 +102,11 @@ class GjennomforingDetaljerServiceTest : FunSpec({
             val enkeltplassService = mockk<GjennomforingEnkeltplassService>()
             val auditLog = mockk<GjennomforingAuditLog>(relaxed = true)
             every { db.repository.gjennomforing.getGjennomforing(gjennomforing.id) } returns gjennomforing
-            every { enkeltplassService.get(gjennomforing.id) } returns Enkeltplass(gjennomforing, null, null)
+            every { enkeltplassService.get(gjennomforing.id) } returns Enkeltplass(
+                gjennomforing = EnkeltplassFixtures.gjennomforing.copy(id = gjennomforing.id),
+                prismodell = EnkeltplassFixtures.prismodell,
+                okonomi = null,
+            )
             db.repository.deltaker.save(deltaker)
             coEvery { personaliaPort.getPersonalia(deltaker.id, any()) } returns getPersonalia(
                 deltaker,
@@ -142,7 +147,11 @@ class GjennomforingDetaljerServiceTest : FunSpec({
             val enkeltplassService = mockk<GjennomforingEnkeltplassService>()
             val auditLog = mockk<GjennomforingAuditLog>(relaxed = true)
             every { db.repository.gjennomforing.getGjennomforing(gjennomforing.id) } returns gjennomforing
-            every { enkeltplassService.get(gjennomforing.id) } returns Enkeltplass(gjennomforing, null, null)
+            every { enkeltplassService.get(gjennomforing.id) } returns Enkeltplass(
+                gjennomforing = EnkeltplassFixtures.gjennomforing.copy(id = gjennomforing.id),
+                prismodell = EnkeltplassFixtures.prismodell,
+                okonomi = null,
+            )
             db.repository.deltaker.save(deltaker)
             coEvery { personaliaPort.getPersonalia(deltaker.id, any()) } returns getPersonalia(
                 deltaker,

@@ -133,8 +133,8 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, okonomi) ->
                 gjennomforing.id shouldBe gjennomforingId
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.UtkastTilPamelding
-                gjennomforing.arrangor.id shouldBe ArrangorFixtures.underenhet1.id
-                gjennomforing.ansvarligEnhet.enhetsnummer shouldBe NavEnhetNummer("0400")
+                gjennomforing.arrangorId shouldBe ArrangorFixtures.underenhet1.id
+                gjennomforing.ansvarligEnhet shouldBe NavEnhetNummer("0400")
                 okonomi.shouldBeNull()
             }
         }
@@ -206,8 +206,8 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing, okonomi) ->
                 gjennomforing.id shouldBe gjennomforingId
                 gjennomforing.status shouldBe GjennomforingEnkeltplassStatus.UtkastTilPamelding
-                gjennomforing.arrangor.id shouldBe ArrangorFixtures.underenhet1.id
-                gjennomforing.ansvarligEnhet.enhetsnummer shouldBe NavEnhetNummer("0400")
+                gjennomforing.arrangorId shouldBe ArrangorFixtures.underenhet1.id
+                gjennomforing.ansvarligEnhet shouldBe NavEnhetNummer("0400")
                 okonomi.shouldNotBeNull().behandling.utfortAv shouldBe NavIdent("B123456")
             }
         }
@@ -449,9 +449,8 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
 
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(request))
 
-            service.get(gjennomforingId).shouldNotBeNull().should { (gjennomforing) ->
-                gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 20000.NOK
-            }
+            service.get(gjennomforingId).shouldNotBeNull()
+                .prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 20000.NOK
         }
 
         test("kaster feil dersom gjennomforing ikke eksisterer") {

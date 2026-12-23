@@ -66,14 +66,12 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 type = TotrinnskontrollType.ENKELTPLASS_OKONOMI,
                 behandletAv = behandletAv,
             )
-            val ny = repository.enkeltplass.getOrError(EnkelAmo.id).copy(
-                gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(EnkelAmo.id).copy(
-                    id = id,
-                    navn = "Ny enkeltplass",
-                    prismodell = PrismodellFixtures.AnskaffetEnkeltplass.copy(
-                        id = UUID.randomUUID(),
-                        totalbelop = 3000.NOK,
-                    ),
+            val eksisterende = repository.enkeltplass.getOrError(EnkelAmo.id)
+            val ny = eksisterende.copy(
+                gjennomforing = eksisterende.gjennomforing.copy(id = id, navn = "Ny enkeltplass"),
+                prismodell = PrismodellFixtures.AnskaffetEnkeltplass.copy(
+                    id = UUID.randomUUID(),
+                    totalbelop = 3000.NOK,
                 ),
                 okonomi = nyOkonomi,
             )
@@ -82,7 +80,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
 
             val lagret = repository.enkeltplass.getOrError(id)
             lagret.gjennomforing.navn shouldBe "Ny enkeltplass"
-            lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3000.NOK
+            lagret.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3000.NOK
             lagret.okonomi shouldBe nyOkonomi
             lagret.prisendring.shouldBeNull()
             lagret.historikk.shouldBeEmpty()
@@ -95,10 +93,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id).copy(okonomi = okonomi)
             repository.enkeltplass.save(enkeltplass)
             val ugyldig = enkeltplass.copy(
-                gjennomforing = enkeltplass.gjennomforing.copy(
-                    navn = "Skal ikke lagres",
-                    prismodell = PrismodellFixtures.AnskaffetEnkeltplass.copy(totalbelop = 9000.NOK),
-                ),
+                prismodell = PrismodellFixtures.AnskaffetEnkeltplass.copy(totalbelop = 9000.NOK),
                 okonomi = null,
             )
 
@@ -320,7 +315,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             repository.enkeltplass.save(endring.enkeltplass)
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
-            lagret.gjennomforing.prismodell shouldBe prisendring.prismodell
+            lagret.prismodell shouldBe prisendring.prismodell
             lagret.okonomi.shouldNotBeNull().should {
                 it.id shouldBe prisendring.totrinnskontroll.id
                 it.status shouldBe TotrinnskontrollStatus.GODKJENT
@@ -330,7 +325,7 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
             lagret.prisendring.shouldBeNull()
             lagret.historikk shouldBe setOf(godkjentOkonomi)
             repository.prismodell.getOrError(prisendring.prismodell.id) shouldBe prisendring.prismodell
-            shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.gjennomforing.prismodell.id) }
+            shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.prismodell.id) }
         }
     }
 
@@ -341,16 +336,15 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 prisendring = prisendring,
             )
             repository.enkeltplass.save(enkeltplass)
-            val oppdatertPris = enkeltplass.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>()
-                .copy(totalbelop = 3500.NOK)
 
-            repository.enkeltplass.save(
-                enkeltplass.copy(gjennomforing = enkeltplass.gjennomforing.copy(prismodell = oppdatertPris)),
+            val oppdatertPris = PrismodellFixtures.AnskaffetEnkeltplass.copy(
+                totalbelop = 3500.NOK,
             )
+            repository.enkeltplass.save(enkeltplass.copy(prismodell = oppdatertPris))
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
-            lagret.gjennomforing.prismodell.id shouldBe enkeltplass.gjennomforing.prismodell.id
-            lagret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3500.NOK
+            lagret.prismodell.id shouldBe enkeltplass.prismodell.id
+            lagret.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 3500.NOK
             lagret.okonomi shouldBe godkjentOkonomi
             lagret.prisendring shouldBe prisendring
         }
@@ -363,20 +357,18 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
                 prisendring = prisendring,
             )
             repository.enkeltplass.save(enkeltplass)
+
             val nyPris = PrismodellFixtures.AnskaffetEnkeltplass.copy(
                 id = UUID.randomUUID(),
                 totalbelop = 6000.NOK,
             )
-
-            repository.enkeltplass.save(
-                enkeltplass.copy(gjennomforing = enkeltplass.gjennomforing.copy(prismodell = nyPris)),
-            )
+            repository.enkeltplass.save(enkeltplass.copy(prismodell = nyPris))
 
             val lagret = repository.enkeltplass.getOrError(EnkelAmo.id)
-            lagret.gjennomforing.prismodell shouldBe nyPris
+            lagret.prismodell shouldBe nyPris
             lagret.okonomi shouldBe godkjentOkonomi
             lagret.prisendring shouldBe prisendring
-            shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.gjennomforing.prismodell.id) }
+            shouldThrow<SQLException> { repository.prismodell.getOrError(enkeltplass.prismodell.id) }
         }
     }
 
