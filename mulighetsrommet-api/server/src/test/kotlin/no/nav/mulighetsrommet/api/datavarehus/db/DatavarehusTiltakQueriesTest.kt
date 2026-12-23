@@ -144,6 +144,7 @@ class DatavarehusTiltakQueriesTest : FunSpec({
             )
             val norskopplaering = OpplaringKategorisering(
                 kurstype = Kurstype.Kode.NORSKOPPLAERING,
+                norskprove = true,
                 innholdElementer = setOf(
                     InnholdElement.Kode.NORSKOPPLAERING,
                 ),
@@ -222,7 +223,7 @@ class DatavarehusTiltakQueriesTest : FunSpec({
                         .amoKategorisering.shouldNotBeNull().shouldBe(
                             DvhAmoKategorisering(
                                 kurstype = Kurstype.Kode.NORSKOPPLAERING,
-                                norskprove = false,
+                                norskprove = true,
                                 innholdElementer = listOf(InnholdElement.Kode.NORSKOPPLAERING),
                             ),
                         )

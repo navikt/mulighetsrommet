@@ -135,7 +135,7 @@ export function GjennomforingEnkeltplassDetaljer(props: Props) {
               !kursOgTiltakErStudiespesialisering(
                 opplaring.kurstype.kode,
                 tiltakstype.tiltakskode,
-              ) && <AmoKategoriseringDetaljer opplaring={opplaring} erEnkeltplass />}
+              ) && <AmoKategoriseringDetaljer opplaring={opplaring} />}
             <GjennomforingEnkeltplassVarighet gjennomforing={gjennomforing} deltaker={deltaker} />
           </DetaljerLayout>
           <DetaljerLayout>

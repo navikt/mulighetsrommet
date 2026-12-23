@@ -9,11 +9,14 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
 import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
 import no.nav.mulighetsrommet.api.domain.opplaring.InnholdElement
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
+import no.nav.mulighetsrommet.api.domain.opplaring.toOpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.utdanning.Utdanning
 import no.nav.mulighetsrommet.api.domain.utdanning.Utdanningsprogram
 import no.nav.mulighetsrommet.api.domain.utdanning.UtdanningsprogramType
 import no.nav.mulighetsrommet.api.persistence.SqlAdminDatabaseTestListener
+import java.util.UUID
 
 class OpplaringKategoriseringQueriesTest : FunSpec({
     val database = extension(SqlAdminDatabaseTestListener())
@@ -55,6 +58,24 @@ class OpplaringKategoriseringQueriesTest : FunSpec({
     test("kodeverket for innholdselementer har en rad per innholdselement") {
         database.runAndRollback {
             queries.opplaering.getInnholdElementer().map { it.kode } shouldContainExactlyInAnyOrder InnholdElement.Kode.entries
+        }
+    }
+
+    test("kategorisering uten norskprøve leses tilbake uendret") {
+        database.runAndRollback {
+            val id = UUID.fromString("5d3d4f2e-6b55-4d0a-9a43-1f3c2a8b7e10")
+            val kategorisering = OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+            )
+
+            queries.opplaering.upsert(id, kategorisering)
+
+            queries.opplaering.get(id)?.toOpplaringKategorisering() shouldBe OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+                norskprove = null,
+            )
         }
     }
 

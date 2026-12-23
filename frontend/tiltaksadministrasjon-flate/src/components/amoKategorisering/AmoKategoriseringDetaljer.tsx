@@ -8,10 +8,9 @@ import { Definisjonsliste } from "@mr/frontend-common/components/definisjonslist
 
 interface Props {
   opplaring: OpplaringKategoriseringDetaljer;
-  erEnkeltplass?: boolean;
 }
 
-export function AmoKategoriseringDetaljer({ opplaring, erEnkeltplass }: Props) {
+export function AmoKategoriseringDetaljer({ opplaring }: Props) {
   return (
     <Definisjonsliste
       title="Kursdetaljer"
@@ -48,12 +47,11 @@ export function AmoKategoriseringDetaljer({ opplaring, erEnkeltplass }: Props) {
               },
             ]
           : []),
-        !erEnkeltplass &&
-          opplaring.norskprove !== null && {
-            key: gjennomforingTekster.norskproveLabel,
-            value: opplaring.norskprove ? "Ja" : "Nei",
-          },
-        !erEnkeltplass && {
+        opplaring.norskprove !== null && {
+          key: gjennomforingTekster.norskproveLabel,
+          value: opplaring.norskprove ? "Ja" : "Nei",
+        },
+        opplaring.innholdElementer.length > 0 && {
           key: gjennomforingTekster.innholdElementerLabel,
           value: (
             <ul>
