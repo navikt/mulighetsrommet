@@ -211,6 +211,16 @@ data class Enkeltplass(
         )
     }
 
+    fun settArenaData(arena: ArenaData): EnkeltplassEndring {
+        if (arena == gjennomforing.arena) {
+            return EnkeltplassEndring(this, emptyList())
+        }
+        return EnkeltplassEndring(
+            enkeltplass = copy(gjennomforing = gjennomforing.copy(arena = arena)),
+            hendelser = listOf(EnkeltplassHendelse.ArenaDataOppdatert),
+        )
+    }
+
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }

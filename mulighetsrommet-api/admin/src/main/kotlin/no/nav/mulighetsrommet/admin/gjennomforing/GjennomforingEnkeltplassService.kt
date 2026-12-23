@@ -241,21 +241,10 @@ class GjennomforingEnkeltplassService(
         val personalia = db.session { getDeltaker(id) }?.let { personaliaPort.getPersonaliaAsSystem(it.id) }
 
         return db.transaction {
-            val enkeltplass = getAndAcquireLock(id)
-            if (enkeltplass.gjennomforing.arena == arenadata) {
-                return@transaction enkeltplass
-            }
-
-            val arenaData = SetGjennomforingArenaData(
-                id = id,
-                tiltaksnummer = arenadata.tiltaksnummer,
-                arenaAnsvarligEnhet = arenadata.ansvarligNavEnhet,
-            )
-            commands.gjennomforing.setArenaData(arenaData)
-
-            updateFreeTextSearch(id, personalia?.norskIdent())
-            publishTiltaksgjennomforingV2ToKafka(id)
-            logEndring("Oppdatert med tiltaksnummer fra Arena", id, Tiltaksadministrasjon)
+            val endring = getAndAcquireLock(id)
+                .settArenaData(arenadata)
+            lagre(endring, Tiltaksadministrasjon)
+                .also { updateFreeTextSearch(id, personalia?.norskIdent()) }
         }
     }
 
@@ -547,6 +536,7 @@ class GjennomforingEnkeltplassService(
             -> publishPrisinformasjonOpprettet(hendelse.totrinnskontroll, hendelse.prismodell)
 
             is EnkeltplassHendelse.DeltakelseOppdatert,
+            EnkeltplassHendelse.ArenaDataOppdatert,
             -> publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         }
     }
@@ -577,6 +567,8 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiEndret -> "Pris og betalingsbetingelser endret"
 
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
+
+        EnkeltplassHendelse.ArenaDataOppdatert -> "Oppdatert med tiltaksnummer fra Arena"
 
         is EnkeltplassHendelse.DeltakelseOppdatert -> {
             val felter = Endring.entries.filter { it in endringer }.map {

@@ -24,6 +24,7 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.model.Valuta
 import java.time.LocalDate
 import java.util.UUID
@@ -748,6 +749,29 @@ class EnkeltplassTest : FunSpec({
                 endret.historikk shouldBe emptySet()
                 hendelser shouldBe listOf(EnkeltplassHendelse.DeltakelseOppdatert(setOf(Endring.STATUS)))
             }
+        }
+    }
+
+    context("settArenaData") {
+        val arena = Gjennomforing.ArenaData(Tiltaksnummer("2025/1"), ansvarligNavEnhet = "0400")
+
+        test("setter arena-data på gjennomføringen") {
+            val enkeltplass = Enkeltplass(gjennomforing, prismodell, okonomi)
+
+            val (endret = enkeltplass, hendelser) = enkeltplass.settArenaData(arena)
+
+            endret.gjennomforing.arena shouldBe arena
+            endret.okonomi shouldBe okonomi
+            hendelser shouldBe listOf(EnkeltplassHendelse.ArenaDataOppdatert)
+        }
+
+        test("endrer ingenting når arena-data er uendret") {
+            val enkeltplass = Enkeltplass(gjennomforing.copy(arena = arena), prismodell, okonomi)
+
+            val (endret = enkeltplass, hendelser) = enkeltplass.settArenaData(arena)
+
+            endret shouldBe enkeltplass
+            hendelser shouldBe emptyList()
         }
     }
 
