@@ -627,7 +627,7 @@ object AvtaleValidator {
             bransje = bransje,
             forerkort = forerkort?.toSet() ?: emptySet(),
             innholdElementer = innholdElementer?.toSet() ?: emptySet(),
-            norskprove = norskprove,
+            norskprove = if (kurstype == Kurstype.Kode.NORSKOPPLAERING) norskprove ?: false else null,
             sertifiseringer = sertifiseringer?.toSet() ?: emptySet(),
             utdanningslop = null, // TODO: Håndteres seperat per nå, så lenge AmoKategoriseringRequest består
         )

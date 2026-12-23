@@ -328,6 +328,6 @@ private fun Row.toOpplaringKategoriseringDetaljer(): OpplaringKategoriseringDeta
     forerkort = string("forerkort").let { Json.decodeFromString<List<ForerkortKlasse>>(it) }.toSet(),
     sertifiseringer = string("sertifiseringer").let { Json.decodeFromString<List<Sertifisering>>(it) }.toSet(),
     innholdElementer = string("innhold_elementer").let { Json.decodeFromString<List<InnholdElement>>(it) }.toSet(),
-    norskprove = boolean("norskprove"),
+    norskprove = anyOrNull("norskprove") as Boolean?,
     utdanningslop = stringOrNull("utdanningslop")?.let { Json.decodeFromString<UtdanningslopDetaljer>(it) },
 )

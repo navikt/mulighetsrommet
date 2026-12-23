@@ -304,7 +304,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                         bransje = BransjeFixtures.byggOgAnlegg,
                         forerkort = setOf(ForerkortFixtures.B, ForerkortFixtures.BE),
                         sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
-                        norskprove = false,
                     ),
                 )
             }
@@ -324,7 +323,6 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 opplaering.get(utkast.id).shouldBe(
                     OpplaringKategoriseringDetaljer(
                         kurstype = KurstypeFixtures.fov,
-                        norskprove = false,
                     ),
                 )
             }

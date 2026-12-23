@@ -8,9 +8,11 @@ import io.kotest.data.row
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import no.nav.mulighetsrommet.admin.arrangor.toDto
+import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
@@ -287,6 +289,26 @@ class GjennomforingValidatorTest : FunSpec({
                     FieldError("/amoKategorisering/kurstype", "Du må velge en kurstype"),
                 ),
             )
+        }
+    }
+
+    test("norskprøve er alltid satt for norskopplæring og ellers tom") {
+        val avtaleGruppeAmo = avtale.copy(
+            tiltakskode = TiltakstypeFixtures.GruppeAmo.tiltakskode,
+            opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+        )
+
+        context(avtaleGruppeAmo) {
+            forAll(
+                row(Kurstype.Kode.NORSKOPPLAERING, null, false),
+                row(Kurstype.Kode.NORSKOPPLAERING, true, true),
+                row(Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER, true, null),
+            ) { kurstype, norskprove, forventet ->
+                GjennomforingValidator.validateAmoKategorisering(
+                    AmoKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
+                    null,
+                ).shouldBeRight().shouldNotBeNull().norskprove shouldBe forventet
+            }
         }
     }
 

@@ -3,6 +3,8 @@ package no.nav.mulighetsrommet.api.avtale
 import io.kotest.assertions.arrow.core.shouldBeLeft
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.data.forAll
+import io.kotest.data.row
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldContainExactly
@@ -1255,6 +1257,23 @@ class AvtaleValidatorTest : FunSpec({
                         label = "label",
                     ),
                 )
+            }
+        }
+
+        test("norskprøve er alltid satt for norskopplæring og ellers tom") {
+            forAll(
+                row(Kurstype.Kode.NORSKOPPLAERING, null, false),
+                row(Kurstype.Kode.NORSKOPPLAERING, true, true),
+                row(Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER, true, null),
+            ) { kurstype, norskprove, forventet ->
+                AvtaleValidator.validateCreateAvtale(
+                    gruppeAmo.copy(
+                        detaljer = gruppeAmo.detaljer.copy(
+                            amoKategorisering = AmoKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
+                        ),
+                    ),
+                    ctx,
+                ).shouldBeRight().opplaring.shouldNotBeNull().norskprove shouldBe forventet
             }
         }
     }

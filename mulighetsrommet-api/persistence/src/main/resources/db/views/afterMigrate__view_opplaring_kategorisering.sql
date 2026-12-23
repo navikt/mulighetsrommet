@@ -1,6 +1,6 @@
 create or replace view view_opplaring_kategorisering as
 select ok.id,
-       coalesce(ok.norskprove, false)  as norskprove,
+       ok.norskprove,
        coalesce(
                (select jsonb_agg(
                                jsonb_build_object(
