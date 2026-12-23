@@ -5,7 +5,9 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassRepository
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
+import no.nav.mulighetsrommet.api.domain.opplaring.toOpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
+import no.nav.mulighetsrommet.api.persistence.opplaring.OpplaringKategoriseringQueries
 import no.nav.mulighetsrommet.api.persistence.tiltak.PrismodellQueries
 import no.nav.mulighetsrommet.api.persistence.totrinnskontroll.TotrinnskontrollQueries
 import no.nav.mulighetsrommet.database.withTransaction
@@ -18,11 +20,15 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
     private val prismodeller = PrismodellQueries(session)
     private val totrinnskontroll = TotrinnskontrollQueries(session)
     private val enkeltplassOkonomi = EnkeltplassOkonomiQueries(session)
+    private val opplaring = OpplaringKategoriseringQueries(session)
 
     override fun save(enkeltplass: Enkeltplass): Unit = withTransaction(session) {
         val eksisterende = get(enkeltplass.gjennomforing.id)
         require(eksisterende?.okonomi == null || enkeltplass.okonomi != null) {
             "Totrinnskontroll for økonomi kan ikke fjernes fra en enkeltplass"
+        }
+        require(eksisterende?.opplaring == null || enkeltplass.opplaring != null) {
+            "Opplæringskategorisering kan ikke fjernes fra en enkeltplass"
         }
 
         val eksisterendeKontroller = eksisterende?.totrinnskontroller().orEmpty().associateBy { it.id }
@@ -40,6 +46,9 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
         enkeltplass.toGjennomforingDbo()
             .takeIf { it != eksisterende?.toGjennomforingDbo() }
             ?.let(gjennomforinger::upsert)
+        enkeltplass.opplaring
+            ?.takeIf { it != eksisterende?.opplaring }
+            ?.let { opplaring.upsert(enkeltplass.gjennomforing.id, it) }
         kontroller
             .filter { it != eksisterendeKontroller[it.id] }
             .forEach(totrinnskontroll::upsert)
@@ -80,6 +89,7 @@ class SqlEnkeltplassRepository(private val session: Session) : EnkeltplassReposi
             okonomi = okonomi,
             prisendring = prisendring,
             historikk = historikk,
+            opplaring = opplaring.get(id)?.toOpplaringKategorisering(),
         )
     }
 
