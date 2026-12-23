@@ -45,6 +45,7 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
 import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.domain.personalia.AvvistGrunn
@@ -727,6 +728,42 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.updateArenaData(gjennomforingId, arenadata)
 
             endringshistorikk(gjennomforingId).shouldHaveSize(1)
+        }
+    }
+
+    context("endreInnhold") {
+        val service = createService()
+        val gjennomforingId = GjennomforingFixtures.EnkelAmo.id
+        val kategorisering = OpplaringKategoriseringRequest(
+            bransje = Bransje.Kode.KONTORARBEID,
+            forerkort = listOf(ForerkortKlasse.Kode.B),
+            sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
+        )
+
+        test("lagrer innholdet og publiserer gjennomføringen") {
+            service.endreInnhold(gjennomforingId, kategorisering, opprettetAv)
+
+            service.get(gjennomforingId).shouldNotBeNull().opplaring shouldBe OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+                forerkort = setOf(ForerkortKlasse.Kode.B),
+                sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
+            )
+            publiserteGjennomforinger().single().id shouldBe gjennomforingId
+        }
+
+        test("skriver til endringshistorikk når innholdet endres") {
+            service.endreInnhold(gjennomforingId, kategorisering, opprettetAv)
+
+            endringshistorikk(gjennomforingId) shouldContainExactly listOf("Innhold endret")
+        }
+
+        test("endrer ingenting når innholdet er uendret") {
+            service.endreInnhold(gjennomforingId, kategorisering, opprettetAv)
+            service.endreInnhold(gjennomforingId, kategorisering, opprettetAv)
+
+            endringshistorikk(gjennomforingId).shouldHaveSize(1)
+            publiserteGjennomforinger().shouldHaveSize(1)
         }
     }
 

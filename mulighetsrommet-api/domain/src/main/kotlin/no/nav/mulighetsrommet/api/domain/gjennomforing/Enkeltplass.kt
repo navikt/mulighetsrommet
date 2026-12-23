@@ -12,6 +12,8 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Delta
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing.ArenaData
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
@@ -36,6 +38,7 @@ data class Enkeltplass(
     val okonomi: Totrinnskontroll?,
     val prisendring: Prisendring? = null,
     val historikk: Set<Totrinnskontroll> = emptySet(),
+    val opplaring: OpplaringKategorisering? = null,
 ) {
     init {
         val kontroller = totrinnskontroller()
@@ -221,6 +224,17 @@ data class Enkeltplass(
         )
     }
 
+    fun endreInnhold(opplaring: OpplaringKategorisering): EnkeltplassEndring {
+        val kategorisert = kategoriser(gjennomforing.tiltakskode, opplaring)
+        if (kategorisert == this.opplaring) {
+            return EnkeltplassEndring(this, emptyList())
+        }
+        return EnkeltplassEndring(
+            enkeltplass = copy(opplaring = kategorisert),
+            hendelser = listOf(EnkeltplassHendelse.InnholdEndret),
+        )
+    }
+
     fun totrinnskontroller(): List<Totrinnskontroll> {
         return listOfNotNull(okonomi, prisendring?.totrinnskontroll) + historikk
     }
@@ -331,6 +345,26 @@ data class Enkeltplass(
             EnkeltplassError.GrunnlagEndret
         }
         kontroll
+    }
+
+    companion object {
+        fun kategoriser(tiltakskode: Tiltakskode, opplaring: OpplaringKategorisering): OpplaringKategorisering {
+            val kurstype = when (tiltakskode) {
+                Tiltakskode.STUDIESPESIALISERING,
+                -> Kurstype.Kode.STUDIESPESIALISERING
+
+                Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
+                Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+                -> Kurstype.Kode.BRANSJE_OG_YRKESRETTET
+
+                Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+                Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
+                -> opplaring.kurstype
+
+                else -> null
+            }
+            return opplaring.copy(kurstype = kurstype)
+        }
     }
 
     @Serializable

@@ -299,7 +299,10 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
                 gjennomforingId = gjennomforingId,
                 behandletAv = behandletAv,
-                payload = null,
+                payload = GjennomforingRequest.OpplaringKategorisering(
+                    verdier = mapOf(Representerer.BRANSJE_ID to listOf(BransjeFixtures.kontorarbeid.id)),
+                    sertifiseringer = emptyList(),
+                ),
             )
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
 

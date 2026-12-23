@@ -38,7 +38,6 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.utledArtskontokode
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorization
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiAuthorizationError
 import no.nav.mulighetsrommet.api.domain.navansatt.OkonomiBeslutningContext
-import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
@@ -144,10 +143,9 @@ class GjennomforingEnkeltplassService(
         kategorisering: OpplaringKategoriseringRequest?,
         behandletAv: NavIdent,
     ): Enkeltplass = db.transaction {
-        val enkeltplass = getAndAcquireLock(gjennomforingId)
-        upsertKategorisering(gjennomforingId, enkeltplass.gjennomforing.tiltakskode, kategorisering)
-        publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
-        logEndring("Innhold endret", gjennomforingId, behandletAv)
+        val endring = getAndAcquireLock(gjennomforingId)
+            .endreInnhold(kategorisering.toOpplaringKategorisering())
+        lagre(endring, behandletAv)
     }
 
     fun endrePrisinformasjon(
@@ -537,6 +535,7 @@ class GjennomforingEnkeltplassService(
 
             is EnkeltplassHendelse.DeltakelseOppdatert,
             EnkeltplassHendelse.ArenaDataOppdatert,
+            EnkeltplassHendelse.InnholdEndret,
             -> publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         }
     }
@@ -569,6 +568,8 @@ class GjennomforingEnkeltplassService(
         is EnkeltplassHendelse.OkonomiOpprettet -> "Overført fra Arena"
 
         EnkeltplassHendelse.ArenaDataOppdatert -> "Oppdatert med tiltaksnummer fra Arena"
+
+        EnkeltplassHendelse.InnholdEndret -> "Innhold endret"
 
         is EnkeltplassHendelse.DeltakelseOppdatert -> {
             val felter = Endring.entries.filter { it in endringer }.map {
@@ -656,33 +657,7 @@ class GjennomforingEnkeltplassService(
         tiltakskode: Tiltakskode,
         kategorisering: OpplaringKategoriseringRequest?,
     ) {
-        val kurstype = when (tiltakskode) {
-            Tiltakskode.STUDIESPESIALISERING,
-            -> Kurstype.Kode.STUDIESPESIALISERING
-
-            Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING,
-            Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
-            -> Kurstype.Kode.BRANSJE_OG_YRKESRETTET
-
-            Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-            Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
-            -> kategorisering?.kurstype
-
-            else -> null
-        }
-        val opplaringKategorisering = OpplaringKategorisering(
-            kurstype = kurstype,
-            bransje = kategorisering?.bransje,
-            forerkort = kategorisering?.forerkort?.toSet() ?: emptySet(),
-            sertifiseringer = kategorisering?.sertifiseringer ?: emptySet(),
-            utdanningslop = kategorisering?.utdanningsprogramId?.let { programId ->
-                Utdanningslop(
-                    utdanningsprogram = programId,
-                    utdanninger = kategorisering.larefag?.toSet() ?: emptySet(),
-                )
-            },
-        )
-        queries.opplaering.upsert(id, opplaringKategorisering)
+        queries.opplaering.upsert(id, Enkeltplass.kategoriser(tiltakskode, kategorisering.toOpplaringKategorisering()))
     }
 
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(id: UUID) {
@@ -750,4 +725,17 @@ private fun Deltaker.toDeltakelse() = Enkeltplass.Deltakelse(
     startDato = startDato,
     sluttDato = sluttDato,
     deltakelsesprosent = deltakelsesprosent?.toDouble(),
+)
+
+private fun OpplaringKategoriseringRequest?.toOpplaringKategorisering() = OpplaringKategorisering(
+    kurstype = this?.kurstype,
+    bransje = this?.bransje,
+    forerkort = this?.forerkort?.toSet() ?: emptySet(),
+    sertifiseringer = this?.sertifiseringer ?: emptySet(),
+    utdanningslop = this?.utdanningsprogramId?.let { programId ->
+        Utdanningslop(
+            utdanningsprogram = programId,
+            utdanninger = larefag?.toSet() ?: emptySet(),
+        )
+    },
 )
