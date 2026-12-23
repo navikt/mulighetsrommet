@@ -10,13 +10,11 @@ import {
   PrismodellDto,
   Tiltakskode,
   TiltakstypeDto,
-  Utdanningslop,
-  UtdanningslopDetaljer,
 } from "@tiltaksadministrasjon/api-client";
 import { DeepPartial } from "react-hook-form";
 import { kreverDirekteVedtak } from "@/utils/tiltakstype";
 import { GjennomforingFormValues } from "@/pages/gjennomforing/form/validation";
-import { toAmoKategoriseringRequest } from "@/pages/avtaler/form/mappers";
+import { toOpplaringKategoriseringRequest } from "@/pages/avtaler/form/mappers";
 import { GjennomforingDto } from "@/api/gjennomforing/utils";
 
 export function defaultGjennomforingData(
@@ -64,10 +62,7 @@ export function defaultGjennomforingData(
     },
     deltidsprosent: gjennomforing?.deltidsprosent ?? null,
     tilgjengeligForArrangorDato: gjennomforing?.tilgjengeligForArrangorDato ?? null,
-    amoKategorisering: toAmoKategoriseringRequest(effectiveOpplaring),
-    utdanningslop: effectiveOpplaring?.utdanningslop
-      ? toUtdanningslopDbo(effectiveOpplaring.utdanningslop)
-      : null,
+    opplaring: toOpplaringKategoriseringRequest(effectiveOpplaring),
     oppmoteSted: oppmoteSted(tiltakstype.tiltakskode, veilederinfo),
     pameldingType: gjennomforing?.pameldingType || getDefaultPameldingType(oppstart),
     prismodellId: prismodell?.id ?? avtale.prismodeller[0]?.id,
@@ -97,13 +92,6 @@ function oppmoteSted(
     return null;
   }
   return veilederinfo?.oppmoteSted ?? null;
-}
-
-function toUtdanningslopDbo(data: UtdanningslopDetaljer): Utdanningslop {
-  return {
-    utdanningsprogram: data.utdanningsprogram.id,
-    utdanninger: data.utdanninger.map((utdanning) => utdanning.id),
-  };
 }
 
 function getDefaultOppstart(tiltakstype: TiltakstypeDto): GjennomforingOppstartstype {

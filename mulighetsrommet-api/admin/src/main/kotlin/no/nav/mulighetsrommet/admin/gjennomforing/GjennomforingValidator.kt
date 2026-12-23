@@ -3,7 +3,8 @@ package no.nav.mulighetsrommet.admin.gjennomforing
 import arrow.core.Either
 import arrow.core.right
 import no.nav.mulighetsrommet.admin.arrangor.ArrangorDto
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringValidator
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
@@ -294,10 +295,7 @@ object GjennomforingValidator {
         detaljer = validateOrResetTilgjengeligForArrangorDato(detaljer)
 
         val kategorisering = context(ctx.avtale) {
-            validateAmoKategorisering(
-                detaljer.amoKategorisering,
-                detaljer.utdanningslop,
-            ).bind()
+            validateOpplaringKategorisering(detaljer.opplaring).bind()
         }
 
         DetaljerResult(
@@ -394,26 +392,30 @@ object GjennomforingValidator {
         requireValid(utdanningslop != null) {
             FieldError.of(
                 "Du må velge utdanningsprogram og lærefag på avtalen",
-                GjennomforingDetaljerRequest::utdanningslop,
+                GjennomforingDetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
             )
         }
         validate(utdanningslop.utdanninger.isNotEmpty()) {
             FieldError.of(
                 "Du må velge minst ett lærefag",
-                GjennomforingDetaljerRequest::utdanningslop,
+                GjennomforingDetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
             )
         }
         validate(utdanningslop.utdanningsprogram == avtale.opplaring?.utdanningslop?.utdanningsprogram) {
             FieldError.of(
                 "Utdanningsprogrammet må være det samme som for avtalen",
-                GjennomforingDetaljerRequest::utdanningslop,
+                GjennomforingDetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
             )
         }
         val avtalensUtdanninger = avtale.opplaring?.utdanningslop?.utdanninger.orEmpty()
         validate(avtalensUtdanninger.containsAll(utdanningslop.utdanninger)) {
             FieldError.of(
                 "Lærefag må være valgt fra avtalens lærefag, minst ett av lærefagene mangler i avtalen.",
-                GjennomforingDetaljerRequest::utdanningslop,
+                GjennomforingDetaljerRequest::opplaring,
+                OpplaringKategoriseringRequest::utdanningslop,
             )
         }
 
@@ -421,9 +423,8 @@ object GjennomforingValidator {
     }
 
     context(avtale: Avtale)
-    fun validateAmoKategorisering(
-        amoKategorisering: AmoKategoriseringRequest?,
-        utdanningslop: Utdanningslop?,
+    fun validateOpplaringKategorisering(
+        opplaring: OpplaringKategoriseringRequest?,
     ): Either<List<FieldError>, OpplaringKategorisering?> = validation {
         when (avtale.tiltakskode) {
             Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
@@ -438,56 +439,21 @@ object GjennomforingValidator {
         }
 
         when (avtale.tiltakskode) {
-            Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING -> {
-                requireValid(amoKategorisering?.kurstype != null) {
-                    FieldError.of(
-                        "Du må velge en kurstype",
-                        GjennomforingDetaljerRequest::amoKategorisering,
-                        AmoKategoriseringRequest::kurstype,
-                    )
-                }
-                if (amoKategorisering.kurstype == Kurstype.Kode.BRANSJE_OG_YRKESRETTET) {
-                    requireValid(amoKategorisering.bransje != null) {
-                        FieldError.of(
-                            "Du må velge en bransje",
-                            GjennomforingDetaljerRequest::amoKategorisering,
-                            AmoKategoriseringRequest::bransje,
-                        )
-                    }
-                }
-                amoKategorisering.toOpplaringKategorisering()
-            }
-
-            Tiltakskode.ARBEIDSMARKEDSOPPLAERING -> {
-                requireValid(amoKategorisering?.bransje != null) {
-                    FieldError.of(
-                        "Du må velge en bransje",
-                        GjennomforingDetaljerRequest::amoKategorisering,
-                        AmoKategoriseringRequest::bransje,
-                    )
-                }
-                amoKategorisering.copy(kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET).toOpplaringKategorisering()
-            }
-
-            Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV -> {
-                requireValid(amoKategorisering?.kurstype != null) {
-                    FieldError.of(
-                        "Du må velge en kurstype",
-                        GjennomforingDetaljerRequest::amoKategorisering,
-                        AmoKategoriseringRequest::kurstype,
-                    )
-                }
-                amoKategorisering.toOpplaringKategorisering()
-            }
+            Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
+            Tiltakskode.ARBEIDSMARKEDSOPPLAERING,
+            Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
+            -> OpplaringKategoriseringValidator
+                .validateAmo(avtale.tiltakskode, opplaring, GjennomforingDetaljerRequest::opplaring)
+                .bind()
 
             Tiltakskode.STUDIESPESIALISERING,
-            -> AmoKategoriseringRequest(kurstype = Kurstype.Kode.STUDIESPESIALISERING).toOpplaringKategorisering()
+            -> OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING)
 
             Tiltakskode.FAG_OG_YRKESOPPLAERING,
             Tiltakskode.GRUPPE_FAG_OG_YRKESOPPLAERING,
             Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING,
             -> {
-                val validatedUtdanningslop = validateUtdanningslop(avtale, utdanningslop).bind()
+                val validatedUtdanningslop = validateUtdanningslop(avtale, opplaring?.utdanningslop).bind()
                 OpplaringKategorisering(utdanningslop = validatedUtdanningslop)
             }
 
@@ -531,17 +497,5 @@ object GjennomforingValidator {
         }
 
         return detaljer.copy(tilgjengeligForArrangorDato = nextTilgjengeligForArrangorDato)
-    }
-
-    private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
-        return OpplaringKategorisering(
-            kurstype = kurstype,
-            bransje = bransje,
-            forerkort = forerkort?.toSet() ?: emptySet(),
-            innholdElementer = innholdElementer?.toSet() ?: emptySet(),
-            norskprove = if (kurstype == Kurstype.Kode.NORSKOPPLAERING) norskprove ?: false else null,
-            sertifiseringer = sertifiseringer?.toSet() ?: emptySet(),
-            utdanningslop = null, // TODO: Håndteres seperat per nå, så lenge AmoKategoriseringRequest består
-        )
     }
 }

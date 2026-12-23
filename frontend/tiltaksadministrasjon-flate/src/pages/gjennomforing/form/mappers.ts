@@ -1,12 +1,11 @@
 import {
-  AmoKategoriseringRequest,
   AvtaleDto,
   Faneinnhold,
   GjennomforingDetaljerRequest,
   GjennomforingRequest,
   GjennomforingVeilederinfoRequest,
-  Utdanningslop,
 } from "@tiltaksadministrasjon/api-client";
+import { medNorskprove } from "@/pages/avtaler/form/mappers";
 import {
   GjennomforingDetaljerOutputValues,
   GjennomforingFormValues,
@@ -43,8 +42,7 @@ export function toGjennomforingDetaljerRequest(
     oppmoteSted: data.oppmoteSted || null,
     deltidsprosent: data.deltidsprosent,
     tilgjengeligForArrangorDato: data.tilgjengeligForArrangorDato || null,
-    amoKategorisering: data.amoKategorisering as AmoKategoriseringRequest | null,
-    utdanningslop: data.utdanningslop as Utdanningslop | null,
+    opplaring: medNorskprove(data.opplaring),
     prismodellId: data.prismodellId || null,
   };
 }

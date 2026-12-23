@@ -12,7 +12,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import no.nav.mulighetsrommet.admin.arrangor.toDto
-import no.nav.mulighetsrommet.admin.avtale.AmoKategoriseringRequest
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringRequest
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
@@ -255,20 +255,17 @@ class GjennomforingValidatorTest : FunSpec({
         )
     }
 
-    test("amoKategorisering er påkrevd for avtale og gjennomføring når tiltakstype er Gruppe AMO") {
+    test("opplaring er påkrevd for avtale og gjennomføring når tiltakstype er Gruppe AMO") {
         val avtaleUtenAmokategorisering = avtale.copy(
             tiltakskode = TiltakstypeFixtures.GruppeAmo.tiltakskode,
             opplaring = null,
         )
 
         context(avtaleUtenAmokategorisering) {
-            GjennomforingValidator.validateAmoKategorisering(
-                request.detaljer.amoKategorisering,
-                request.detaljer.utdanningslop,
-            ).shouldBeLeft(
+            GjennomforingValidator.validateOpplaringKategorisering(request.detaljer.opplaring).shouldBeLeft(
                 listOf(
                     FieldError("/avtaleId", "Du må velge en kurstype for avtalen"),
-                    FieldError("/amoKategorisering/kurstype", "Du må velge en kurstype"),
+                    FieldError("/opplaring/kurstype", "Du må velge en kurstype"),
                 ),
             )
         }
@@ -281,12 +278,9 @@ class GjennomforingValidatorTest : FunSpec({
         )
 
         context(avtaleUtenAmokategorisering) {
-            GjennomforingValidator.validateAmoKategorisering(
-                request.detaljer.amoKategorisering,
-                request.detaljer.utdanningslop,
-            ).shouldBeLeft(
+            GjennomforingValidator.validateOpplaringKategorisering(request.detaljer.opplaring).shouldBeLeft(
                 listOf(
-                    FieldError("/amoKategorisering/kurstype", "Du må velge en kurstype"),
+                    FieldError("/opplaring/kurstype", "Du må velge en kurstype"),
                 ),
             )
         }
@@ -304,9 +298,8 @@ class GjennomforingValidatorTest : FunSpec({
                 row(Kurstype.Kode.NORSKOPPLAERING, true, true),
                 row(Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER, true, null),
             ) { kurstype, norskprove, forventet ->
-                GjennomforingValidator.validateAmoKategorisering(
-                    AmoKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
-                    null,
+                GjennomforingValidator.validateOpplaringKategorisering(
+                    OpplaringKategoriseringRequest(kurstype = kurstype, norskprove = norskprove),
                 ).shouldBeRight().shouldNotBeNull().norskprove shouldBe forventet
             }
         }
@@ -318,11 +311,8 @@ class GjennomforingValidatorTest : FunSpec({
         )
 
         context(avtaleGruFag) {
-            GjennomforingValidator.validateAmoKategorisering(
-                request.detaljer.amoKategorisering,
-                request.detaljer.utdanningslop,
-            ).shouldBeLeft(
-                listOf(FieldError("/utdanningslop", "Du må velge utdanningsprogram og lærefag på avtalen")),
+            GjennomforingValidator.validateOpplaringKategorisering(request.detaljer.opplaring).shouldBeLeft(
+                listOf(FieldError("/opplaring/utdanningslop", "Du må velge utdanningsprogram og lærefag på avtalen")),
             )
         }
     }

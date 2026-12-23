@@ -1,8 +1,8 @@
-import { AvtaleFormValues, toUtdanningslop } from "@/pages/avtaler/form/validation";
+import { AvtaleFormValues } from "@/pages/avtaler/form/validation";
 import { AvtaleDto, NavAnsattDto, PersonopplysningType } from "@tiltaksadministrasjon/api-client";
 import { DeepPartial } from "react-hook-form";
 import { splitNavEnheterByType } from "@/api/enhet/helpers";
-import { toAmoKategoriseringRequest } from "@/pages/avtaler/form/mappers";
+import { toOpplaringKategoriseringRequest } from "@/pages/avtaler/form/mappers";
 
 export function defaultAvtaleData(
   ansatt: NavAnsattDto,
@@ -29,15 +29,12 @@ export function defaultAvtaleData(
       sluttDato: avtale?.sluttDato ?? null,
       sakarkivNummer: avtale?.sakarkivNummer ?? null,
       tiltakskode: avtale?.tiltakstype?.tiltakskode,
-      amoKategorisering: toAmoKategoriseringRequest(avtale?.opplaring ?? null),
+      opplaring: toOpplaringKategoriseringRequest(avtale?.opplaring ?? null),
       opsjonsmodell: {
         type: avtale?.opsjonsmodell?.type,
         opsjonMaksVarighet: avtale?.opsjonsmodell?.opsjonMaksVarighet,
         customOpsjonsmodellNavn: avtale?.opsjonsmodell?.customOpsjonsmodellNavn,
       },
-      utdanningslop: avtale?.opplaring?.utdanningslop
-        ? toUtdanningslop(avtale.opplaring.utdanningslop)
-        : undefined,
     },
     veilederinformasjon: {
       navRegioner: navRegioner,

@@ -32,7 +32,7 @@ function SelectAvtaleUtdanning() {
   const { data: utdanninger } = useUtdanningslop();
   const { watch, setValue } = useFormContext<AvtaleFormValues>();
 
-  const utdanningsprogram = watch("detaljer.utdanningslop.utdanningsprogram");
+  const utdanningsprogram = watch("detaljer.opplaring.utdanningslop.utdanningsprogram");
   const utdanningsprogrammer = useMemo(
     () => utdanninger.map((utdanning) => utdanning.utdanningsprogram),
     [utdanninger],
@@ -46,18 +46,18 @@ function SelectAvtaleUtdanning() {
     <>
       <FormSelect
         label={avtaletekster.utdanning.utdanningsprogram.label}
-        name={"detaljer.utdanningslop.utdanningsprogram"}
+        name={"detaljer.opplaring.utdanningslop.utdanningsprogram"}
         rules={{
           onChange(e) {
             const targetValue = e.target.value;
             if (targetValue !== utdanningsprogram) {
-              setValue("detaljer.utdanningslop.utdanninger", []);
+              setValue("detaljer.opplaring.utdanningslop.utdanninger", []);
             }
 
             if (targetValue !== "") {
-              setValue("detaljer.utdanningslop.utdanningsprogram", targetValue);
+              setValue("detaljer.opplaring.utdanningslop.utdanningsprogram", targetValue);
             } else {
-              setValue("detaljer.utdanningslop", null);
+              setValue("detaljer.opplaring.utdanningslop", null);
             }
           },
         }}
@@ -73,7 +73,7 @@ function SelectAvtaleUtdanning() {
         <FormComboboxMulti<AvtaleFormValues>
           label={avtaletekster.utdanning.laerefag.label}
           placeholder={avtaletekster.utdanning.laerefag.velg}
-          name="detaljer.utdanningslop.utdanninger"
+          name="detaljer.opplaring.utdanningslop.utdanninger"
           options={utdanningerForUtdanningsprogram.map((utdanning) => ({
             value: utdanning.id,
             label: utdanning.navn,

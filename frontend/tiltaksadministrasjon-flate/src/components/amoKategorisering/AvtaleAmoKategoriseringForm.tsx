@@ -29,19 +29,19 @@ export function AvtaleAmoKategoriseringForm({ tiltakskode }: Props) {
 function NorskopplaeringGrunnleggendeGerdigheterFOVForm() {
   const { watch, setValue } = useFormContext<AvtaleFormValues>();
 
-  const amoKategorisering = watch("detaljer.amoKategorisering");
-  const prevKurstype = useRef(amoKategorisering?.kurstype);
+  const opplaring = watch("detaljer.opplaring");
+  const prevKurstype = useRef(opplaring?.kurstype);
 
   useEffect(() => {
-    if (prevKurstype.current === amoKategorisering?.kurstype) return;
-    prevKurstype.current = amoKategorisering?.kurstype;
-    setValue("detaljer.amoKategorisering.norskprove", undefined);
-  }, [amoKategorisering?.kurstype]);
+    if (prevKurstype.current === opplaring?.kurstype) return;
+    prevKurstype.current = opplaring?.kurstype;
+    setValue("detaljer.opplaring.norskprove", undefined);
+  }, [opplaring?.kurstype]);
 
   return (
     <HGrid gap="space-16" columns={1}>
       <FormSelect<AvtaleFormValues>
-        name="detaljer.amoKategorisering.kurstype"
+        name="detaljer.opplaring.kurstype"
         label={gjennomforingTekster.kurstypeLabel}
       >
         <option value="">Velg kurstype</option>
@@ -55,16 +55,16 @@ function NorskopplaeringGrunnleggendeGerdigheterFOVForm() {
           {kurstypeToString(KurstypeKode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE)}
         </option>
       </FormSelect>
-      {amoKategorisering?.kurstype === KurstypeKode.NORSKOPPLAERING && (
+      {opplaring?.kurstype === KurstypeKode.NORSKOPPLAERING && (
         <NorksopplaeringForm<AvtaleFormValues>
-          norskprovePath="detaljer.amoKategorisering.norskprove"
-          innholdElementerPath="detaljer.amoKategorisering.innholdElementer"
+          norskprovePath="detaljer.opplaring.norskprove"
+          innholdElementerPath="detaljer.opplaring.innholdElementer"
           tiltakskode={Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV}
         />
       )}
-      {isGrunnelggendeFerdigheterOrFov(amoKategorisering?.kurstype) && (
+      {isGrunnelggendeFerdigheterOrFov(opplaring?.kurstype) && (
         <InnholdElementerForm<AvtaleFormValues>
-          path="detaljer.amoKategorisering.innholdElementer"
+          path="detaljer.opplaring.innholdElementer"
           tiltakskode={Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV}
         />
       )}
@@ -75,23 +75,23 @@ function NorskopplaeringGrunnleggendeGerdigheterFOVForm() {
 function GruppeAmoForm() {
   const { watch, setValue } = useFormContext<AvtaleFormValues>();
 
-  const amoKategorisering = watch("detaljer.amoKategorisering");
-  const prevKurstype = useRef(amoKategorisering?.kurstype);
+  const opplaring = watch("detaljer.opplaring");
+  const prevKurstype = useRef(opplaring?.kurstype);
 
   useEffect(() => {
-    if (prevKurstype.current === amoKategorisering?.kurstype) return;
-    prevKurstype.current = amoKategorisering?.kurstype;
-    setValue("detaljer.amoKategorisering.bransje", undefined);
-    setValue("detaljer.amoKategorisering.forerkort", undefined);
-    setValue("detaljer.amoKategorisering.sertifiseringer", undefined);
-    setValue("detaljer.amoKategorisering.innholdElementer", undefined);
-    setValue("detaljer.amoKategorisering.norskprove", undefined);
-  }, [amoKategorisering?.kurstype]);
+    if (prevKurstype.current === opplaring?.kurstype) return;
+    prevKurstype.current = opplaring?.kurstype;
+    setValue("detaljer.opplaring.bransje", undefined);
+    setValue("detaljer.opplaring.forerkort", undefined);
+    setValue("detaljer.opplaring.sertifiseringer", undefined);
+    setValue("detaljer.opplaring.innholdElementer", undefined);
+    setValue("detaljer.opplaring.norskprove", undefined);
+  }, [opplaring?.kurstype]);
 
   return (
     <HGrid gap="space-16" columns={1}>
       <FormSelect<AvtaleFormValues>
-        name="detaljer.amoKategorisering.kurstype"
+        name="detaljer.opplaring.kurstype"
         label={gjennomforingTekster.kurstypeLabel}
       >
         <option value="">Velg kurstype</option>
@@ -111,19 +111,19 @@ function GruppeAmoForm() {
           {kurstypeToString(KurstypeKode.STUDIESPESIALISERING)}
         </option>
       </FormSelect>
-      {amoKategorisering?.kurstype === KurstypeKode.BRANSJE_OG_YRKESRETTET && (
+      {opplaring?.kurstype === KurstypeKode.BRANSJE_OG_YRKESRETTET && (
         <AvtaleBransjeForm tiltakskode={Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING} />
       )}
-      {amoKategorisering?.kurstype === KurstypeKode.NORSKOPPLAERING && (
+      {opplaring?.kurstype === KurstypeKode.NORSKOPPLAERING && (
         <NorksopplaeringForm<AvtaleFormValues>
-          norskprovePath="detaljer.amoKategorisering.norskprove"
-          innholdElementerPath="detaljer.amoKategorisering.innholdElementer"
+          norskprovePath="detaljer.opplaring.norskprove"
+          innholdElementerPath="detaljer.opplaring.innholdElementer"
           tiltakskode={Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING}
         />
       )}
-      {isGrunnelggendeFerdigheterOrFov(amoKategorisering?.kurstype) && (
+      {isGrunnelggendeFerdigheterOrFov(opplaring?.kurstype) && (
         <InnholdElementerForm<AvtaleFormValues>
-          path="detaljer.amoKategorisering.innholdElementer"
+          path="detaljer.opplaring.innholdElementer"
           tiltakskode={Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING}
         />
       )}

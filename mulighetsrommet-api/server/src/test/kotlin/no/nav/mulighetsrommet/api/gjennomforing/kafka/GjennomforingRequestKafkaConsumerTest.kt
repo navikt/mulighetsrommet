@@ -45,6 +45,7 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBeslutning
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
@@ -136,6 +137,36 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
                 gjennomforing.arrangor.id shouldBe ArrangorFixtures.underenhet1.id
                 gjennomforing.ansvarligEnhet.enhetsnummer shouldBe NavEnhetNummer("0400")
                 okonomi.shouldBeNull()
+            }
+        }
+
+        test("lagrer utdanningsprogram og lærefag fra Komet på utkast") {
+            val program = UtdanningFixtures.Utdanningsprogrammer.byggOgAnlegg
+            val fag = UtdanningFixtures.Utdanninger.fjellOgBergverksfaget
+            val tiltakstype = TiltakstypeFixtures.EnkelFagOgYrke
+            database.run {
+                queries.tiltakstype.save(tiltakstype)
+                queries.utdanning.save(program)
+            }
+            val utkast = request.copy(
+                payload = payload.copy(
+                    tiltakskode = tiltakstype.tiltakskode,
+                    kategorisering = GjennomforingRequest.OpplaringKategorisering(
+                        verdier = mapOf(
+                            Representerer.UTDANNINGSPROGRAM_ID to listOf(program.id),
+                            Representerer.LAREFAG to listOf(fag.id),
+                        ),
+                        sertifiseringer = emptyList(),
+                    ),
+                ),
+            )
+
+            createConsumer(service).consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(utkast))
+
+            database.run {
+                val utdanningslop = queries.opplaering.get(gjennomforingId)?.utdanningslop.shouldNotBeNull()
+                utdanningslop.utdanningsprogram.id shouldBe program.id
+                utdanningslop.utdanninger.map { it.id } shouldBe listOf(fag.id)
             }
         }
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   GjennomforingOppstartstype,
   GjennomforingPameldingType,
+  OpplaringKategoriseringRequest,
 } from "@tiltaksadministrasjon/api-client";
 import { VeilederinformasjonSchema } from "@/pages/avtaler/form/validation";
 
@@ -28,6 +29,7 @@ export const gjennomforingDetaljerSchema = z
     oppmoteSted: z.string().nullable(),
     deltidsprosent: z.number({ error: "Du må velge en deltidsprosent mellom 0 og 100" }).nullable(),
     tilgjengeligForArrangorDato: z.string().nullable(),
+    opplaring: z.custom<OpplaringKategoriseringRequest>().nullish(),
   })
   .loose();
 

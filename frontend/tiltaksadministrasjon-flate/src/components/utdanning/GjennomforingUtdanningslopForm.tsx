@@ -35,7 +35,7 @@ export function GjennomforingUtdanningslopForm({ avtale }: Props) {
       <FormComboboxMulti<GjennomforingFormValues>
         label={avtaletekster.utdanning.laerefag.label}
         placeholder={avtaletekster.utdanning.laerefag.velg}
-        name="utdanningslop.utdanninger"
+        name="opplaring.utdanningslop.utdanninger"
         options={utdanningslop.utdanninger.map((utdanning) => ({
           value: utdanning.id,
           label: utdanning.navn,
