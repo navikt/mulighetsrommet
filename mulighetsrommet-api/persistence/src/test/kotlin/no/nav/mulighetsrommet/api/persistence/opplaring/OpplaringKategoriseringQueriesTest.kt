@@ -5,6 +5,9 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
+import no.nav.mulighetsrommet.api.domain.opplaring.InnholdElement
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.utdanning.Utdanning
@@ -34,6 +37,24 @@ class OpplaringKategoriseringQueriesTest : FunSpec({
     test("kodeverket for kurstyper har en rad per kurstype") {
         database.runAndRollback {
             queries.opplaering.getKurstyper().map { it.kode } shouldContainExactlyInAnyOrder Kurstype.Kode.entries
+        }
+    }
+
+    test("kodeverket for bransjer har en rad per bransje") {
+        database.runAndRollback {
+            queries.opplaering.getBransjer().map { it.kode } shouldContainExactlyInAnyOrder Bransje.Kode.entries
+        }
+    }
+
+    test("kodeverket for førerkort har en rad per førerkortklasse") {
+        database.runAndRollback {
+            queries.opplaering.getForerkortKlasser().map { it.kode } shouldContainExactlyInAnyOrder ForerkortKlasse.Kode.entries
+        }
+    }
+
+    test("kodeverket for innholdselementer har en rad per innholdselement") {
+        database.runAndRollback {
+            queries.opplaering.getInnholdElementer().map { it.kode } shouldContainExactlyInAnyOrder InnholdElement.Kode.entries
         }
     }
 

@@ -113,8 +113,14 @@ class GjennomforingRequestKafkaConsumer(
     }
 
     private fun toKategorisering(kategorisering: GjennomforingRequest.OpplaringKategorisering): OpplaringKategoriseringRequest {
-        val kurstyper = db.session { queries.opplaering.getKurstyper() }
-        return KategoriseringMapper.fromKafkaPayload(kategorisering, kurstyper)
+        val kodeverk = db.session {
+            KategoriseringMapper.Kodeverk(
+                kurstyper = queries.opplaering.getKurstyper(),
+                bransjer = queries.opplaering.getBransjer(),
+                forerkort = queries.opplaering.getForerkortKlasser(),
+            )
+        }
+        return KategoriseringMapper.fromKafkaPayload(kategorisering, kodeverk)
     }
 
     private suspend fun handterEnkeltplassEndrePrisinformasjon(request: GjennomforingRequest.EnkeltplassEndrePrisinformasjon) {

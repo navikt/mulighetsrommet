@@ -5,6 +5,8 @@ import arrow.core.right
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.data.forAll
+import io.kotest.data.row
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -360,24 +362,27 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             }
         }
 
-        test("kaster feil dersom kurstypen fra Komet er ukjent") {
-            val utkast = GjennomforingRequest.EnkeltplassUtkast(
-                gjennomforingId,
-                utkastPayload.copy(tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV),
-            )
+        test("kaster feil dersom kodeverkverdien fra Komet er ukjent") {
+            val utkast = GjennomforingRequest.EnkeltplassUtkast(gjennomforingId, utkastPayload)
             consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(utkast))
 
-            val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
-                gjennomforingId = gjennomforingId,
-                behandletAv = behandletAv,
-                payload = GjennomforingRequest.OpplaringKategorisering(
-                    verdier = mapOf(Representerer.KURSTYPE_ID to listOf(UUID.randomUUID())),
-                    sertifiseringer = emptyList(),
-                ),
-            )
+            forAll(
+                row(Representerer.KURSTYPE_ID),
+                row(Representerer.BRANSJE_ID),
+                row(Representerer.FORERKORT),
+            ) { representerer ->
+                val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
+                    gjennomforingId = gjennomforingId,
+                    behandletAv = behandletAv,
+                    payload = GjennomforingRequest.OpplaringKategorisering(
+                        verdier = mapOf(representerer to listOf(UUID.randomUUID())),
+                        sertifiseringer = emptyList(),
+                    ),
+                )
 
-            shouldThrowExactly<IllegalArgumentException> {
-                consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
+                shouldThrowExactly<IllegalArgumentException> {
+                    consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
+                }
             }
         }
 

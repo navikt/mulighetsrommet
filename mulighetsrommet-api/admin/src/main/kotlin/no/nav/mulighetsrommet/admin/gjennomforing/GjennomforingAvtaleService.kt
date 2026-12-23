@@ -51,13 +51,7 @@ class GjennomforingAvtaleService(
             }
             val avtale = repository.avtale.getOrError(request.avtaleId)
             val arrangor = request.detaljer.arrangorId?.let { queries.arrangor.getById(it) }
-            val kategorisering = GjennomforingValidator.Context.Kategorisering(
-                bransjer = queries.opplaering.getBransjer(),
-                forerkort = queries.opplaering.getForerkortKlasser(),
-                innholdElementer = queries.opplaering.getInnholdElementer(),
-                utdanninger = queries.opplaering.getUtdanningslop(),
-            )
-            GjennomforingValidator.Context(today, avtale, kategorisering, arrangor)
+            GjennomforingValidator.Context(today, avtale, arrangor)
         }
         val result = GjennomforingValidator.validateCreateGjennomforing(ctx, request.id, request.detaljer).bind()
 
@@ -87,16 +81,9 @@ class GjennomforingAvtaleService(
             val avtale = repository.avtale.getOrError(previous.avtaleId)
             val arrangor = request.arrangorId?.let { queries.arrangor.getById(it) }
             val deltakere = repository.deltaker.getByGjennomforing(id)
-            val kategorisering = GjennomforingValidator.Context.Kategorisering(
-                bransjer = queries.opplaering.getBransjer(),
-                forerkort = queries.opplaering.getForerkortKlasser(),
-                innholdElementer = queries.opplaering.getInnholdElementer(),
-                utdanninger = queries.opplaering.getUtdanningslop(),
-            )
             GjennomforingValidator.Context(
                 today = today,
                 avtale = avtale,
-                kategorisering = kategorisering,
                 arrangor = arrangor,
                 previous = GjennomforingValidator.Context.Gjennomforing(
                     arrangorId = previous.arrangor.id,

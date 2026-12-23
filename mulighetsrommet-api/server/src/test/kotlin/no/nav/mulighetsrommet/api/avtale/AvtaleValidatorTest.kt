@@ -31,9 +31,6 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Utdanningslop
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
@@ -88,16 +85,9 @@ class AvtaleValidatorTest : FunSpec({
         valuta = Valuta.NOK,
         prisbetingelser = "",
     )
-    val kategoriseringCtx = Ctx.Kategorisering(
-        bransjer = BransjeFixtures.all(),
-        forerkort = ForerkortFixtures.all(),
-        innholdElementer = InnholdElementFixtures.all(),
-        utdanninger = emptyList(),
-    )
     val ctx = Ctx(
         previous = null,
         arrangor = Ctx.AvtaleArrangor(ArrangorFixtures.hovedenhet, listOf(ArrangorFixtures.underenhet1)),
-        kategorisering = kategoriseringCtx,
         administratorer = emptyList(),
         tiltakstype = Ctx.Tiltakstype(
             navn = TiltakstypeFixtures.Oppfolging.navn,
@@ -109,7 +99,6 @@ class AvtaleValidatorTest : FunSpec({
     val createForhandsgodkjentAvtaleContext = Ctx(
         previous = null,
         arrangor = Ctx.AvtaleArrangor(ArrangorFixtures.hovedenhet, listOf(ArrangorFixtures.underenhet1)),
-        kategorisering = kategoriseringCtx,
         administratorer = emptyList(),
         tiltakstype = Ctx.Tiltakstype(
             navn = TiltakstypeFixtures.AFT.navn,
@@ -1229,7 +1218,7 @@ class AvtaleValidatorTest : FunSpec({
             ).shouldBeRight().opplaring.shouldNotBeNull {
                 this.kurstype shouldBe Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER
                 this.innholdElementer shouldContainExactly setOf(
-                    InnholdElementFixtures.grunnleggendeFerdigheter.id,
+                    InnholdElement.Kode.GRUNNLEGGENDE_FERDIGHETER,
                 )
             }
 
@@ -1255,10 +1244,10 @@ class AvtaleValidatorTest : FunSpec({
                 ctx,
             ).shouldBeRight().opplaring.shouldNotBeNull {
                 kurstype shouldBe Kurstype.Kode.BRANSJE_OG_YRKESRETTET
-                bransje shouldBe BransjeFixtures.kontorarbeid.id
+                bransje shouldBe Bransje.Kode.KONTORARBEID
                 forerkort shouldContainExactlyInAnyOrder listOf(
-                    ForerkortFixtures.A.id,
-                    ForerkortFixtures.B.id,
+                    ForerkortKlasse.Kode.A,
+                    ForerkortKlasse.Kode.B,
                 )
                 sertifiseringer shouldContainExactly listOf(
                     Sertifisering(

@@ -20,9 +20,6 @@ import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Innlandet
@@ -91,18 +88,10 @@ class GjennomforingValidatorTest : FunSpec({
         administratorer = setOf(NavAnsattFixture.DonaldDuck.navIdent),
     )
 
-    val kategoriseringCtx = GjennomforingValidator.Context.Kategorisering(
-        bransjer = BransjeFixtures.all(),
-        forerkort = ForerkortFixtures.all(),
-        innholdElementer = InnholdElementFixtures.all(),
-        utdanninger = emptyList(),
-    )
-
     val ctx = GjennomforingValidator.Context(
         today = LocalDate.now(),
         avtale = avtale,
         arrangor = ArrangorFixtures.underenhet1.toDto(),
-        kategorisering = kategoriseringCtx,
         previous = null,
     )
 
@@ -270,7 +259,7 @@ class GjennomforingValidatorTest : FunSpec({
             opplaring = null,
         )
 
-        context(avtaleUtenAmokategorisering, kategoriseringCtx) {
+        context(avtaleUtenAmokategorisering) {
             GjennomforingValidator.validateAmoKategorisering(
                 request.detaljer.amoKategorisering,
                 request.detaljer.utdanningslop,
@@ -289,7 +278,7 @@ class GjennomforingValidatorTest : FunSpec({
             opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
         )
 
-        context(avtaleUtenAmokategorisering, kategoriseringCtx) {
+        context(avtaleUtenAmokategorisering) {
             GjennomforingValidator.validateAmoKategorisering(
                 request.detaljer.amoKategorisering,
                 request.detaljer.utdanningslop,
@@ -306,7 +295,7 @@ class GjennomforingValidatorTest : FunSpec({
             tiltakskode = TiltakstypeFixtures.GruppeFagOgYrkesopplaering.tiltakskode,
         )
 
-        context(avtaleGruFag, kategoriseringCtx) {
+        context(avtaleGruFag) {
             GjennomforingValidator.validateAmoKategorisering(
                 request.detaljer.amoKategorisering,
                 request.detaljer.utdanningslop,

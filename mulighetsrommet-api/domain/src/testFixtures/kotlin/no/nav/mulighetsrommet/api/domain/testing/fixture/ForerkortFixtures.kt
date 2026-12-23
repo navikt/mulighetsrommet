@@ -112,8 +112,4 @@ object ForerkortFixtures {
         kode = Kode.T,
         navn = "T - Traktor",
     )
-
-    fun all() = setOf(
-        A, A1, A2, AM, AM_147, B, B_78, BE, C, C1, C1E, CE, D, D1, D1E, DE, S, T,
-    )
 }

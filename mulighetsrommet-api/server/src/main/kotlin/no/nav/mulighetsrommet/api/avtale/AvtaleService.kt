@@ -409,13 +409,6 @@ class AvtaleService(
             AvtaleValidator.Ctx.AvtaleArrangor(hovedenhet, underenheter)
         }
 
-        val kategorisering = AvtaleValidator.Ctx.Kategorisering(
-            bransjer = queries.opplaering.getBransjer(),
-            forerkort = queries.opplaering.getForerkortKlasser(),
-            innholdElementer = queries.opplaering.getInnholdElementer(),
-            utdanninger = queries.opplaering.getUtdanningslop(),
-        )
-
         AvtaleValidator.Ctx(
             previous = previous,
             arrangor = arrangor,
@@ -425,7 +418,6 @@ class AvtaleService(
                 tiltakskode = tiltakstype.tiltakskode,
             ),
             navEnheter = navEnheter,
-            kategorisering = kategorisering,
         )
     }
 

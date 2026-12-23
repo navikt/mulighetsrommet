@@ -46,14 +46,4 @@ object InnholdElementFixtures {
             kode = InnholdElement.Kode.BRANSJERETTET_OPPLARING,
             navn = "Bransjerettet opplæring",
         )
-
-    fun all() = setOf(
-        grunnleggendeFerdigheter,
-        teoretiskOpplaring,
-        jobbsokerKompetanse,
-        praksis,
-        arbeidsmarkedskunnskap,
-        norskopplaring,
-        bransjerettetOpplaring,
-    )
 }

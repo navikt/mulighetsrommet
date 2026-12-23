@@ -684,7 +684,7 @@ class GjennomforingEnkeltplassService(
         }
         val opplaringKategorisering = OpplaringKategorisering(
             kurstype = kurstype,
-            bransje = kategorisering?.bransjeId,
+            bransje = kategorisering?.bransje,
             forerkort = kategorisering?.forerkort?.toSet() ?: emptySet(),
             sertifiseringer = kategorisering?.sertifiseringer ?: emptySet(),
             utdanningslop = kategorisering?.utdanningsprogramId?.let { programId ->

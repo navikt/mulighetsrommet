@@ -20,6 +20,8 @@ import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorKontaktperson
 import no.nav.mulighetsrommet.api.domain.avtale.AvbrytAvtaleAarsak
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.InnholdElement
 import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
@@ -408,9 +410,9 @@ class AvtaleQueriesTest : FunSpec({
 
                 val kategorisering = OpplaringKategorisering(
                     kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
-                    bransje = BransjeFixtures.industriarbeid.id,
+                    bransje = Bransje.Kode.INDUSTRIARBEID,
                     forerkort = emptySet(),
-                    innholdElementer = setOf(InnholdElementFixtures.teoretiskOpplaring.id),
+                    innholdElementer = setOf(InnholdElement.Kode.TEORETISK_OPPLAERING),
                     norskprove = null,
                     sertifiseringer = setOf(
                         Sertifisering(
@@ -436,7 +438,7 @@ class AvtaleQueriesTest : FunSpec({
                 repository.avtale.save(
                     avtale.copy(
                         opplaring = kategorisering.copy(
-                            bransje = BransjeFixtures.helseOgPleier.id,
+                            bransje = Bransje.Kode.HELSE_PLEIE_OG_OMSORG,
                             sertifiseringer = setOf(
                                 Sertifisering(
                                     konseptId = 2,
