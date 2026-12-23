@@ -227,7 +227,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight().gjennomforing.id shouldBe utkast.id
             service.soktInn(utkast, behandling(opprettetAv)).shouldBeRight()
 
-            service.get(utkast.id).shouldNotBeNull().okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
+            service.get(utkast.id)
+                .shouldNotBeNull().okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
         }
 
         test("avviser innsøk uten utkast for utfaset enkeltplass fag- og yrkesopplæring") {
@@ -245,7 +246,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
-            service.get(utkast.id).shouldNotBeNull().gjennomforing.tiltakstype.tiltakskode shouldBe Tiltakskode.HOYERE_UTDANNING
+            service.get(utkast.id).shouldNotBeNull().gjennomforing.tiltakskode shouldBe Tiltakskode.HOYERE_UTDANNING
         }
     }
 
@@ -279,10 +280,10 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.opprettUtkast(utkast, opprettetAv).shouldBeRight()
 
             val oppdatertPris = UpsertEnkeltplass.Prismodell.Anskaffelse(999)
-            val (gjennomforing) = service.opprettUtkast(utkast.copy(prismodell = oppdatertPris), opprettetAv)
+            val (prismodell) = service.opprettUtkast(utkast.copy(prismodell = oppdatertPris), opprettetAv)
                 .shouldBeRight()
 
-            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().should {
+            prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().should {
                 it.totalbelop shouldBe 1000.NOK
             }
         }
@@ -406,11 +407,11 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 tilskudd = mapOf(Opplaeringtilskudd.Kode.SKOLEPENGER to 100),
                 prisbetingelser = null,
             )
-            val (gjennomforing, okonomi) = service
+            val (prismodell, okonomi) = service
                 .soktInn(soktInn.copy(prismodell = tilskudd), behandling)
                 .shouldBeRight()
 
-            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+            prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             okonomi.shouldNotBeNull().should {
                 it.id shouldBe behandling.id
                 it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
@@ -437,8 +438,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
             service.soktInn(soktInn.copy(prismodell = tilskudd), behandling(opprettetAv))
                 .shouldBeLeft(listOf(FieldError.of("Økonomi er allerede sendt til godkjenning")))
 
-            val (gjennomforing, okonomi) = service.get(soktInn.id).shouldNotBeNull()
-            gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+            val (prismodell, okonomi) = service.get(soktInn.id).shouldNotBeNull()
+            prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             okonomi.shouldNotBeNull().should {
                 it.id shouldBe behandling.id
                 it.status shouldBe TotrinnskontrollStatus.GODKJENT
@@ -1034,7 +1035,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 val okonomi = endret.okonomi.shouldNotBeNull()
                 okonomi.id shouldBe andreBehandling.id
                 okonomi.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
-                endret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                endret.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
 
                 val returnert = hendelse(1).shouldBeTypeOf<PrisinformasjonReturnert>()
                 returnert.gjennomforingId shouldBe soktInn.id
@@ -1109,7 +1110,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     andreBehandling,
                 ).shouldBeRight()
 
-                endret.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                endret.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 endret.okonomi.shouldNotBeNull().should {
                     it.id shouldBe andreBehandling.id
                     it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
@@ -1134,7 +1135,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     UpsertEnkeltplass.Prismodell.Anskaffelse(6000),
                     tredjeBehandling,
                 ).shouldBeRight().should { enkeltplass ->
-                    enkeltplass.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 6000.NOK
+                    enkeltplass.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 6000.NOK
                     enkeltplass.okonomi.shouldNotBeNull().should {
                         it.id shouldBe tredjeBehandling.id
                         it.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
@@ -1152,7 +1153,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     UpsertEnkeltplass.Prismodell.Anskaffelse(5000),
                     behandling,
                 ).shouldBeRight().should { enkeltplass ->
-                    enkeltplass.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                    enkeltplass.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 }
                 val publiserte = hendelser().shouldHaveSize(3)
                 publiserte.last().shouldBeTypeOf<PrisinformasjonTilBehandling>()
@@ -1162,7 +1163,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     UpsertEnkeltplass.Prismodell.Anskaffelse(9999),
                     behandling,
                 ).shouldBeRight().should { enkeltplass ->
-                    enkeltplass.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                    enkeltplass.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 }
                 hendelser() shouldBe publiserte
             }
@@ -1184,7 +1185,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
 
                 service.get(soktInn.id).shouldNotBeNull().should {
-                    it.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                    it.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                     it.okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.GODKJENT
                     it.prisendring.shouldNotBeNull().should { pending ->
                         pending.totrinnskontroll.id shouldBe prisendring.id
@@ -1213,7 +1214,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight().should { enkeltplass ->
                     enkeltplass.prisendring.shouldBeNull()
 
-                    enkeltplass.gjennomforing.prismodell
+                    enkeltplass.prismodell
                         .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 }
                 val returnert = hendelse(2).shouldBeTypeOf<PrisinformasjonReturnert>()
@@ -1255,7 +1256,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
 
                 oppdatert.okonomi shouldBe godkjent.okonomi
-                oppdatert.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                oppdatert.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 val ventende = oppdatert.prisendring.shouldNotBeNull()
                 ventende.totrinnskontroll.id shouldBe andreBehandling.id
                 ventende.totrinnskontroll.status shouldBe TotrinnskontrollStatus.TIL_BEHANDLING
@@ -1275,7 +1276,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 service.soktInn(soktInn, forsteBehandling).shouldBeRight()
 
                 val tilbakekalt = service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeRight()
-                tilbakekalt.gjennomforing.prismodell
+                tilbakekalt.prismodell
                     .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 tilbakekalt.okonomi.shouldNotBeNull().status shouldBe TotrinnskontrollStatus.RETURNERT
 
@@ -1286,7 +1287,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     nyBehandling,
                 ).shouldBeRight()
 
-                oppdatert.gjennomforing.prismodell
+                oppdatert.prismodell
                     .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 oppdatert.okonomi.shouldNotBeNull().should {
                     it.id shouldBe nyBehandling.id
@@ -1401,7 +1402,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                 service.tilbakekallPrisinformasjon(soktInn.id, forsteBehandling).shouldBeRight().should {
                     it.okonomi?.status shouldBe TotrinnskontrollStatus.RETURNERT
-                    it.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                    it.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 }
                 hendelse(1).shouldBeTypeOf<PrisinformasjonReturnert>()
                     .payload shouldBe PrisinformasjonReturnert.Payload(
@@ -1448,7 +1449,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 ).shouldBeRight()
 
                 val tilbakekalt = service.tilbakekallPrisinformasjon(soktInn.id, prisendringBehandling).shouldBeRight()
-                tilbakekalt.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                tilbakekalt.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 tilbakekalt.prisendring.shouldBeNull()
 
                 endringshistorikk(soktInn.id).first() shouldBe "Prisendring tilbakekalt"
@@ -1540,14 +1541,14 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     prisendring,
                 ).shouldBeRight()
 
-                foreslatt.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                foreslatt.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
                 publiserteGjennomforinger().shouldHaveSize(2)
 
                 val godkjent = service
                     .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
                     .shouldBeRight()
 
-                godkjent.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                godkjent.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 godkjent.okonomi.shouldNotBeNull().should {
                     it.id shouldBe prisendring.id
                     it.status shouldBe TotrinnskontrollStatus.GODKJENT
@@ -1636,7 +1637,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     .shouldBeTypeOf<EnkeltplassBeslutningError.ForslagTrukketTilbake>()
                     .detail shouldBe "Nav-veileder har trukket tilbake forslaget. Det kan ikke lenger godkjennes."
 
-                service.get(soktInn.id).shouldNotBeNull().gjennomforing.prismodell
+                service.get(soktInn.id).shouldNotBeNull().prismodell
                     .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
             }
 
@@ -1690,13 +1691,13 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     .shouldBeRight()
 
                 paVent.prisendring.shouldNotBeNull().totrinnskontroll.status shouldBe TotrinnskontrollStatus.SATT_PA_VENT
-                paVent.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
+                paVent.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 1000.NOK
 
                 val godkjent = service
                     .settOkonomiGodkjent(soktInn.id, TotrinnskontrollBeslutning(prisendring.id, besluttetAv))
                     .shouldBeRight()
 
-                godkjent.gjennomforing.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
+                godkjent.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 5000.NOK
                 godkjent.okonomi.shouldNotBeNull().should {
                     it.id shouldBe prisendring.id
                     it.status shouldBe TotrinnskontrollStatus.GODKJENT
@@ -1902,7 +1903,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     oppdatert.prisendring.shouldBeNull()
                     oppdatert.okonomi shouldBe godkjent.okonomi
-                    oppdatert.gjennomforing.prismodell shouldBe godkjent.gjennomforing.prismodell
+                    oppdatert.prismodell shouldBe godkjent.prismodell
                 }
             }
 
@@ -1950,7 +1951,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
                     oppdatert.prisendring.shouldBeNull()
                     oppdatert.okonomi shouldBe godkjent.okonomi
-                    oppdatert.gjennomforing.prismodell shouldBe godkjent.gjennomforing.prismodell
+                    oppdatert.prismodell shouldBe godkjent.prismodell
                 }
             }
         }
@@ -1998,8 +1999,8 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                     it.startDato shouldBe LocalDate.of(2026, 1, 1)
                     it.sluttDato.shouldBeNull()
                     it.status shouldBe GjennomforingEnkeltplassStatus.Deltar
-                    it.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 4200.NOK
                 }
+                enkeltplass.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 4200.NOK
                 enkeltplass.prisendring.shouldBeNull()
                 enkeltplass.okonomi.shouldNotBeNull().should {
                     it.id shouldBe behandling.id
@@ -2104,7 +2105,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
                 val prismodell = service.get(arena.id).shouldNotBeNull()
-                    .gjennomforing.prismodell.shouldBeTypeOf<Prismodell.TilskuddTilOpplaering>()
+                    .prismodell.shouldBeTypeOf<Prismodell.TilskuddTilOpplaering>()
 
                 prismodell.tilskudd shouldBe emptyMap()
                 prismodell.prisbetingelser shouldBe "Etter søknad"
@@ -2118,7 +2119,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
                 service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
-                service.get(arena.id).shouldNotBeNull().gjennomforing.prismodell
+                service.get(arena.id).shouldNotBeNull().prismodell
                     .shouldBeTypeOf<Prismodell.IngenKostnader>().prisbetingelser shouldBe "Ingen utgifter"
             }
 
@@ -2130,8 +2131,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
                 )
                 val enkeltplass = service.migrerEnkeltplass(command, ansattContext).shouldBeRight()
 
-                enkeltplass.gjennomforing.prismodell
-                    .shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 4200.NOK
+                enkeltplass.prismodell.shouldBeTypeOf<Prismodell.AnskaffetEnkeltplass>().totalbelop shouldBe 4200.NOK
 
                 val okonomi = enkeltplass.okonomi.shouldNotBeNull()
                 okonomi.status shouldBe TotrinnskontrollStatus.GODKJENT

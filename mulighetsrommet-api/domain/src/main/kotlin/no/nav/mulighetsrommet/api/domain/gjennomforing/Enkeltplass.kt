@@ -1,3 +1,5 @@
+@file:UseSerializers(UUIDSerializer::class, LocalDateSerializer::class)
+
 package no.nav.mulighetsrommet.api.domain.gjennomforing
 
 import arrow.core.Either
@@ -5,9 +7,11 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
+import no.nav.mulighetsrommet.api.domain.gjennomforing.Gjennomforing.ArenaData
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.Totrinnskontroll
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollBehandling
@@ -17,13 +21,18 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollStatus
 import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.Agent
 import no.nav.mulighetsrommet.model.DeltakerStatusType
+import no.nav.mulighetsrommet.model.NavEnhetNummer
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import no.nav.mulighetsrommet.model.Tiltakskode
+import no.nav.mulighetsrommet.serializers.LocalDateSerializer
+import no.nav.mulighetsrommet.serializers.UUIDSerializer
 import java.time.LocalDate
 import java.util.UUID
 
 @Serializable
 data class Enkeltplass(
-    val gjennomforing: GjennomforingEnkeltplass,
+    val gjennomforing: Gjennomforing,
+    val prismodell: Prismodell,
     val okonomi: Totrinnskontroll?,
     val prisendring: Prisendring? = null,
     val historikk: Set<Totrinnskontroll> = emptySet(),
@@ -36,7 +45,7 @@ data class Enkeltplass(
             require(okonomi?.status == TotrinnskontrollStatus.GODKJENT)
             require(it.totrinnskontroll.kanBesluttes())
             require(it.totrinnskontroll.type == TotrinnskontrollType.ENKELTPLASS_PRISENDRING)
-            require(it.prismodell.id != gjennomforing.prismodell.id)
+            require(it.prismodell.id != prismodell.id)
         }
     }
 
@@ -55,7 +64,7 @@ data class Enkeltplass(
         EnkeltplassEndring(
             enkeltplass = copy(okonomi = tilGodkjenning),
             hendelser = listOf(
-                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, gjennomforing.prismodell),
+                EnkeltplassHendelse.SendtTilGodkjenning(OKONOMI, tilGodkjenning, prismodell),
             ),
         )
     }
@@ -92,7 +101,7 @@ data class Enkeltplass(
                 val tilbakekalt = trekkTilbake(okonomi, behandletAv).bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(okonomi = tilbakekalt),
-                    hendelser = listOf(EnkeltplassHendelse.Tilbakekalt(OKONOMI, tilbakekalt, gjennomforing.prismodell)),
+                    hendelser = listOf(EnkeltplassHendelse.Tilbakekalt(OKONOMI, tilbakekalt, prismodell)),
                 )
             }
 
@@ -126,12 +135,12 @@ data class Enkeltplass(
         when (prisendring) {
             null -> EnkeltplassEndring(
                 enkeltplass = copy(okonomi = godkjent),
-                hendelser = listOf(EnkeltplassHendelse.Godkjent(OKONOMI, godkjent, gjennomforing.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.Godkjent(OKONOMI, godkjent, prismodell)),
             )
 
             else -> EnkeltplassEndring(
                 enkeltplass = copy(
-                    gjennomforing = gjennomforing.copy(prismodell = prisendring.prismodell),
+                    prismodell = prisendring.prismodell,
                     okonomi = godkjent,
                     prisendring = null,
                     historikk = historikk + setOfNotNull(okonomi),
@@ -152,7 +161,7 @@ data class Enkeltplass(
         when (prisendring) {
             null -> EnkeltplassEndring(
                 enkeltplass = copy(okonomi = paVent),
-                hendelser = listOf(EnkeltplassHendelse.SattPaVent(OKONOMI, paVent, gjennomforing.prismodell)),
+                hendelser = listOf(EnkeltplassHendelse.SattPaVent(OKONOMI, paVent, prismodell)),
             )
 
             else -> EnkeltplassEndring(
@@ -176,7 +185,7 @@ data class Enkeltplass(
             .bind()
         EnkeltplassEndring(
             enkeltplass = copy(okonomi = godkjent),
-            hendelser = listOf(EnkeltplassHendelse.OkonomiOpprettet(godkjent, gjennomforing.prismodell)),
+            hendelser = listOf(EnkeltplassHendelse.OkonomiOpprettet(godkjent, prismodell)),
         )
     }
 
@@ -228,7 +237,7 @@ data class Enkeltplass(
                     .bind()
                 EnkeltplassEndring(
                     enkeltplass = copy(okonomi = returnert),
-                    hendelser = listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, gjennomforing.prismodell)),
+                    hendelser = listOf(EnkeltplassHendelse.Returnert(OKONOMI, returnert, prismodell)),
                 )
             }
 
@@ -247,12 +256,12 @@ data class Enkeltplass(
         val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_OKONOMI, behandling)
         EnkeltplassEndring(
             enkeltplass = copy(
-                gjennomforing = gjennomforing.copy(prismodell = prismodell),
+                prismodell = prismodell,
                 okonomi = tilGodkjenning,
                 historikk = historikk + (returnert ?: gjeldende),
             ),
             hendelser = listOfNotNull(
-                returnert?.let { EnkeltplassHendelse.Returnert(OKONOMI, it, gjennomforing.prismodell) },
+                returnert?.let { EnkeltplassHendelse.Returnert(OKONOMI, it, this@Enkeltplass.prismodell) },
                 EnkeltplassHendelse.OkonomiEndret(tilGodkjenning, prismodell),
             ),
         )
@@ -263,7 +272,7 @@ data class Enkeltplass(
         behandling: TotrinnskontrollBehandling,
     ): Either<EnkeltplassError, EnkeltplassEndring> = either {
         val tilGodkjenning = Totrinnskontroll.opprett(gjennomforing.id, TotrinnskontrollType.ENKELTPLASS_PRISENDRING, behandling)
-        if (prismodell.type != gjennomforing.prismodell.type) {
+        if (prismodell.type != this@Enkeltplass.prismodell.type) {
             val avvist = tilGodkjenning
                 .returner(Tiltaksadministrasjon, "Kan ikke endre prismodelltype etter at økonomien er godkjent")
                 .mapLeft(EnkeltplassError::Totrinnskontroll)
@@ -315,6 +324,23 @@ data class Enkeltplass(
     }
 
     @Serializable
+    data class Gjennomforing(
+        val id: UUID,
+        val tiltakskode: Tiltakskode,
+        val artskontokode: Artskontokode?,
+        val arrangorId: UUID,
+        val ansvarligEnhet: NavEnhetNummer,
+        val navn: String,
+        val status: GjennomforingEnkeltplassStatus,
+        val startDato: LocalDate?,
+        val sluttDato: LocalDate?,
+        val arena: ArenaData?,
+        // TODO: fjerne fra enkeltplass når gjennomføringer ikke lengre trengs å deles med Arena
+        val deltidsprosent: Double?,
+        val antallPlasser: Int,
+    )
+
+    @Serializable
     data class Prisendring(
         val prismodell: Prismodell,
         val totrinnskontroll: Totrinnskontroll,
@@ -328,7 +354,7 @@ data class Enkeltplass(
     )
 }
 
-private fun GjennomforingEnkeltplass.medDeltakelse(deltakelse: Enkeltplass.Deltakelse): GjennomforingEnkeltplass {
+private fun Enkeltplass.Gjennomforing.medDeltakelse(deltakelse: Enkeltplass.Deltakelse): Enkeltplass.Gjennomforing {
     val status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(deltakelse.status)
     val gyldig = deltakelse.takeUnless { status == GjennomforingEnkeltplassStatus.Feilregistrert }
     return copy(

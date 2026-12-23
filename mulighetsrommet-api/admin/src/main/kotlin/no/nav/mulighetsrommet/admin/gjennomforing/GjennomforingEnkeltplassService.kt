@@ -145,11 +145,7 @@ class GjennomforingEnkeltplassService(
         behandletAv: NavIdent,
     ): Enkeltplass = db.transaction {
         val enkeltplass = getAndAcquireLock(gjennomforingId)
-        upsertKategorisering(
-            gjennomforingId,
-            enkeltplass.gjennomforing.tiltakstype.tiltakskode,
-            kategorisering,
-        )
+        upsertKategorisering(gjennomforingId, enkeltplass.gjennomforing.tiltakskode, kategorisering)
         publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         logEndring("Innhold endret", gjennomforingId, behandletAv)
     }
@@ -162,7 +158,7 @@ class GjennomforingEnkeltplassService(
         val enkeltplass = getAndAcquireLock(gjennomforingId)
         validerPrisinformasjon(
             prisinformasjon,
-            enkeltplass.gjennomforing.tiltakstype.tiltakskode,
+            enkeltplass.gjennomforing.tiltakskode,
         ).flatMap { prismodell ->
             enkeltplass
                 .endrePrisinformasjon(toPrismodell(UUID.randomUUID(), prismodell), behandling)
@@ -432,7 +428,7 @@ class GjennomforingEnkeltplassService(
         val ansatt = repository.navAnsatt.getOrError(navIdent)
         val kontekst = OkonomiBeslutningContext(
             GjennomforingType.ENKELTPLASS,
-            nonEmptySetOf(enkeltplass.gjennomforing.ansvarligEnhet.enhetsnummer),
+            nonEmptySetOf(enkeltplass.gjennomforing.ansvarligEnhet),
         )
         OkonomiAuthorization.erOkonomiBeslutter(ansatt, kontekst).onLeft { error ->
             when (error) {
@@ -461,7 +457,7 @@ class GjennomforingEnkeltplassService(
 
     private fun QueryContext.upsert(
         enkeltplass: UpsertEnkeltplass,
-        gjennomforing: GjennomforingEnkeltplass? = null,
+        gjennomforing: Enkeltplass.Gjennomforing? = null,
     ) {
         val prismodellId = upsertPrismodell(enkeltplass.id, enkeltplass.prismodell)
         upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
@@ -469,7 +465,7 @@ class GjennomforingEnkeltplassService(
 
     private fun UpsertEnkeltplass.toUpsertGjennomforing(
         prismodellId: UUID,
-        gjennomforing: GjennomforingEnkeltplass?,
+        gjennomforing: Enkeltplass.Gjennomforing?,
     ): UpsertGjennomforing {
         val tiltakstype = tiltakstyper.getByTiltakskode(tiltakskode)
         return UpsertGjennomforing(
