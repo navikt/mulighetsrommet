@@ -12,6 +12,11 @@ import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeTypeOf
 import no.nav.mulighetsrommet.api.domain.gjennomforing.Enkeltplass
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
+import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.PrismodellFixtures
@@ -102,6 +107,42 @@ class SqlEnkeltplassRepositoryTest : FunSpec({
 
             repository.enkeltplass.getOrError(EnkelAmo.id) shouldBe enkeltplass
             totrinnskontroll.getById(okonomi.id) shouldBe okonomi
+        }
+    }
+
+    test("lagrer og henter opplæringskategorisering") {
+        database.runAndRollback {
+            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id)
+            val endring = enkeltplass.endreInnhold(
+                OpplaringKategorisering(
+                    bransje = Bransje.Kode.KONTORARBEID,
+                    forerkort = setOf(ForerkortKlasse.Kode.B),
+                    sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
+                ),
+            )
+
+            repository.enkeltplass.save(endring.enkeltplass)
+
+            repository.enkeltplass.getOrError(EnkelAmo.id).opplaring shouldBe OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+                forerkort = setOf(ForerkortKlasse.Kode.B),
+                sertifiseringer = setOf(Sertifisering(konseptId = 1234, label = "Truckførerkurs")),
+            )
+        }
+    }
+
+    test("avviser fjerning av opplæringskategorisering") {
+        database.runAndRollback {
+            val enkeltplass = repository.enkeltplass.getOrError(EnkelAmo.id)
+                .endreInnhold(OpplaringKategorisering(bransje = Bransje.Kode.KONTORARBEID))
+                .enkeltplass
+            repository.enkeltplass.save(enkeltplass)
+
+            shouldThrow<IllegalArgumentException> { repository.enkeltplass.save(enkeltplass.copy(opplaring = null)) }
+                .message shouldBe "Opplæringskategorisering kan ikke fjernes fra en enkeltplass"
+
+            repository.enkeltplass.getOrError(EnkelAmo.id) shouldBe enkeltplass
         }
     }
 

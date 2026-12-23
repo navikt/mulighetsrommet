@@ -12,6 +12,10 @@ import io.kotest.matchers.shouldBe
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.DeltakelseOppdatert.Endring
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.OKONOMI
 import no.nav.mulighetsrommet.api.domain.gjennomforing.EnkeltplassHendelse.Rolle.PRISENDRING
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
+import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.EnkeltplassFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
@@ -24,6 +28,7 @@ import no.nav.mulighetsrommet.api.domain.totrinnskontroll.TotrinnskontrollType
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
+import no.nav.mulighetsrommet.model.Tiltakskode
 import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.model.Valuta
 import java.time.LocalDate
@@ -769,6 +774,66 @@ class EnkeltplassTest : FunSpec({
             val enkeltplass = Enkeltplass(gjennomforing.copy(arena = arena), prismodell, okonomi)
 
             val (endret = enkeltplass, hendelser) = enkeltplass.settArenaData(arena)
+
+            endret shouldBe enkeltplass
+            hendelser shouldBe emptyList()
+        }
+    }
+
+    context("endreInnhold") {
+        test("setter opplæringskategorisering på enkeltplassen") {
+            val enkeltplass = Enkeltplass(
+                gjennomforing.copy(tiltakskode = Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING),
+                prismodell,
+                okonomi,
+            )
+
+            val (endret = enkeltplass, hendelser) = enkeltplass.endreInnhold(
+                OpplaringKategorisering(
+                    bransje = Bransje.Kode.KONTORARBEID,
+                    forerkort = setOf(ForerkortKlasse.Kode.B),
+                ),
+            )
+
+            endret.opplaring shouldBe OpplaringKategorisering(
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
+                bransje = Bransje.Kode.KONTORARBEID,
+                forerkort = setOf(ForerkortKlasse.Kode.B),
+            )
+            endret.okonomi shouldBe okonomi
+            hendelser shouldBe listOf(EnkeltplassHendelse.InnholdEndret)
+        }
+
+        test("kurstype bestemmes av tiltakstypen") {
+            forAll(
+                row(Tiltakskode.STUDIESPESIALISERING, Kurstype.Kode.STUDIESPESIALISERING),
+                row(Tiltakskode.ENKELTPLASS_ARBEIDSMARKEDSOPPLAERING, Kurstype.Kode.BRANSJE_OG_YRKESRETTET),
+                row(Tiltakskode.ARBEIDSMARKEDSOPPLAERING, Kurstype.Kode.BRANSJE_OG_YRKESRETTET),
+                row(Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV, Kurstype.Kode.NORSKOPPLAERING),
+                row(Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING, Kurstype.Kode.NORSKOPPLAERING),
+                row(Tiltakskode.ENKELTPLASS_FAG_OG_YRKESOPPLAERING, null),
+            ) { tiltakskode, forventetKurstype ->
+                val enkeltplass = Enkeltplass(gjennomforing.copy(tiltakskode = tiltakskode), prismodell, okonomi)
+
+                val (endret = enkeltplass) = enkeltplass.endreInnhold(
+                    OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+                )
+
+                endret.opplaring?.kurstype shouldBe forventetKurstype
+            }
+        }
+
+        test("endrer ingenting når innholdet er uendret etter at kurstype er bestemt") {
+            val enkeltplass = Enkeltplass(
+                gjennomforing = gjennomforing.copy(tiltakskode = Tiltakskode.STUDIESPESIALISERING),
+                prismodell = prismodell,
+                okonomi = okonomi,
+                opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
+            )
+
+            val (endret = enkeltplass, hendelser) = enkeltplass.endreInnhold(
+                OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
+            )
 
             endret shouldBe enkeltplass
             hendelser shouldBe emptyList()

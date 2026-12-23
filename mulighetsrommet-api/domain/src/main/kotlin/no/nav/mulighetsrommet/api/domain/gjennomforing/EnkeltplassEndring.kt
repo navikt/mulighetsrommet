@@ -65,4 +65,6 @@ sealed interface EnkeltplassHendelse {
     }
 
     data object ArenaDataOppdatert : EnkeltplassHendelse
+
+    data object InnholdEndret : EnkeltplassHendelse
 }
