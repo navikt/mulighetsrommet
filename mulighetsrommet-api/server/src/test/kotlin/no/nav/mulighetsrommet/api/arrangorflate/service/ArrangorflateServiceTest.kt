@@ -8,6 +8,7 @@ import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import no.nav.mulighetsrommet.api.arrangorflate.ArrangorflateTestUtils
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateBeregning
@@ -18,8 +19,10 @@ import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingFilte
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetalingStatus
 import no.nav.mulighetsrommet.api.clients.kontoregisterOrganisasjon.KontoregisterOrganisasjonClient
+import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.shared.Pagination
+import no.nav.mulighetsrommet.api.tilsagn.db.TilsagnDbo
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningFastSatsPerBenyttetPlassPerManed
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
@@ -76,12 +79,81 @@ class ArrangorflateServiceTest : FunSpec({
         val arrangorflateService = createService()
 
         val u = arrangorflateService.getUtbetaling(utbetaling.id)!!
-        val result = arrangorflateService.getArrangorflateTilsagnTilUtbetaling(
+        val result = arrangorflateService.getTilsagnTilUtbetaling(
             u.copy(periode = Periode(LocalDate.of(2024, 7, 1), LocalDate.of(2024, 8, 1))),
         )
 
         result shouldHaveSize 1
         result[0].id shouldBe tilsagn.id
+    }
+
+    test("toArrangorflateUtbetaling returnerer ingen valgte tilsagn når innsending mangler") {
+        val service = createService()
+        val krav = service.getUtbetaling(utbetaling.id).shouldNotBeNull().copy(innsending = null)
+
+        val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
+
+        result.valgteTilsagn shouldBe emptyList()
+    }
+
+    test("toArrangorflateUtbetaling returnerer ingen valgte tilsagn når settet er tomt") {
+        val service = createService()
+        val krav = service.getUtbetaling(utbetaling.id).shouldNotBeNull().copy(
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDate.of(2024, 7, 31).atStartOfDay(),
+                valgteTilsagn = emptySet(),
+            ),
+        )
+
+        val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
+
+        result.valgteTilsagn shouldBe emptyList()
+    }
+
+    test("toArrangorflateUtbetaling returnerer tilsagnet som er valgt ved innsending") {
+        val service = createService()
+        val krav = service.getUtbetaling(utbetaling.id).shouldNotBeNull().copy(
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDate.of(2024, 7, 31).atStartOfDay(),
+                valgteTilsagn = setOf(tilsagn.id),
+            ),
+        )
+
+        val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
+
+        result.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
+    }
+
+    test("toArrangorflateUtbetaling skjuler deltakere på valgt tilsagn fra og med 12 uker etter innsending") {
+        database.api.session {
+            queries.tilsagn.upsert(
+                tilsagn.copy(deltakere = listOf(TilsagnDbo.Deltaker(deltaker.id, innholdAnnet = null))),
+            )
+        }
+        val personalia = mockk<Personalia> {
+            every { deltakerId } returns deltaker.id
+            every { navn() } returns "Testdeltaker"
+            every { norskIdent() } returns null
+        }
+        val lokalPersonaliaService = mockk<PersonaliaService> {
+            coEvery { getPersonalia(listOf(deltaker.id), PersonaliaService.OnBehalfOf.Arrangor) } returns listOf(personalia)
+            coEvery { getPersonalia(emptyList<UUID>(), PersonaliaService.OnBehalfOf.Arrangor) } returns emptyList()
+        }
+        val service = ArrangorflateService(database.api, lokalPersonaliaService, kontoregisterOrganisasjon)
+        val krav = service.getUtbetaling(utbetaling.id).shouldNotBeNull().copy(
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDate.of(2024, 8, 1).atStartOfDay(),
+                valgteTilsagn = setOf(tilsagn.id),
+            ),
+        )
+
+        val dagenFor = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 23))
+        dagenFor.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
+        dagenFor.valgteTilsagn.single().deltakere shouldHaveSize 1
+
+        val etterTolvUker = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 24))
+        etterTolvUker.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
+        etterTolvUker.valgteTilsagn.single().deltakere shouldBe emptyList()
     }
 
     test("getAdvarsler should return empty list when no advarsler exists") {

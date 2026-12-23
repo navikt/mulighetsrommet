@@ -59,7 +59,7 @@ class ArrangorflateService(
         return queries.arrangorflate.utbetaling.get(id)
     }
 
-    suspend fun getArrangorflateTilsagnTilUtbetaling(utbetaling: ArrangorflateUtbetaling): List<ArrangorflateTilsagnDto> = db.session {
+    suspend fun getTilsagnTilUtbetaling(utbetaling: ArrangorflateUtbetaling): List<ArrangorflateTilsagnDto> = db.session {
         queries.tilsagn
             .getAll(
                 gjennomforingId = utbetaling.gjennomforing.id,
@@ -68,6 +68,29 @@ class ArrangorflateService(
                 statuser = listOf(TilsagnStatus.GODKJENT),
             )
             .map { ArrangorflateTilsagnDto.from(it, getPersonalia(it.deltakere.map { it.deltakerId })) }
+    }
+
+    suspend fun getValgteTilsagnTilUtbetaling(utbetaling: ArrangorflateUtbetaling, erTolvUkerEtterInnsending: Boolean): List<ArrangorflateTilsagnDto> = db.session {
+        val valgteTilsagn = utbetaling.innsending?.valgteTilsagn
+        if (valgteTilsagn.isNullOrEmpty()) {
+            return@session emptyList()
+        }
+
+        queries.tilsagn
+            .getAll(
+                gjennomforingId = utbetaling.gjennomforing.id,
+                valgteTilsagn = valgteTilsagn,
+            )
+            .map { tilsagn ->
+                ArrangorflateTilsagnDto.from(
+                    tilsagn,
+                    deltakere = if (erTolvUkerEtterInnsending) {
+                        emptyList()
+                    } else {
+                        getPersonalia(tilsagn.deltakere.map { it.deltakerId })
+                    },
+                )
+            }
     }
 
     fun getAdvarsler(utbetaling: ArrangorflateUtbetaling): List<DeltakerAdvarsel> = db.session {
@@ -96,6 +119,8 @@ class ArrangorflateService(
                 .filter { it.id in deltakelser }
         }
 
+        val valgteTilsagn = getValgteTilsagnTilUtbetaling(utbetaling, erTolvUkerEtterInnsending)
+
         val personalia = personaliaService.getPersonalia(deltakere.map { it.id }, PersonaliaService.OnBehalfOf.Arrangor)
             .associateBy { it.deltakerId }
         val advarsler = getAdvarsler(utbetaling)
@@ -109,6 +134,7 @@ class ArrangorflateService(
             linjer = getLinjer(utbetaling.id),
             skalViseBeregningMedDeltakelser = !erTolvUkerEtterInnsending,
             regenerering = regenerering,
+            valgteTilsagn = valgteTilsagn,
         )
     }
 

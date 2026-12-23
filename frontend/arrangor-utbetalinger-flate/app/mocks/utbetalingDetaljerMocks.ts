@@ -180,6 +180,7 @@ export const aftUtbetalt: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/11181", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const avklaringManedKlarTilGodkjenning: UtbetalingMock = {
@@ -239,6 +240,7 @@ export const avklaringManedKlarTilGodkjenning: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10001", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const aftKreverEndring: UtbetalingMock = {
@@ -301,6 +303,7 @@ export const aftKreverEndring: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10002", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const aftBehandlesAvNav: UtbetalingMock = {
@@ -372,6 +375,7 @@ export const aftBehandlesAvNav: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10003", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const avklaringOverfortTilUtbetaling: UtbetalingMock = {
@@ -455,6 +459,7 @@ export const avklaringOverfortTilUtbetaling: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10004", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const vtaKlarForGodkjenning: UtbetalingMock = {
@@ -521,6 +526,7 @@ export const vtaKlarForGodkjenning: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10005", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const arrUkesprisKlarTilGodkjenning: UtbetalingMock = {
@@ -583,6 +589,7 @@ export const arrUkesprisKlarTilGodkjenning: UtbetalingMock = {
       value: { type: "DATA_ELEMENT_TEXT", value: "2025/10006", format: null },
     },
   ],
+  valgteTilsagn: [],
 };
 
 export const arrFlateUtbetaling: UtbetalingMock[] = [

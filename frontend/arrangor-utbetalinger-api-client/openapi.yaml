@@ -2005,6 +2005,10 @@ components:
           items:
             $ref: "#/components/schemas/Utbetaling.Blokkering"
           uniqueItems: true
+        valgteTilsagn:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArrangorflateTilsagnDto"
       required:
       - advarsler
       - arrangor
@@ -2025,6 +2029,7 @@ components:
       - type
       - updatedAt
       - utbetalesTidligstDato
+      - valgteTilsagn
       - valuta
     GodkjennUtbetaling:
       type: object

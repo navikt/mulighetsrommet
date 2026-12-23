@@ -52,6 +52,7 @@ data class ArrangorflateUtbetalingDto(
     val regenerering: RegenererStatus,
     val avbrytelse: AvbrytStatus,
     val blokkeringer: Set<Utbetaling.Blokkering>,
+    val valgteTilsagn: List<ArrangorflateTilsagnDto>,
 )
 
 @Serializable
