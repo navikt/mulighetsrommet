@@ -5,6 +5,7 @@ import arrow.core.right
 import io.kotest.assertions.arrow.core.shouldBeRight
 import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
@@ -21,18 +22,25 @@ import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkDto
 import no.nav.mulighetsrommet.admin.endringshistorikk.EndringshistorikkType
 import no.nav.mulighetsrommet.admin.enhetsregister.EnhetsregisterError
 import no.nav.mulighetsrommet.admin.gjennomforing.GjennomforingEnkeltplassService
+import no.nav.mulighetsrommet.admin.opplaring.OpplaringKategoriseringResponse.Representerer
 import no.nav.mulighetsrommet.admin.personalia.PersonaliaPort
 import no.nav.mulighetsrommet.admin.tiltak.TiltakstypeService
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplass
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.opplaring.Bransje
+import no.nav.mulighetsrommet.api.domain.opplaring.ForerkortKlasse
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
+import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.tiltak.Prismodell
@@ -56,7 +64,7 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
 
     val domain = MulighetsrommetTestDomain(
         arrangorer = listOf(ArrangorFixtures.hovedenhet, ArrangorFixtures.underenhet1),
-        tiltakstyper = listOf(TiltakstypeFixtures.Amo),
+        tiltakstyper = listOf(TiltakstypeFixtures.Amo, TiltakstypeFixtures.NorskGrunnFOV),
         ansatte = listOf(
             NavAnsattFixture.MikkeMus.medRoller(
                 setOf(
@@ -299,6 +307,56 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
                         it.operation shouldBe "Innhold endret"
                         it.editedBy shouldBe EndringshistorikkDto.NavAnsatt(navIdent = "B654321", navn = null)
                     }
+            }
+        }
+
+        test("lagrer kurstypen som er valgt hos Komet") {
+            val utkast = GjennomforingRequest.EnkeltplassUtkast(
+                gjennomforingId,
+                utkastPayload.copy(tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV),
+            )
+            consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(utkast))
+
+            val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
+                gjennomforingId = gjennomforingId,
+                behandletAv = behandletAv,
+                payload = GjennomforingRequest.OpplaringKategorisering(
+                    verdier = mapOf(Representerer.KURSTYPE_ID to listOf(KurstypeFixtures.fov.id)),
+                    sertifiseringer = emptyList(),
+                ),
+            )
+            consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
+
+            database.run {
+                queries.opplaering.get(gjennomforingId)?.kurstype?.kode shouldBe Kurstype.Kode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE
+            }
+        }
+
+        test("lagrer bransje og førerkort som er valgt hos Komet") {
+            val utkast = GjennomforingRequest.EnkeltplassUtkast(gjennomforingId, utkastPayload)
+            consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(utkast))
+
+            val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
+                gjennomforingId = gjennomforingId,
+                behandletAv = behandletAv,
+                payload = GjennomforingRequest.OpplaringKategorisering(
+                    verdier = mapOf(
+                        Representerer.BRANSJE_ID to listOf(BransjeFixtures.kontorarbeid.id),
+                        Representerer.FORERKORT to listOf(ForerkortFixtures.B.id, ForerkortFixtures.BE.id),
+                    ),
+                    sertifiseringer = emptyList(),
+                ),
+            )
+            consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
+
+            database.run {
+                queries.opplaering.get(gjennomforingId).shouldNotBeNull().should {
+                    it.bransje?.kode shouldBe Bransje.Kode.KONTORARBEID
+                    it.forerkort.map { forerkort -> forerkort.kode } shouldContainExactlyInAnyOrder listOf(
+                        ForerkortKlasse.Kode.B,
+                        ForerkortKlasse.Kode.BE,
+                    )
+                }
             }
         }
 
