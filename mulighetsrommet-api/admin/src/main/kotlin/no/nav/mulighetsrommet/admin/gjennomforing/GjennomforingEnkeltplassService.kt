@@ -56,13 +56,11 @@ import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.NorskIdentHasher
 import no.nav.mulighetsrommet.model.Tiltaksadministrasjon
 import no.nav.mulighetsrommet.model.Tiltakskode
-import no.nav.mulighetsrommet.model.Tiltaksnummer
 import no.nav.mulighetsrommet.model.Valuta
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.mulighetsrommet.tokenprovider.requireAzureAd
 import no.nav.mulighetsrommet.validation.FieldError
 import no.nav.mulighetsrommet.validation.Validated
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -90,23 +88,6 @@ data class UpsertEnkeltplass(
     }
 }
 
-data class UpsertArenaEnkeltplass(
-    val id: UUID,
-    val tiltakskode: Tiltakskode,
-    val arrangorId: UUID,
-    val status: GjennomforingEnkeltplassStatus,
-    val prismodell: UpsertEnkeltplass.Prismodell,
-    val ansvarligEnhet: NavEnhetNummer,
-    // TODO: fjerne fra modell når feltene ikke lengre trengs for å deles med arena
-    val startDato: LocalDate? = null,
-    val sluttDato: LocalDate? = null,
-    val navn: String? = null,
-    val deltidsprosent: Double? = null,
-    val antallPlasser: Int = 1,
-    val arenaTiltaksnummer: Tiltaksnummer? = null,
-    val arenaAnsvarligEnhet: String? = null,
-)
-
 class GjennomforingEnkeltplassService(
     private val db: AdminDatabase,
     private val personaliaPort: PersonaliaPort,
@@ -122,12 +103,11 @@ class GjennomforingEnkeltplassService(
             return@transaction FieldError.of("Kan ikke opprette enkeltplass fordi tiltakstypen er utfaset").nel().left()
         }
 
-        upsert(utkast.toUpsert())
-            .also { upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering) }
-            .also { updateFreeTextSearch(it, norskIdent = null) }
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
-            .let { logEndring("Opprettet utkast", it.id, opprettetAv) }
-            .right()
+        upsert(utkast)
+        upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering)
+        updateFreeTextSearch(utkast.id, norskIdent = null)
+        publishTiltaksgjennomforingV2ToKafka(utkast.id)
+        logEndring("Opprettet utkast", utkast.id, opprettetAv).right()
     }
 
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
@@ -139,14 +119,18 @@ class GjennomforingEnkeltplassService(
         }
 
         when {
-            enkeltplass == null -> upsert(soktInn.toUpsert())
-                .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
-                .also { updateFreeTextSearch(it, norskIdent = null) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it) }
+            enkeltplass == null -> {
+                upsert(soktInn)
+                upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
+                updateFreeTextSearch(soktInn.id, norskIdent = null)
+                publishTiltaksgjennomforingV2ToKafka(soktInn.id)
+            }
 
-            enkeltplass.okonomi == null -> upsert(soktInn.toUpsert(enkeltplass.gjennomforing))
-                .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it) }
+            enkeltplass.okonomi == null -> {
+                upsert(soktInn, enkeltplass.gjennomforing)
+                upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
+                publishTiltaksgjennomforingV2ToKafka(soktInn.id)
+            }
         }
 
         getEnkeltplassOrError(soktInn.id)
@@ -166,7 +150,7 @@ class GjennomforingEnkeltplassService(
             enkeltplass.gjennomforing.tiltakstype.tiltakskode,
             kategorisering,
         )
-        publishTiltaksgjennomforingV2ToKafka(enkeltplass.gjennomforing)
+        publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         logEndring("Innhold endret", gjennomforingId, behandletAv)
     }
 
@@ -217,8 +201,8 @@ class GjennomforingEnkeltplassService(
             hentMigreringskandidat(command.id)
                 .flatMap { it.validerManuellMigrering() }
                 .flatMap { migrerFraArena(it, command.prismodell, norskIdent) }
-                .flatMap { gjennomforing ->
-                    getEnkeltplassOrError(gjennomforing.id)
+                .flatMap { enkeltplass ->
+                    enkeltplass
                         .opprettGodkjentOkonomi(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
@@ -238,8 +222,8 @@ class GjennomforingEnkeltplassService(
             commands.gjennomforing.acquireLock(gjennomforingId)
             hentMigreringskandidat(gjennomforingId)
                 .flatMap { migrerFraArena(it, prismodell, norskIdent) }
-                .flatMap { gjennomforing ->
-                    getEnkeltplassOrError(gjennomforing.id)
+                .flatMap { enkeltplass ->
+                    enkeltplass
                         .sendOkonomiTilGodkjenning(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
@@ -273,12 +257,9 @@ class GjennomforingEnkeltplassService(
             )
             commands.gjennomforing.setArenaData(arenaData)
 
-            getEnkeltplassOrError(id)
-                .also { updateFreeTextSearch(it.gjennomforing, personalia?.norskIdent()) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it.gjennomforing) }
-                .also {
-                    logEndring("Oppdatert med tiltaksnummer fra Arena", it.gjennomforing.id, Tiltaksadministrasjon)
-                }
+            updateFreeTextSearch(id, personalia?.norskIdent())
+            publishTiltaksgjennomforingV2ToKafka(id)
+            logEndring("Oppdatert med tiltaksnummer fra Arena", id, Tiltaksadministrasjon)
         }
     }
 
@@ -297,7 +278,7 @@ class GjennomforingEnkeltplassService(
         }
 
         val norskIdent = norskIdent.takeIf { !deltaker.erFeilregistrert() }
-        updateFreeTextSearch(enkeltplass.gjennomforing, norskIdent)
+        updateFreeTextSearch(deltaker.gjennomforingId, norskIdent)
 
         enkeltplass
             .oppdaterFraDeltakelse(deltaker.toDeltakelse())
@@ -416,15 +397,17 @@ class GjennomforingEnkeltplassService(
         kandidat: Migreringskandidat,
         prisinformasjon: UpsertEnkeltplass.Prismodell,
         norskIdent: NorskIdent,
-    ): Validated<GjennomforingEnkeltplass> = either {
+    ): Validated<Enkeltplass> = either {
         val gjennomforing = kandidat.gjennomforing
         val prismodell = validerPrisinformasjon(prisinformasjon, gjennomforing.tiltakstype.tiltakskode).bind()
-        val upsert = UpsertArenaEnkeltplass(
+        val prismodellId = upsertPrismodell(gjennomforing.id, prismodell)
+        val upsert = UpsertGjennomforing(
             id = gjennomforing.id,
             tiltakskode = gjennomforing.tiltakstype.tiltakskode,
+            artskontokode = gjennomforing.artskontokode,
             arrangorId = gjennomforing.arrangor.id,
             navn = gjennomforing.navn,
-            status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(kandidat.deltaker.status.type),
+            status = GjennomforingEnkeltplassStatus.fromDeltakerStatusType(kandidat.deltaker.status.type).type,
             startDato = kandidat.deltaker.startDato,
             sluttDato = kandidat.deltaker.sluttDato,
             deltidsprosent = kandidat.deltaker.deltakelsesprosent?.toDouble(),
@@ -432,11 +415,16 @@ class GjennomforingEnkeltplassService(
             arenaTiltaksnummer = gjennomforing.arena?.tiltaksnummer,
             arenaAnsvarligEnhet = gjennomforing.arena?.ansvarligNavEnhet,
             ansvarligEnhet = kandidat.ansvarligEnhet,
-            prismodell = prismodell,
+            prismodellId = prismodellId,
+            type = GjennomforingType.ENKELTPLASS,
+            oppstart = GjennomforingOppstartstype.ENKELTPLASS,
+            pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
+            avtaleId = null,
         )
         upsert(upsert)
-            .also { updateFreeTextSearch(it, norskIdent) }
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
+        updateFreeTextSearch(gjennomforing.id, norskIdent)
+        publishTiltaksgjennomforingV2ToKafka(gjennomforing.id)
+        getEnkeltplassOrError(gjennomforing.id)
     }
 
     context(errors: Raise<EnkeltplassBeslutningError>)
@@ -467,39 +455,48 @@ class GjennomforingEnkeltplassService(
         return deltakelser.firstOrNull()
     }
 
-    private fun QueryContext.upsert(upsert: UpsertArenaEnkeltplass): GjennomforingEnkeltplass {
-        val tiltakstype = tiltakstyper.getByTiltakskode(upsert.tiltakskode)
-
-        val prismodellId = upsertPrismodell(upsert.id, upsert.prismodell)
-        val dbo = UpsertGjennomforing(
-            type = GjennomforingType.ENKELTPLASS,
-            id = upsert.id,
-            tiltakskode = tiltakstype.tiltakskode,
-            artskontokode = utledArtskontokode(tiltakstype.tiltakskode, GjennomforingOppstartstype.ENKELTPLASS),
-            arrangorId = upsert.arrangorId,
-            navn = upsert.navn ?: tiltakstype.navn,
-            startDato = upsert.startDato,
-            sluttDato = upsert.sluttDato,
-            status = upsert.status.type,
-            deltidsprosent = upsert.deltidsprosent,
-            antallPlasser = upsert.antallPlasser,
-            oppstart = GjennomforingOppstartstype.ENKELTPLASS,
-            pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
-            arenaTiltaksnummer = upsert.arenaTiltaksnummer,
-            arenaAnsvarligEnhet = upsert.arenaAnsvarligEnhet,
-            prismodellId = prismodellId,
-            ansvarligEnhet = upsert.ansvarligEnhet,
-            avtaleId = null,
-        )
-        commands.gjennomforing.upsert(dbo)
-
-        return repository.gjennomforing.getGjennomforingEnkeltplassOrError(dbo.id)
+    private fun QueryContext.upsert(gjennomforing: UpsertGjennomforing) {
+        commands.gjennomforing.upsert(gjennomforing)
     }
 
-    private fun QueryContext.updateFreeTextSearch(
-        gjennomforing: GjennomforingEnkeltplass,
-        norskIdent: NorskIdent?,
+    private fun QueryContext.upsert(
+        enkeltplass: UpsertEnkeltplass,
+        gjennomforing: GjennomforingEnkeltplass? = null,
     ) {
+        val prismodellId = upsertPrismodell(enkeltplass.id, enkeltplass.prismodell)
+        upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
+    }
+
+    private fun UpsertEnkeltplass.toUpsertGjennomforing(
+        prismodellId: UUID,
+        gjennomforing: GjennomforingEnkeltplass?,
+    ): UpsertGjennomforing {
+        val tiltakstype = tiltakstyper.getByTiltakskode(tiltakskode)
+        return UpsertGjennomforing(
+            id = id,
+            type = GjennomforingType.ENKELTPLASS,
+            tiltakskode = tiltakstype.tiltakskode,
+            artskontokode = utledArtskontokode(tiltakstype.tiltakskode, GjennomforingOppstartstype.ENKELTPLASS),
+            arrangorId = arrangorId,
+            navn = gjennomforing?.navn ?: tiltakstype.navn,
+            startDato = gjennomforing?.startDato,
+            sluttDato = gjennomforing?.sluttDato,
+            status = (gjennomforing?.status ?: GjennomforingEnkeltplassStatus.UtkastTilPamelding).type,
+            oppstart = GjennomforingOppstartstype.ENKELTPLASS,
+            pameldingType = GjennomforingPameldingType.TRENGER_GODKJENNING,
+            avtaleId = null,
+            prismodellId = prismodellId,
+            ansvarligEnhet = ansvarligEnhet,
+            // TODO: fjerne fra enkeltplasser når feltene ikke lengre trengs for å deles med arena
+            deltidsprosent = gjennomforing?.deltidsprosent,
+            antallPlasser = gjennomforing?.antallPlasser ?: 1,
+            arenaTiltaksnummer = gjennomforing?.arena?.tiltaksnummer,
+            arenaAnsvarligEnhet = gjennomforing?.arena?.ansvarligNavEnhet,
+        )
+    }
+
+    private fun QueryContext.updateFreeTextSearch(id: UUID, norskIdent: NorskIdent?) {
+        val gjennomforing = getGjennomforing(id)
         val fts = buildList {
             addAll(listOf(gjennomforing.arrangor.navn))
             addAll(gjennomforing.lopenummer.toFreeTextSearch())
@@ -507,8 +504,7 @@ class GjennomforingEnkeltplassService(
             addAll(listOfNotNull(norskIdent?.let { NorskIdentHasher.hash(it) }))
             add(gjennomforing.tiltakstype.navn)
         }
-
-        commands.gjennomforing.setFreeTextSearch(gjennomforing.id, fts)
+        commands.gjennomforing.setFreeTextSearch(id, fts)
     }
 
     private fun QueryContext.lagre(
@@ -610,6 +606,10 @@ class GjennomforingEnkeltplassService(
         return repository.enkeltplass.getOrError(id)
     }
 
+    private fun QueryContext.getGjennomforing(id: UUID): GjennomforingEnkeltplass {
+        return repository.gjennomforing.getGjennomforingEnkeltplassOrError(id)
+    }
+
     private fun QueryContext.getAndAcquireLock(id: UUID): Enkeltplass {
         commands.gjennomforing.acquireLock(id)
         return getEnkeltplassOrError(id)
@@ -628,7 +628,7 @@ class GjennomforingEnkeltplassService(
             gjennomforingId,
             LocalDateTime.now(),
         ) {
-            Json.encodeToJsonElement(enkeltplass.gjennomforing)
+            Json.encodeToJsonElement(enkeltplass)
         }
         return enkeltplass
     }
@@ -699,12 +699,7 @@ class GjennomforingEnkeltplassService(
     }
 
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(id: UUID) {
-        val gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(id)
-        publishTiltaksgjennomforingV2ToKafka(gjennomforing)
-    }
-
-    private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(gjennomforing: GjennomforingEnkeltplass) {
-        outbox.publish(gjennomforing.id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(gjennomforing))
+        outbox.publish(id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(getGjennomforing(id)))
     }
 
     private fun QueryContext.publishSendtTilBehandling(tilBehandling: Totrinnskontroll, prismodell: Prismodell) {
@@ -762,22 +757,6 @@ class GjennomforingEnkeltplassService(
         )
     }
 }
-
-private fun UpsertEnkeltplass.toUpsert(gjennomforing: GjennomforingEnkeltplass? = null) = UpsertArenaEnkeltplass(
-    id = id,
-    tiltakskode = tiltakskode,
-    arrangorId = arrangorId,
-    ansvarligEnhet = ansvarligEnhet,
-    prismodell = prismodell,
-    status = gjennomforing?.status ?: GjennomforingEnkeltplassStatus.UtkastTilPamelding,
-    startDato = gjennomforing?.startDato,
-    sluttDato = gjennomforing?.sluttDato,
-    deltidsprosent = gjennomforing?.deltidsprosent,
-    antallPlasser = gjennomforing?.antallPlasser ?: 1,
-    navn = gjennomforing?.navn,
-    arenaTiltaksnummer = gjennomforing?.arena?.tiltaksnummer,
-    arenaAnsvarligEnhet = gjennomforing?.arena?.ansvarligNavEnhet,
-)
 
 private fun Deltaker.toDeltakelse() = Enkeltplass.Deltakelse(
     status = status.type,
