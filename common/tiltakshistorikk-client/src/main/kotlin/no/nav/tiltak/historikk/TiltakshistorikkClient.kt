@@ -30,9 +30,9 @@ class TiltakshistorikkClient(
 
     object OkResponse
 
-    suspend fun getHistorikk(identer: List<NorskIdent>): Either<ResponseException, TiltakshistorikkV1Response> {
-        val response = client.post("$baseUrl/api/v1/historikk") {
-            setBody(TiltakshistorikkV1Request(identer))
+    suspend fun getHistorikk(identer: List<NorskIdent>): Either<ResponseException, TiltakshistorikkV2Response> {
+        val response = client.post("$baseUrl/api/v2/historikk") {
+            setBody(TiltakshistorikkV2Request(identer))
             bearerAuth(tokenProvider.exchange(AccessType.M2M))
         }
         return onSuccess(response) { response.body() }

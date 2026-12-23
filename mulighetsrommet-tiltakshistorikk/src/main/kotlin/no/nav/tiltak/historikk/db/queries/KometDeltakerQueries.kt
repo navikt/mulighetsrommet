@@ -8,7 +8,7 @@ import no.nav.mulighetsrommet.model.DeltakerStatusAarsakType
 import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto
 import no.nav.tiltak.historikk.model.KometDeltaker
 import no.nav.tiltak.historikk.util.Tiltaksnavn
 import org.intellij.lang.annotations.Language
@@ -80,7 +80,7 @@ class KometDeltakerQueries(private val session: Session) {
 
     fun getKometHistorikk(
         identer: List<NorskIdent>,
-    ): List<TiltakshistorikkV1Dto.TeamKometDeltakelse> {
+    ): List<TiltakshistorikkV2Dto.TeamKometDeltakelse> {
         @Language("PostgreSQL")
         val query = """
                 select
@@ -159,24 +159,24 @@ private fun Row.toTiltakshistorikkKometDeltaker(): KometDeltaker {
     )
 }
 
-private fun Row.toTeamKometDeltakelse(): TiltakshistorikkV1Dto.TeamKometDeltakelse {
-    val tiltakstype = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakstype(
-        tiltakskode = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakskode.valueOf(string("tiltakstype_tiltakskode")),
+private fun Row.toTeamKometDeltakelse(): TiltakshistorikkV2Dto.TeamKometDeltakelse {
+    val tiltakstype = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakstype(
+        tiltakskode = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakskode.valueOf(string("tiltakstype_tiltakskode")),
         navn = string("tiltakstype_navn"),
     )
-    val arrangor = TiltakshistorikkV1Dto.Arrangor(
+    val arrangor = TiltakshistorikkV2Dto.Arrangor(
         hovedenhet = stringOrNull("arrangor_hovedenhet_organisasjonsnummer")?.let {
-            TiltakshistorikkV1Dto.Virksomhet(
+            TiltakshistorikkV2Dto.Virksomhet(
                 organisasjonsnummer = Organisasjonsnummer(it),
                 navn = stringOrNull("arrangor_hovedenhet_navn"),
             )
         },
-        underenhet = TiltakshistorikkV1Dto.Virksomhet(
+        underenhet = TiltakshistorikkV2Dto.Virksomhet(
             organisasjonsnummer = Organisasjonsnummer(string("arrangor_organisasjonsnummer")),
             navn = stringOrNull("arrangor_navn"),
         ),
     )
-    return TiltakshistorikkV1Dto.TeamKometDeltakelse(
+    return TiltakshistorikkV2Dto.TeamKometDeltakelse(
         norskIdent = NorskIdent(string("norsk_ident")),
         id = uuid("id"),
         startDato = localDateOrNull("start_dato"),
@@ -187,7 +187,7 @@ private fun Row.toTeamKometDeltakelse(): TiltakshistorikkV1Dto.TeamKometDeltakel
             tiltakstype.navn,
             arrangor.hovedenhet?.navn ?: arrangor.underenhet.navn,
         ),
-        status = TiltakshistorikkV1Dto.TeamKometDeltakelse.Status(
+        status = TiltakshistorikkV2Dto.TeamKometDeltakelse.Status(
             type = DeltakerStatusType.valueOf(string("status_type")),
             aarsak = stringOrNull("status_aarsak")?.let { aarsak ->
                 DeltakerStatusAarsakType.valueOf(aarsak)
@@ -195,7 +195,7 @@ private fun Row.toTeamKometDeltakelse(): TiltakshistorikkV1Dto.TeamKometDeltakel
             opprettetTidspunkt = localDateTime("status_opprettet_tidspunkt"),
         ),
         tiltakstype = tiltakstype,
-        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
             id = uuid("gjennomforing_id"),
             navn = stringOrNull("gjennomforing_navn"),
             deltidsprosent = floatOrNull("gjennomforing_deltidsprosent"),

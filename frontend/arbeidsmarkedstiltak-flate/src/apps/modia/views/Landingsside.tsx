@@ -255,6 +255,8 @@ function hentDato(deltakelse: Deltakelse) {
       return deltakelse.periode.sluttDato ?? deltakelse.periode.startDato;
     case "TILTAK_ARBEIDSGIVER":
       return deltakelse.periode.sluttDato ?? deltakelse.periode.startDato;
+    case "EKSPERTBISTAND":
+      return deltakelse.periode.sluttDato ?? deltakelse.periode.startDato;
   }
 }
 
