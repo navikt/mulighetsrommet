@@ -1,6 +1,7 @@
 package no.nav.mulighetsrommet.admin.opplaring
 
 import kotlinx.serialization.Serializable
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
 import no.nav.mulighetsrommet.serializers.UUIDListSerializer
 import no.nav.mulighetsrommet.serializers.UUIDSerializer
@@ -8,8 +9,7 @@ import java.util.UUID
 
 @Serializable
 data class OpplaringKategoriseringRequest(
-    @Serializable(with = UUIDSerializer::class)
-    val kurstypeId: UUID? = null,
+    val kurstype: Kurstype.Kode? = null,
     @Serializable(with = UUIDSerializer::class)
     val bransjeId: UUID? = null,
     val sertifiseringer: Set<Sertifisering>? = null,

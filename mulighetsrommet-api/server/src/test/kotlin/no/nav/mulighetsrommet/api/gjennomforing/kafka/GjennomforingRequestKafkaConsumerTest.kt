@@ -360,6 +360,27 @@ class GjennomforingRequestKafkaConsumerTest : FunSpec({
             }
         }
 
+        test("kaster feil dersom kurstypen fra Komet er ukjent") {
+            val utkast = GjennomforingRequest.EnkeltplassUtkast(
+                gjennomforingId,
+                utkastPayload.copy(tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV),
+            )
+            consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(utkast))
+
+            val endreInnholdRequest = GjennomforingRequest.EnkeltplassEndreInnhold(
+                gjennomforingId = gjennomforingId,
+                behandletAv = behandletAv,
+                payload = GjennomforingRequest.OpplaringKategorisering(
+                    verdier = mapOf(Representerer.KURSTYPE_ID to listOf(UUID.randomUUID())),
+                    sertifiseringer = emptyList(),
+                ),
+            )
+
+            shouldThrowExactly<IllegalArgumentException> {
+                consumer.consume(gjennomforingId, Json.encodeToJsonElement<GjennomforingRequest>(endreInnholdRequest))
+            }
+        }
+
         test("kaster feil dersom gjennomforing ikke eksisterer") {
             val ikkeEksisterendeId = UUID.randomUUID()
             val request = GjennomforingRequest.EnkeltplassEndreInnhold(

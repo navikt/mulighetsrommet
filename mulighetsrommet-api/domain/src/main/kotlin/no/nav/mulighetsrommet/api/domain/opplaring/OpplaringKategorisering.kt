@@ -6,8 +6,7 @@ import java.util.UUID
 
 @Serializable
 data class OpplaringKategorisering(
-    @Serializable(with = UUIDSerializer::class)
-    val kurstype: UUID? = null,
+    val kurstype: Kurstype.Kode? = null,
     @Serializable(with = UUIDSerializer::class)
     val bransje: UUID? = null,
     val forerkort: Set<

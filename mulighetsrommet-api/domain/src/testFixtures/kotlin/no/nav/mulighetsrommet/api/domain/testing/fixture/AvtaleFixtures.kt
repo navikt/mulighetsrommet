@@ -4,6 +4,7 @@ import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.avtale.Opsjonsmodell
 import no.nav.mulighetsrommet.api.domain.avtale.OpsjonsmodellType
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.model.Avtaletype
 import no.nav.mulighetsrommet.model.NavEnhetNummer
@@ -69,7 +70,7 @@ object AvtaleFixtures {
         administratorer = setOf(NavIdent("DD1")),
         veilederinfo = defaultVeilederinfo,
         personvern = defaultPersonvern,
-        opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.studiespesialisering.id),
+        opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
         opsjoner = defaultOpsjoner,
         prisinfo = Avtale.Prisinfo.Egendefinert(listOf(PrismodellFixtures.AnnenAvtaltPris)),
     )

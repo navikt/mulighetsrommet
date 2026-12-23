@@ -41,6 +41,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassS
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsatt
 import no.nav.mulighetsrommet.api.domain.navansatt.NavAnsattRolle
 import no.nav.mulighetsrommet.api.domain.navansatt.Rolle
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.Opplaeringtilskudd
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
@@ -309,7 +310,7 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
 
         test("lagrer kategorisering norskopplaering, grunnleggende ferdigheter og FOV") {
             val request = OpplaringKategoriseringRequest(
-                kurstypeId = KurstypeFixtures.fov.id,
+                kurstype = Kurstype.Kode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE,
             )
             val utkast = createRequest(request).copy(
                 tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,

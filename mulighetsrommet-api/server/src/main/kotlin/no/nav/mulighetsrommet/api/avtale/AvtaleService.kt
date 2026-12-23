@@ -410,7 +410,6 @@ class AvtaleService(
         }
 
         val kategorisering = AvtaleValidator.Ctx.Kategorisering(
-            kurstyper = queries.opplaering.getKurstyper(),
             bransjer = queries.opplaering.getBransjer(),
             forerkort = queries.opplaering.getForerkortKlasser(),
             innholdElementer = queries.opplaering.getInnholdElementer(),

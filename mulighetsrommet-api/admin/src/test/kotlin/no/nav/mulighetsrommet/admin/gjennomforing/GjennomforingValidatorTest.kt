@@ -16,13 +16,13 @@ import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
 import no.nav.mulighetsrommet.api.domain.avtale.Opsjonsmodell
 import no.nav.mulighetsrommet.api.domain.avtale.OpsjonsmodellType
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Innlandet
@@ -92,7 +92,6 @@ class GjennomforingValidatorTest : FunSpec({
     )
 
     val kategoriseringCtx = GjennomforingValidator.Context.Kategorisering(
-        kurstyper = KurstypeFixtures.all(),
         bransjer = BransjeFixtures.all(),
         forerkort = ForerkortFixtures.all(),
         innholdElementer = InnholdElementFixtures.all(),
@@ -287,7 +286,7 @@ class GjennomforingValidatorTest : FunSpec({
     test("Kurselement må velges for gjennomføring når tiltakstype er Gruppe AMO") {
         val avtaleUtenAmokategorisering = avtale.copy(
             tiltakskode = TiltakstypeFixtures.GruppeAmo.tiltakskode,
-            opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.studiespesialisering.id),
+            opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING),
         )
 
         context(avtaleUtenAmokategorisering, kategoriseringCtx) {

@@ -20,6 +20,7 @@ import no.nav.mulighetsrommet.api.domain.arrangor.ArrangorKontaktperson
 import no.nav.mulighetsrommet.api.domain.avtale.AvbrytAvtaleAarsak
 import no.nav.mulighetsrommet.api.domain.avtale.Avtale
 import no.nav.mulighetsrommet.api.domain.avtale.AvtaleStatus
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.opplaring.Sertifisering
@@ -406,7 +407,7 @@ class AvtaleQueriesTest : FunSpec({
                 domain.initialize()
 
                 val kategorisering = OpplaringKategorisering(
-                    kurstype = KurstypeFixtures.bransjeOgYrkesrettet.id,
+                    kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
                     bransje = BransjeFixtures.industriarbeid.id,
                     forerkort = emptySet(),
                     innholdElementer = setOf(InnholdElementFixtures.teoretiskOpplaring.id),

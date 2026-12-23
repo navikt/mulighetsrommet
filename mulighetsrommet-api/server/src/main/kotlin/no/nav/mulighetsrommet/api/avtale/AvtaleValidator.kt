@@ -79,7 +79,6 @@ object AvtaleValidator {
         )
 
         data class Kategorisering(
-            val kurstyper: Set<Kurstype>,
             val bransjer: Set<Bransje>,
             val forerkort: Set<ForerkortKlasse>,
             val innholdElementer: Set<InnholdElement>,
@@ -639,7 +638,7 @@ object AvtaleValidator {
     context(ctx: Ctx.Kategorisering)
     private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
         return OpplaringKategorisering(
-            kurstype = ctx.kurstyper.find { it.kode == kurstype }?.id,
+            kurstype = kurstype,
             bransje = ctx.bransjer.find { it.kode == bransje }?.id,
             forerkort = ctx.forerkort.mapNotNull {
                 if (forerkort?.contains(it.kode) == true) {

@@ -5,6 +5,7 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.domain.utdanning.Utdanning
 import no.nav.mulighetsrommet.api.domain.utdanning.Utdanningsprogram
@@ -29,6 +30,12 @@ class OpplaringKategoriseringQueriesTest : FunSpec({
         utdanningslop = listOf(programomradekode, "$utdanningId-vg2"),
         nusKoder = nusKoder,
     )
+
+    test("kodeverket for kurstyper har en rad per kurstype") {
+        database.runAndRollback {
+            queries.opplaering.getKurstyper().map { it.kode } shouldContainExactlyInAnyOrder Kurstype.Kode.entries
+        }
+    }
 
     test("henter flere utdanningsprogram med tilhørende utdanninger korrekt gruppert") {
         database.runAndRollback {

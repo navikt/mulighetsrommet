@@ -29,6 +29,4 @@ object KurstypeFixtures {
         kode = Kurstype.Kode.STUDIESPESIALISERING,
         navn = "Studiespesialisering",
     )
-
-    fun all() = setOf(norskopplaering, grunnleggendeFerdigheter, fov, bransjeOgYrkesrettet, studiespesialisering)
 }

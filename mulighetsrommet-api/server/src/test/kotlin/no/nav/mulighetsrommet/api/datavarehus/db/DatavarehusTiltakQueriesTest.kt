@@ -24,7 +24,6 @@ import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.BransjeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ForerkortFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.InnholdElementFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.TiltakstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.UtdanningFixtures
 import no.nav.mulighetsrommet.api.fixtures.MulighetsrommetTestDomain
@@ -133,27 +132,27 @@ class DatavarehusTiltakQueriesTest : FunSpec({
         }
 
         context("henter Gruppe AMO med amo-kategorisering") {
-            val studiespesialisering = OpplaringKategorisering(kurstype = KurstypeFixtures.studiespesialisering.id)
+            val studiespesialisering = OpplaringKategorisering(kurstype = Kurstype.Kode.STUDIESPESIALISERING)
             val fov = OpplaringKategorisering(
-                kurstype = KurstypeFixtures.fov.id,
+                kurstype = Kurstype.Kode.FORBEREDENDE_OPPLAERING_FOR_VOKSNE,
                 innholdElementer = setOf(
                     InnholdElementFixtures.bransjerettetOpplaring.id,
                 ),
             )
             val grunnleggende = OpplaringKategorisering(
-                kurstype = KurstypeFixtures.grunnleggendeFerdigheter.id,
+                kurstype = Kurstype.Kode.GRUNNLEGGENDE_FERDIGHETER,
                 innholdElementer = setOf(
                     InnholdElementFixtures.grunnleggendeFerdigheter.id,
                 ),
             )
             val norskopplaering = OpplaringKategorisering(
-                kurstype = KurstypeFixtures.norskopplaering.id,
+                kurstype = Kurstype.Kode.NORSKOPPLAERING,
                 innholdElementer = setOf(
                     InnholdElementFixtures.norskopplaring.id,
                 ),
             )
             val bransje = OpplaringKategorisering(
-                kurstype = KurstypeFixtures.bransjeOgYrkesrettet.id,
+                kurstype = Kurstype.Kode.BRANSJE_OG_YRKESRETTET,
                 bransje = BransjeFixtures.kontorarbeid.id,
                 forerkort = setOf(ForerkortFixtures.A.id),
                 innholdElementer = setOf(InnholdElementFixtures.praksis.id),

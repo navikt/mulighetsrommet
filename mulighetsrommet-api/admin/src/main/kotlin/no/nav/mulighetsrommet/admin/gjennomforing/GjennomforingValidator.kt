@@ -55,7 +55,6 @@ object GjennomforingValidator {
         )
 
         data class Kategorisering(
-            val kurstyper: Set<Kurstype>,
             val bransjer: Set<Bransje>,
             val forerkort: Set<ForerkortKlasse>,
             val innholdElementer: Set<InnholdElement>,
@@ -549,7 +548,7 @@ object GjennomforingValidator {
     context(ctx: Context.Kategorisering)
     private fun AmoKategoriseringRequest.toOpplaringKategorisering(): OpplaringKategorisering {
         return OpplaringKategorisering(
-            kurstype = ctx.kurstyper.find { it.kode == kurstype }?.id,
+            kurstype = kurstype,
             bransje = ctx.bransjer.find { it.kode == bransje }?.id,
             forerkort = ctx.forerkort.mapNotNull {
                 if (forerkort?.contains(it.kode) == true) {

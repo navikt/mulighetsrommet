@@ -33,7 +33,6 @@ import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.AvtaleFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.DeltakerFixtures
-import no.nav.mulighetsrommet.api.domain.testing.fixture.KurstypeFixtures
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavAnsattFixture
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Gjovik
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures.Innlandet
@@ -117,7 +116,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
             val avtale = AvtaleFixtures.oppfolging.copy(
                 id = UUID.randomUUID(),
                 tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
-                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
             )
             database.run {
                 repository.avtale.save(avtale)
@@ -217,7 +216,7 @@ class GjennomforingAvtaleServiceTest : FunSpec({
                 tiltakskode = Tiltakskode.NORSKOPPLAERING_GRUNNLEGGENDE_FERDIGHETER_FOV,
                 startDato = today,
                 sluttDato = LocalDate.of(2027, 12, 31),
-                opplaring = OpplaringKategorisering(kurstype = KurstypeFixtures.norskopplaering.id),
+                opplaring = OpplaringKategorisering(kurstype = Kurstype.Kode.NORSKOPPLAERING),
                 prisinfo = Avtale.Prisinfo.Egendefinert(listOf(annenAvtaltPris, tilsagnPerDeltaker)),
             )
             database.run { repository.avtale.save(avtale) }

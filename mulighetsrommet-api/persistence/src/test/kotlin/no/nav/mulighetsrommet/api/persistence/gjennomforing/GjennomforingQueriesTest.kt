@@ -27,6 +27,7 @@ import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassK
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingEnkeltplassStatus
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingKompakt
 import no.nav.mulighetsrommet.api.domain.gjennomforing.GjennomforingType
+import no.nav.mulighetsrommet.api.domain.opplaring.Kurstype
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategorisering
 import no.nav.mulighetsrommet.api.domain.opplaring.OpplaringKategoriseringDetaljer
 import no.nav.mulighetsrommet.api.domain.testing.fixture.ArrangorFixtures
@@ -511,7 +512,7 @@ class GjennomforingQueriesTest : FunSpec({
 
         test("lagre amoKategoriserng") {
             val kategorisering = OpplaringKategorisering(
-                kurstype = KurstypeFixtures.norskopplaering.id,
+                kurstype = Kurstype.Kode.NORSKOPPLAERING,
                 norskprove = true,
                 innholdElementer = setOf(
                     InnholdElementFixtures.arbeidsmarkedskunnskap.id,

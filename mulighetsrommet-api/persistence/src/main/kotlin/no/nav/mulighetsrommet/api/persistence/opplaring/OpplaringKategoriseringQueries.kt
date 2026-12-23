@@ -42,7 +42,7 @@ class OpplaringKategoriseringQueries(private val session: Session) : OpplaringKa
                 norskprove
             ) values (
                 :id::uuid,
-                :kurstype_id::uuid,
+                (select id from opplaring_kategorisering_kurstype where kode = :kurstype),
                 :bransje_id::uuid,
                 :utdanningsprogram_id::uuid,
                 :norskprove::boolean
@@ -56,7 +56,7 @@ class OpplaringKategoriseringQueries(private val session: Session) : OpplaringKa
 
         val params = mapOf(
             "id" to kategoriseringId,
-            "kurstype_id" to kategorisering.kurstype,
+            "kurstype" to kategorisering.kurstype?.name,
             "bransje_id" to kategorisering.bransje,
             "norskprove" to kategorisering.norskprove,
             "utdanningsprogram_id" to kategorisering.utdanningslop?.utdanningsprogram,
