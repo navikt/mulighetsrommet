@@ -37,6 +37,7 @@ import { useDownloadUtbetalingPdf } from "~/hooks/useDownloadUtbetalingPdf";
 import { useAvbrytUtbetaling } from "~/hooks/useAvbrytUtbetaling";
 import { useRegenerUtbetaling } from "~/hooks/useRegenerUtbetaling";
 import { StengtePerioder } from "~/components/common/StengtePerioder";
+import { TilgjengeligeTilsagnDataGrid } from "~/components/common/TilgjengeligeTilsagnDataGrid";
 
 export const meta: MetaFunction = () => {
   return [
@@ -105,6 +106,14 @@ function UtbetalingDetaljerContent({ id }: { id: string }) {
         </HStack>
         <UtbetalingHeader utbetaling={utbetaling} />
         <DataDetails entries={utbetaling.detaljer.innsending.entries} />
+        {utbetaling.valgteTilsagn.length > 0 && (
+          <>
+            <Heading level="3" size="medium" spacing>
+              Valgt tilsagn
+            </Heading>
+            <TilgjengeligeTilsagnDataGrid tilsagn={utbetaling.valgteTilsagn} selectionMode="none" />
+          </>
+        )}
         <UtbetalingsdetaljerBeregning detaljer={utbetaling.detaljer} />
         {utbetaling.beregning.deltakelser && (
           <HStack gap="space-8">

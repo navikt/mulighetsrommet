@@ -6,6 +6,7 @@ import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateArrangorDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateBeregning
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateGjennomforingDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflatePris
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTiltakstypeDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateUtbetalingDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.RegenererStatus
@@ -53,6 +54,7 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
     linjer: List<ArrangforflateUtbetalingLinje>,
     skalViseBeregningMedDeltakelser: Boolean,
     regenerering: RegenererStatus,
+    valgteTilsagn: List<ArrangorflateTilsagnDto>,
 ): ArrangorflateUtbetalingDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(
         utbetaling.status,
@@ -111,6 +113,7 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
         regenerering = regenerering,
         avbrytelse = avbrytStatus(utbetaling, status),
         blokkeringer = utbetaling.blokkeringer,
+        valgteTilsagn = valgteTilsagn,
     )
 }
 

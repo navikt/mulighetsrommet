@@ -350,6 +350,7 @@ class TilsagnQueries(private val session: Session) {
         periodeIntersectsWith: Periode? = null,
         valuta: Valuta? = null,
         kostnadssteder: Set<NavEnhetNummer>? = null,
+        valgteTilsagn: Set<UUID>? = null,
     ): List<Tilsagn> {
         @Language("PostgreSQL")
         val query = """
@@ -359,7 +360,7 @@ class TilsagnQueries(private val session: Session) {
             order by created_at desc, id desc
         """.trimIndent()
 
-        val params = getAllParams(typer, gjennomforingId, arrangorer, statuser, periodeIntersectsWith, valuta, kostnadssteder)
+        val params = getAllParams(typer, gjennomforingId, arrangorer, statuser, periodeIntersectsWith, valuta, kostnadssteder, valgteTilsagn)
         return session.list(queryOf(query, params)) { it.toTilsagn() }
     }
 
@@ -422,7 +423,7 @@ class TilsagnQueries(private val session: Session) {
 
         return queryOf(
             query,
-            getAllParams(typer, gjennomforingId, arrangorer, statuser, periodeIntersectsWith, valuta, kostnadssteder) + pagination.parameters,
+            getAllParams(typer, gjennomforingId, arrangorer, statuser, periodeIntersectsWith, valuta, kostnadssteder, valgteTilsagn = null) + pagination.parameters,
         )
             .mapPaginated { it.toTilsagn() }
             .runWithSession(session)
@@ -436,6 +437,7 @@ class TilsagnQueries(private val session: Session) {
         periodeIntersectsWith: Periode?,
         valuta: Valuta?,
         kostnadssteder: Set<NavEnhetNummer>?,
+        valgteTilsagn: Set<UUID>?,
     ) = mapOf(
         "typer" to typer?.let { session.createTextArray(it) },
         "gjennomforing_id" to gjennomforingId,
@@ -443,7 +445,8 @@ class TilsagnQueries(private val session: Session) {
         "statuser" to statuser?.let { session.createTextArray(it) },
         "periode" to periodeIntersectsWith?.toDaterange(),
         "valuta" to valuta?.name,
-        "kostnadssteder" to kostnadssteder?.let { session.createArrayOfValue(it) { it.value } },
+        "kostnadssteder" to kostnadssteder?.let { session.createArrayOfValue(it) { kostnadssted -> kostnadssted.value } },
+        "valgteTilsagn" to valgteTilsagn?.let { session.createArrayOfValue(it) { id -> id } },
     )
 
     private companion object {
@@ -456,6 +459,7 @@ class TilsagnQueries(private val session: Session) {
               and (:periode::daterange is null or periode && :periode::daterange)
               and (:valuta::currency is null or valuta = :valuta::currency)
               and (:kostnadssteder::text[] is null or kostnadssted = any(:kostnadssteder))
+              and (:valgteTilsagn::uuid[] is null or id = any(:valgteTilsagn::uuid[]))
         """
     }
 

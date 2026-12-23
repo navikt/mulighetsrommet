@@ -110,7 +110,7 @@ suspend fun RoutingContext.requireTilgangHosArrangor(
 
 fun Route.arrangorflateRoutes() {
     val db: ApiDatabase by inject()
-    val utbetalingService: ArrangorflateUtbetalingService by inject()
+    val arrangorflateUtbetalingService: ArrangorflateUtbetalingService by inject()
     val pdfClient: PdfGenClient by inject()
     val arrangorflateService: ArrangorflateService by inject()
     val altinnRettigheterService: AltinnRettigheterService by inject()
@@ -129,7 +129,7 @@ fun Route.arrangorflateRoutes() {
     suspend fun RoutingContext.getArrangorflateUtbetalingOrRespondWithClientError(): ArrangorflateUtbetaling {
         val id: UUID by call.parameters
 
-        val utbetaling = utbetalingService.get(id)
+        val utbetaling = arrangorflateUtbetalingService.get(id)
             ?: throw NotFoundException("Fant ikke utbetaling med id=$id")
 
         requireTilgangHosArrangor(altinnRettigheterService, utbetaling.arrangor.organisasjonsnummer)
@@ -314,7 +314,7 @@ fun Route.arrangorflateRoutes() {
 
             request.validate(utbetaling)
                 .flatMap { kid ->
-                    utbetalingService.godkjentAvArrangor(utbetaling.id, kid)
+                    arrangorflateUtbetalingService.godkjentAvArrangor(utbetaling.id, kid)
                 }
                 .onLeft { errors ->
                     call.respond(ValidationError("Utbetalingen kan ikke godkjennes", errors))
@@ -382,7 +382,7 @@ fun Route.arrangorflateRoutes() {
 
             request.validate()
                 .flatMap { begrunnelse ->
-                    utbetalingService.avbrytUtbetaling(utbetaling.id, begrunnelse)
+                    arrangorflateUtbetalingService.avbrytUtbetaling(utbetaling.id, begrunnelse)
                 }
                 .onLeft { errors ->
                     call.respond(ValidationError("Utbetalingen kan ikke avbrytes", errors))
@@ -412,7 +412,7 @@ fun Route.arrangorflateRoutes() {
         }) {
             val utbetaling = getArrangorflateUtbetalingOrRespondWithClientError()
 
-            utbetalingService.regenererUtbetaling(utbetaling)
+            arrangorflateUtbetalingService.regenererUtbetaling(utbetaling)
                 .onLeft {
                     call.respond(ValidationError("Utbetalingen kan ikke regenereres", it))
                 }
@@ -485,7 +485,7 @@ fun Route.arrangorflateRoutes() {
         }) {
             val utbetaling = getArrangorflateUtbetalingOrRespondWithClientError()
 
-            val tilsagn = arrangorflateService.getArrangorflateTilsagnTilUtbetaling(utbetaling)
+            val tilsagn = arrangorflateService.getTilsagnTilUtbetaling(utbetaling)
 
             call.respond(tilsagn)
         }
