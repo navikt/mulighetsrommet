@@ -691,6 +691,19 @@ class GjennomforingEnkeltplassServiceTest : FunSpec({
     context("updateArenaData") {
         val service = createService()
 
+        test("lagrer arena-data og publiserer gjennomføringen") {
+            val gjennomforingId = GjennomforingFixtures.EnkelAmo.id
+            val arenadata = Gjennomforing.ArenaData(
+                tiltaksnummer = Tiltaksnummer("2025/1"),
+                ansvarligNavEnhet = "0400",
+            )
+
+            service.updateArenaData(gjennomforingId, arenadata)
+
+            service.get(gjennomforingId).shouldNotBeNull().gjennomforing.arena shouldBe arenadata
+            publiserteGjennomforinger().single().id shouldBe gjennomforingId
+        }
+
         test("skriver til endringshistorikk når arena-data oppdateres") {
             val gjennomforingId = GjennomforingFixtures.EnkelAmo.id
             val arenadata = Gjennomforing.ArenaData(

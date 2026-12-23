@@ -63,4 +63,6 @@ sealed interface EnkeltplassHendelse {
             DELTIDSPROSENT,
         }
     }
+
+    data object ArenaDataOppdatert : EnkeltplassHendelse
 }
