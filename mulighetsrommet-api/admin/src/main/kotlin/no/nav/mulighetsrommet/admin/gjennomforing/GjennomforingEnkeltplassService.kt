@@ -104,11 +104,10 @@ class GjennomforingEnkeltplassService(
         }
 
         upsert(utkast)
-            .also { upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering) }
-            .also { updateFreeTextSearch(it, norskIdent = null) }
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
-            .let { logEndring("Opprettet utkast", it.id, opprettetAv) }
-            .right()
+        upsertKategorisering(utkast.id, utkast.tiltakskode, utkast.kategorisering)
+        updateFreeTextSearch(utkast.id, norskIdent = null)
+        publishTiltaksgjennomforingV2ToKafka(utkast.id)
+        logEndring("Opprettet utkast", utkast.id, opprettetAv).right()
     }
 
     fun soktInn(soktInn: UpsertEnkeltplass, behandling: TotrinnskontrollBehandling): Validated<Enkeltplass> = db.transaction {
@@ -120,14 +119,18 @@ class GjennomforingEnkeltplassService(
         }
 
         when {
-            enkeltplass == null -> upsert(soktInn)
-                .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
-                .also { updateFreeTextSearch(it, norskIdent = null) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it) }
+            enkeltplass == null -> {
+                upsert(soktInn)
+                upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
+                updateFreeTextSearch(soktInn.id, norskIdent = null)
+                publishTiltaksgjennomforingV2ToKafka(soktInn.id)
+            }
 
-            enkeltplass.okonomi == null -> upsert(soktInn, enkeltplass.gjennomforing)
-                .also { upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it) }
+            enkeltplass.okonomi == null -> {
+                upsert(soktInn, enkeltplass.gjennomforing)
+                upsertKategorisering(soktInn.id, soktInn.tiltakskode, soktInn.kategorisering)
+                publishTiltaksgjennomforingV2ToKafka(soktInn.id)
+            }
         }
 
         getEnkeltplassOrError(soktInn.id)
@@ -147,7 +150,7 @@ class GjennomforingEnkeltplassService(
             enkeltplass.gjennomforing.tiltakstype.tiltakskode,
             kategorisering,
         )
-        publishTiltaksgjennomforingV2ToKafka(enkeltplass.gjennomforing)
+        publishTiltaksgjennomforingV2ToKafka(gjennomforingId)
         logEndring("Innhold endret", gjennomforingId, behandletAv)
     }
 
@@ -198,8 +201,8 @@ class GjennomforingEnkeltplassService(
             hentMigreringskandidat(command.id)
                 .flatMap { it.validerManuellMigrering() }
                 .flatMap { migrerFraArena(it, command.prismodell, norskIdent) }
-                .flatMap { gjennomforing ->
-                    getEnkeltplassOrError(gjennomforing.id)
+                .flatMap { enkeltplass ->
+                    enkeltplass
                         .opprettGodkjentOkonomi(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
@@ -219,8 +222,8 @@ class GjennomforingEnkeltplassService(
             commands.gjennomforing.acquireLock(gjennomforingId)
             hentMigreringskandidat(gjennomforingId)
                 .flatMap { migrerFraArena(it, prismodell, norskIdent) }
-                .flatMap { gjennomforing ->
-                    getEnkeltplassOrError(gjennomforing.id)
+                .flatMap { enkeltplass ->
+                    enkeltplass
                         .sendOkonomiTilGodkjenning(behandling)
                         .mapLeft { it.toFieldErrors() }
                 }
@@ -254,12 +257,9 @@ class GjennomforingEnkeltplassService(
             )
             commands.gjennomforing.setArenaData(arenaData)
 
-            getEnkeltplassOrError(id)
-                .also { updateFreeTextSearch(it.gjennomforing, personalia?.norskIdent()) }
-                .also { publishTiltaksgjennomforingV2ToKafka(it.gjennomforing) }
-                .also {
-                    logEndring("Oppdatert med tiltaksnummer fra Arena", it.gjennomforing.id, Tiltaksadministrasjon)
-                }
+            updateFreeTextSearch(id, personalia?.norskIdent())
+            publishTiltaksgjennomforingV2ToKafka(id)
+            logEndring("Oppdatert med tiltaksnummer fra Arena", id, Tiltaksadministrasjon)
         }
     }
 
@@ -278,7 +278,7 @@ class GjennomforingEnkeltplassService(
         }
 
         val norskIdent = norskIdent.takeIf { !deltaker.erFeilregistrert() }
-        updateFreeTextSearch(enkeltplass.gjennomforing, norskIdent)
+        updateFreeTextSearch(deltaker.gjennomforingId, norskIdent)
 
         enkeltplass
             .oppdaterFraDeltakelse(deltaker.toDeltakelse())
@@ -397,7 +397,7 @@ class GjennomforingEnkeltplassService(
         kandidat: Migreringskandidat,
         prisinformasjon: UpsertEnkeltplass.Prismodell,
         norskIdent: NorskIdent,
-    ): Validated<GjennomforingEnkeltplass> = either {
+    ): Validated<Enkeltplass> = either {
         val gjennomforing = kandidat.gjennomforing
         val prismodell = validerPrisinformasjon(prisinformasjon, gjennomforing.tiltakstype.tiltakskode).bind()
         val prismodellId = upsertPrismodell(gjennomforing.id, prismodell)
@@ -422,8 +422,9 @@ class GjennomforingEnkeltplassService(
             avtaleId = null,
         )
         upsert(upsert)
-            .also { updateFreeTextSearch(it, norskIdent) }
-            .also { publishTiltaksgjennomforingV2ToKafka(it) }
+        updateFreeTextSearch(gjennomforing.id, norskIdent)
+        publishTiltaksgjennomforingV2ToKafka(gjennomforing.id)
+        getEnkeltplassOrError(gjennomforing.id)
     }
 
     context(errors: Raise<EnkeltplassBeslutningError>)
@@ -454,17 +455,16 @@ class GjennomforingEnkeltplassService(
         return deltakelser.firstOrNull()
     }
 
-    private fun QueryContext.upsert(gjennomforing: UpsertGjennomforing): GjennomforingEnkeltplass {
+    private fun QueryContext.upsert(gjennomforing: UpsertGjennomforing) {
         commands.gjennomforing.upsert(gjennomforing)
-        return repository.gjennomforing.getGjennomforingEnkeltplassOrError(gjennomforing.id)
     }
 
     private fun QueryContext.upsert(
         enkeltplass: UpsertEnkeltplass,
         gjennomforing: GjennomforingEnkeltplass? = null,
-    ): GjennomforingEnkeltplass {
+    ) {
         val prismodellId = upsertPrismodell(enkeltplass.id, enkeltplass.prismodell)
-        return upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
+        upsert(enkeltplass.toUpsertGjennomforing(prismodellId, gjennomforing))
     }
 
     private fun UpsertEnkeltplass.toUpsertGjennomforing(
@@ -495,10 +495,8 @@ class GjennomforingEnkeltplassService(
         )
     }
 
-    private fun QueryContext.updateFreeTextSearch(
-        gjennomforing: GjennomforingEnkeltplass,
-        norskIdent: NorskIdent?,
-    ) {
+    private fun QueryContext.updateFreeTextSearch(id: UUID, norskIdent: NorskIdent?) {
+        val gjennomforing = getGjennomforing(id)
         val fts = buildList {
             addAll(listOf(gjennomforing.arrangor.navn))
             addAll(gjennomforing.lopenummer.toFreeTextSearch())
@@ -506,8 +504,7 @@ class GjennomforingEnkeltplassService(
             addAll(listOfNotNull(norskIdent?.let { NorskIdentHasher.hash(it) }))
             add(gjennomforing.tiltakstype.navn)
         }
-
-        commands.gjennomforing.setFreeTextSearch(gjennomforing.id, fts)
+        commands.gjennomforing.setFreeTextSearch(id, fts)
     }
 
     private fun QueryContext.lagre(
@@ -609,6 +606,10 @@ class GjennomforingEnkeltplassService(
         return repository.enkeltplass.getOrError(id)
     }
 
+    private fun QueryContext.getGjennomforing(id: UUID): GjennomforingEnkeltplass {
+        return repository.gjennomforing.getGjennomforingEnkeltplassOrError(id)
+    }
+
     private fun QueryContext.getAndAcquireLock(id: UUID): Enkeltplass {
         commands.gjennomforing.acquireLock(id)
         return getEnkeltplassOrError(id)
@@ -698,12 +699,7 @@ class GjennomforingEnkeltplassService(
     }
 
     private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(id: UUID) {
-        val gjennomforing = repository.gjennomforing.getGjennomforingEnkeltplassOrError(id)
-        publishTiltaksgjennomforingV2ToKafka(gjennomforing)
-    }
-
-    private fun QueryContext.publishTiltaksgjennomforingV2ToKafka(gjennomforing: GjennomforingEnkeltplass) {
-        outbox.publish(gjennomforing.id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(gjennomforing))
+        outbox.publish(id, TiltaksgjennomforingV2Mapper.fromGjennomforingEnkeltplass(getGjennomforing(id)))
     }
 
     private fun QueryContext.publishSendtTilBehandling(tilBehandling: Totrinnskontroll, prismodell: Prismodell) {
