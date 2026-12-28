@@ -38,8 +38,8 @@
     "@navikt/ds-tailwind": "8.24.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/react-query": "5.108.7",
-    "@tanstack/react-query-devtools": "5.108.7",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-query-devtools": "5.108.9",
     "axe-core": "4.14.1",
     "classnames": "2.5.1",
     "dequal": "2.0.3",
@@ -67,13 +67,13 @@
     "cross-env": "10.1.0",
     "dotenv": "18.0.10",
     "eslint": "10.17.0",
-    "msw": "3.0.11",
+    "msw": "3.0.13",
     "playwright": "1.66.1",
     "postcss-import": "17.0.1",
     "rollup-plugin-visualizer": "7.3.0",
     "sass-embedded": "1.109.0",
     "typescript": "6.0.3",
-    "vite": "8.4.3"
+    "vite": "8.4.5"
   },
   "msw": {
     "workerDirectory": [
