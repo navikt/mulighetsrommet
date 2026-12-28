@@ -35,7 +35,7 @@ jobs:
         run: npx turbo run build --filter=mulighetsrommet-cms
       - name: Push docker image to GAR and sign image
         if: github.event_name == 'push' && github.ref_name == 'main' || github.event_name == 'workflow_dispatch'
-        uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef # v1.0.1
+        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # v1.0.2
         id: docker-build-push
         with:
           team: team-mulighetsrommet

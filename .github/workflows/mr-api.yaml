@@ -46,7 +46,7 @@ jobs:
         working-directory: mulighetsrommet-api
         run: gradle check :mulighetsrommet-api:server:installDist --no-daemon --no-configuration-cache
       - name: Build and push Docker image
-        uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef # v1.0.1
+        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # v1.0.2
         id: docker-build-push
         if: github.event_name == 'push' && github.ref_name == 'main' || github.event_name == 'workflow_dispatch'
         with:
