@@ -20,7 +20,6 @@ onlyBuiltDependencies:
 overrides:
   "@babel/core@<=7.29.0": ">=7.29.6"
   adm-zip@<0.6.0: ">=0.6.0"
-  body-parser@>=2.0.0 <2.3.0: ">=2.3.0"
   body-parser@>=2.0.0 <2.4.0: ">=2.4.0"
   # CVE-2026-69152, CVE-2026-102276, CVE-2026-102277 og CVE-2026-102278.
   # Fjern når alle transitive versjonskrav utelukker de sårbare versjonene.
