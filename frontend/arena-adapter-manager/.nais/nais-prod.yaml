@@ -6,7 +6,7 @@ metadata:
   labels:
     team: team-mulighetsrommet
 spec:
-  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/poao-frontend:2026.11.19_11.01-31e12b83fced
+  image: europe-north1-docker.pkg.dev/nais-management-233d/poao/poao-frontend:2026.12.21_13.42-fbe00161a866
   port: 8080
   ingresses:
     - https://mulighetsrommet-arena-adapter-manager.intern.nav.no
