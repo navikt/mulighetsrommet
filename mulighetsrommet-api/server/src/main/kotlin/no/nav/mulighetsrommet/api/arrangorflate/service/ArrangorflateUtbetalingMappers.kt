@@ -114,7 +114,6 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
         regenerering = regenerering,
         avbrytelse = avbrytStatus(utbetaling, status),
         blokkeringer = utbetaling.blokkeringer,
-        valgteTilsagn = valgteTilsagn,
     )
 }
 

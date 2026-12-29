@@ -96,7 +96,6 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn shouldBe emptyList()
         result.detaljer.valgteTilsagn.shouldBeNull()
     }
 
@@ -111,7 +110,6 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn shouldBe emptyList()
         result.detaljer.valgteTilsagn.shouldBeNull()
     }
 
@@ -126,7 +124,6 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
         val tabell = result.detaljer.valgteTilsagn.shouldNotBeNull()
         tabell.columns.map { it.label } shouldBe listOf("Deltakere", "Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
         tabell.rows.single().cells["deltakere"].shouldBeNull()
@@ -157,18 +154,15 @@ class ArrangorflateServiceTest : FunSpec({
         )
 
         val dagenFor = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 23))
-        dagenFor.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
-        dagenFor.valgteTilsagn.single().deltakere shouldHaveSize 1
         val tabellDagenFor = dagenFor.detaljer.valgteTilsagn.shouldNotBeNull()
         tabellDagenFor.columns.first().label shouldBe "Deltakere"
         tabellDagenFor.rows.single().cells["deltakere"] shouldBe DataElement.Personalia("Testdeltaker", norskIdent = null, gradering = null)
 
         val etterTolvUker = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 24))
-        etterTolvUker.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
-        etterTolvUker.valgteTilsagn.single().deltakere shouldBe emptyList()
         val tabellEtterTolvUker = etterTolvUker.detaljer.valgteTilsagn.shouldNotBeNull()
         tabellEtterTolvUker.columns.map { it.label } shouldBe listOf("Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
         tabellEtterTolvUker.rows.single().cells.keys shouldNotContain "deltakere"
+        tabellEtterTolvUker.rows.single().cells["type"] shouldBe DataElement.Link("Tilsagn (A-2025/1-1)", "/976663934/tilsagn/${tilsagn.id}")
     }
 
     test("valgte tilsagn til PDF hentes uten deltakeroppslag og avgrenses til gjennomføringen") {
