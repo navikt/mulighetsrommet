@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 
 class ApplicationTest : FunSpec({
+
     test("OpenAPI er tilgjengelig uten autentisering og beskriver kun historikk-endepunktet") {
         val openApiSpec = withTestApplication {
             val response = client.get("/swagger/openapi.json")

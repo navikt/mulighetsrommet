@@ -101,29 +101,8 @@
         }
       },
       "TiltakshistorikkV1Dto.Virksomhet": {
-        "type": [
-          "object",
-          "null"
-        ],
-        "title": "TiltakshistorikkV1Dto.Virksomhet",
-        "required": [
-          "organisasjonsnummer"
-        ],
-        "properties": {
-          "organisasjonsnummer": {
-            "type": "string"
-          },
-          "navn": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        }
-      },
-      "TiltakshistorikkV1Dto.Virksomhet2": {
         "type": "object",
-        "title": "TiltakshistorikkV1Dto.Virksomhet2",
+        "title": "TiltakshistorikkV1Dto.Virksomhet",
         "required": [
           "organisasjonsnummer"
         ],
@@ -147,10 +126,17 @@
         ],
         "properties": {
           "hovedenhet": {
-            "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "underenhet": {
-            "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet2"
+            "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet"
           }
         }
       },
@@ -533,7 +519,7 @@
             ]
           },
           "arbeidsgiver": {
-            "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet2"
+            "$ref": "#/components/schemas/TiltakshistorikkV1Dto.Virksomhet"
           },
           "opphav": {
             "type": "string",
