@@ -1,17 +1,17 @@
 [versions]
 common-java-modules = "4.2026.11.24_01.21-c252fd5dd64e"
-flyway = "13.14.0"
+flyway = "13.15.0"
 jackson2 = "2.23.1"
 jackson3 = "3.3.1"
 koin-bom = "4.2.2"
-kotest = "6.2.7"
+kotest = "6.3.0"
 kotlin = "2.5.0"
 ktor = "3.6.2"
 netty = "4.2.22.Final"
-logback = "1.6.8"
+logback = "1.6.10"
 metrics = "4.2.40"
-arrow = "2.3.0.1"
-micrometer = "1.18.0"
+arrow = "2.4.0"
+micrometer = "1.18.1"
 testcontainers = "2.0.5"
 
 [plugins]
@@ -71,7 +71,7 @@ flyway-core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 
 google-cloud-postgresSocketFactory = "com.google.cloud.sql:postgres-socket-factory:1.31.3"
-google-cloud-storage = "com.google.cloud:google-cloud-storage:2.81.0"
+google-cloud-storage = "com.google.cloud:google-cloud-storage:2.82.0"
 
 hikaricp = "com.zaxxer:HikariCP:7.1.0"
 
@@ -148,7 +148,7 @@ netty-transport-native-kqueue = { module = "io.netty:netty-transport-native-kque
 netty-transport-native-unix-common = { module = "io.netty:netty-transport-native-unix-common", version.ref = "netty" }
 netty-transport = { module = "io.netty:netty-transport", version.ref = "netty" }
 
-opentelemetry = "io.opentelemetry:opentelemetry-sdk-trace:1.69.0"
+opentelemetry = "io.opentelemetry:opentelemetry-sdk-trace:1.69.1"
 
 postgresql = "org.postgresql:postgresql:42.7.15"
 
@@ -158,7 +158,7 @@ shedlock-jdbc = "net.javacrumbs.shedlock:shedlock-provider-jdbc:7.12.0"
 
 selfie-kotest = "com.diffplug.selfie:selfie-runner-kotest:3.1.2"
 
-slack-client = "com.slack.api:slack-api-client:1.59.0"
+slack-client = "com.slack.api:slack-api-client:1.61.0"
 
 slf4j = "org.slf4j:slf4j-api:2.0.20"
 
