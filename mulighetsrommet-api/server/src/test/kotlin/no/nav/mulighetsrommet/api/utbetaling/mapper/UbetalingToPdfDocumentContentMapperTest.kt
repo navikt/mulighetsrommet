@@ -447,7 +447,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             "Tilsagn A-1-2" to "Nav Gjøvik",
         ).forEach { [header, expectedValue] ->
             val kostnadsstedEntries = tilsagn.single { it.header == header }.entries
-                .filter { it.label == "Kostnadssted" }
+                .filter { it.label == "Enhet" }
             kostnadsstedEntries.size shouldBe 1
 
             val kostnadssted = kostnadsstedEntries.single().value.shouldBeInstanceOf<DataElement.Text>()
@@ -592,6 +592,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             expectSelfie(jsonPrettyPrint.encodeToString<PdfDocumentContent>(pdfContent)).toMatchDisk("utbetalingsdetaljerTimesPris")
         }
     }
+
 
     context("pdf-content for journalpost av innsending fra arrangør") {
         test("fast sats per tiltaksplass per maned") {

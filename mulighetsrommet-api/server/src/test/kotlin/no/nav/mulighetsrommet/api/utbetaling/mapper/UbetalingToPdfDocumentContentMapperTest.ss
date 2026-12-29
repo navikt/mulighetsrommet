@@ -404,7 +404,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Sagene"
             }
           ]
@@ -437,7 +437,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Gjøvik"
             }
           ]
@@ -1039,7 +1039,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Sagene"
             }
           ]
@@ -1072,7 +1072,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Gjøvik"
             }
           ]
@@ -1254,7 +1254,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Sagene"
             }
           ]
@@ -1287,7 +1287,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Gjøvik"
             }
           ]
@@ -1469,7 +1469,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Sagene"
             }
           ]
@@ -1502,7 +1502,7 @@
             },
             {
               "type": "no.nav.mulighetsrommet.api.pdfgen.DescriptionListBlock.Entry.Text",
-              "label": "Kostnadssted",
+              "label": "Enhet",
               "value": "Nav Gjøvik"
             }
           ]

@@ -161,7 +161,7 @@ private fun mapUtbetalingsdetaljer(
                     LabeledDataElement.money("Beløp til utbetaling", linje.pris),
                     linje.status.toArrangorDataElement().label("Status"),
                     LabeledDataElement.date("Status endret", linje.statusSistOppdatert?.toLocalDate()),
-                    LabeledDataElement.text("Kostnadssted", linje.tilsagn.kostnadssted.navn),
+                    LabeledDataElement.text("Enhet", linje.tilsagn.kostnadssted.navn),
                 ),
             )
         },
