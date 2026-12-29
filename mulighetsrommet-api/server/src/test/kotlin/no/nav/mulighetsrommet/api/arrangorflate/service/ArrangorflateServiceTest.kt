@@ -125,8 +125,8 @@ class ArrangorflateServiceTest : FunSpec({
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
         val tabell = result.detaljer.valgteTilsagn.shouldNotBeNull()
-        tabell.columns.map { it.label } shouldBe listOf("Deltakere", "Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
-        tabell.rows.single().cells["deltakere"].shouldBeNull()
+        tabell.columns.map { it.label } shouldBe listOf("Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
+        tabell.rows.single().cells.keys shouldNotContain "deltakere"
         tabell.rows.single().cells["type"] shouldBe DataElement.Link("Tilsagn (A-2025/1-1)", "/976663934/tilsagn/${tilsagn.id}")
     }
 

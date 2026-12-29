@@ -197,9 +197,10 @@ private fun mapValgteTilsagn(
 ): DataDrivenTableDto? {
     if (valgteTilsagn.isEmpty()) return null
 
+    val harSynligeDeltakere = visDeltakere && valgteTilsagn.any { it.deltakere.isNotEmpty() }
     val kolonner = ValgteTilsagnKolonne.entries.filter { kolonne ->
         when (kolonne) {
-            ValgteTilsagnKolonne.DELTAKERE -> visDeltakere
+            ValgteTilsagnKolonne.DELTAKERE -> harSynligeDeltakere
             ValgteTilsagnKolonne.GJENSTAENDE_BELOP -> mappingVariant == MappingVariant.MED_PERSONOPPLYSNINGER
             else -> true
         }
