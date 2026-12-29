@@ -6,13 +6,18 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import no.nav.mulighetsrommet.admin.testing.GjennomforingFixtures
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinje
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateArrangorDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateNavEnhetDto
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnSummary
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
+import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflatePersonalia
 import no.nav.mulighetsrommet.api.arrangorflate.service.UtbetalingsdetaljerMapper
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsinformasjon
 import no.nav.mulighetsrommet.api.domain.arrangor.Betalingsreferanse
@@ -22,6 +27,8 @@ import no.nav.mulighetsrommet.api.domain.personalia.Personalia
 import no.nav.mulighetsrommet.api.domain.testing.fixture.NavEnhetFixtures
 import no.nav.mulighetsrommet.api.fixtures.UtbetalingFixtures
 import no.nav.mulighetsrommet.api.pdfgen.PdfDocumentContent
+import no.nav.mulighetsrommet.api.pdfgen.TableBlock
+import no.nav.mulighetsrommet.api.tilsagn.model.TilsagnType
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelseDeltakelsesprosentPerioder
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsePeriode
 import no.nav.mulighetsrommet.api.utbetaling.model.DeltakelsesprosentPeriode
@@ -408,7 +415,9 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
     fun utbetalingsdetaljer(
         utbetaling: Utbetaling,
         kommentarAvvik: String? = null,
-        mapper: (ArrangorflateUtbetaling, List<ArrangforflateUtbetalingLinje>) -> UtbetalingsdetaljerDto = UtbetalingsdetaljerMapper::utenPersonopplysninger,
+        valgteTilsagn: List<ArrangorflateTilsagnDto> = emptyList(),
+        mapper: (ArrangorflateUtbetaling, List<ArrangforflateUtbetalingLinje>, List<ArrangorflateTilsagnDto>) -> UtbetalingsdetaljerDto =
+            UtbetalingsdetaljerMapper::utenPersonopplysninger,
     ): UtbetalingsdetaljerDto {
         val arrangorflateUtbetaling = UtbetalingFixtures.arrangorflateUtbetalingDto1.copy(
             status = utbetaling.status,
@@ -434,7 +443,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             utbetalesTidligstTidspunkt = utbetaling.utbetalesTidligstTidspunkt,
             kommentarAvvik = kommentarAvvik,
         )
-        return mapper(arrangorflateUtbetaling, linjer)
+        return mapper(arrangorflateUtbetaling, linjer, valgteTilsagn)
     }
 
     test("kostnadssted per tilsagn bruker bare navnet") {
@@ -447,7 +456,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
             "Tilsagn A-1-2" to "Nav Gjøvik",
         ).forEach { [header, expectedValue] ->
             val kostnadsstedEntries = tilsagn.single { it.header == header }.entries
-                .filter { it.label == "Kostnadssted" }
+                .filter { it.label == "Enhet" }
             kostnadsstedEntries.size shouldBe 1
 
             val kostnadssted = kostnadsstedEntries.single().value.shouldBeInstanceOf<DataElement.Text>()
@@ -469,7 +478,9 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                 utbetalingsdetaljer(
                     utbetalingFastSats.copy(status = status),
                     kommentarAvvik,
-                    mapper = UtbetalingsdetaljerMapper::medPersonopplysninger,
+                    mapper = { utbetaling, linjer, valgteTilsagn ->
+                        UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, linjer, valgteTilsagn, visTilsagnsdeltakere = true)
+                    },
                 ).status.entries shouldContain forventet
             }
         }
@@ -494,7 +505,8 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         begrunnelse = "Utbetalingen er avbrutt",
                     ).takeIf { status == UtbetalingStatusType.AVBRUTT },
                 )
-                UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList()).status.entries shouldNotContain forventet
+                UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList(), emptyList(), visTilsagnsdeltakere = true)
+                    .status.entries shouldNotContain forventet
             }
         }
 
@@ -510,7 +522,7 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
                         kommentarAvvik = kommentarAvvik,
                     )
 
-                    val detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList())
+                    val detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, emptyList(), emptyList(), visTilsagnsdeltakere = true)
 
                     detaljer.status.entries.map { it.label } shouldNotContain "Kommentar fra Nav"
                 }
@@ -556,6 +568,91 @@ class UbetalingToPdfDocumentContentMapperTest : FunSpec({
 
             json.contains("kommentarAvvik") shouldBe false
             json.contains(kommentarAvvik) shouldBe false
+        }
+    }
+
+    context("Valgte tilsagn i begge PDF-varianter") {
+        fun valgtTilsagn(): ArrangorflateTilsagnDto = mockk {
+            every { type } returns TilsagnType.TILSAGN
+            every { bestillingsnummer } returns "A-2026/42-1"
+            every { kostnadssted } returns ArrangorflateNavEnhetDto(NavEnhetFixtures.Gjovik.navn, NavEnhetFixtures.Gjovik.enhetsnummer)
+            every { periode } returns Periode(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1))
+            every { bruktBelop } returns 655.NOK
+            every { gjenstaendeBelop } returns 4900.NOK
+        }
+
+        test("arrangør-PDF viser valgte tilsagn med totalbeløp og uten deltakeropplysninger") {
+            val pdfContent = UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(
+                detaljer = utbetalingsdetaljer(utbetalingFastSats, valgteTilsagn = listOf(valgtTilsagn())),
+            )
+
+            expectSelfie(jsonPrettyPrint.encodeToString(pdfContent)).toMatchDisk()
+        }
+
+        test("arrangør-PDF utelater hele seksjonen når ingen tilsagn er valgt") {
+            val pdfContent = UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(
+                detaljer = utbetalingsdetaljer(utbetalingFastSats),
+            )
+
+            expectSelfie(jsonPrettyPrint.encodeToString(pdfContent)).toMatchDisk()
+        }
+
+        test("journalpost-PDF viser valgte tilsagn med totalbeløp og uten deltakeropplysninger") {
+            val pdfContent = UbetalingToPdfDocumentContentMapper.toJournalpostPdfContent(
+                detaljer = utbetalingsdetaljer(utbetalingFastSats, valgteTilsagn = listOf(valgtTilsagn())),
+                utbetaling = utbetalingFastSats,
+                personalia = personalia,
+            )
+
+            expectSelfie(jsonPrettyPrint.encodeToString(pdfContent)).toMatchDisk()
+        }
+
+        test("journalpost-PDF utelater hele seksjonen når ingen tilsagn er valgt") {
+            val pdfContent = UbetalingToPdfDocumentContentMapper.toJournalpostPdfContent(
+                detaljer = utbetalingsdetaljer(utbetalingFastSats),
+                utbetaling = utbetalingFastSats,
+                personalia = personalia,
+            )
+
+            expectSelfie(jsonPrettyPrint.encodeToString(pdfContent)).toMatchDisk()
+        }
+
+        test("begge PDF-er forkaster deltakeropplysninger og gjenstående beløp fra tilsagnstabellen i arrangørens DTO") {
+            val navn = "Syntetisk tilsagnsdeltaker"
+            val ident = NorskIdent("01010199997")
+            val tilsagn = valgtTilsagn()
+            every { tilsagn.deltakere } returns listOf(ArrangorflatePersonalia(norskIdent = ident, navn = navn))
+            val tilsagnId = UUID.fromString("00000000-0000-0000-0000-000000000042")
+            val organisasjonsnummer = Organisasjonsnummer("976663934")
+            every { tilsagn.id } returns tilsagnId
+            every { tilsagn.arrangor } returns ArrangorflateArrangorDto(
+                id = UUID.fromString("00000000-0000-0000-0000-000000000043"),
+                organisasjonsnummer = organisasjonsnummer,
+                navn = "Testarrangør",
+            )
+            val detaljer = utbetalingsdetaljer(
+                utbetalingFastSats,
+                valgteTilsagn = listOf(tilsagn),
+                mapper = { utbetaling, linjer, valgteTilsagn ->
+                    UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, linjer, valgteTilsagn, visTilsagnsdeltakere = true)
+                },
+            )
+            val tabell = requireNotNull(detaljer.valgteTilsagn)
+            tabell.rows.single().cells["deltakere"] shouldBe DataElement.Personalia(navn, ident.value, gradering = null)
+            tabell.rows.single().cells["gjenstaendeBelop"] shouldBe DataElement.MoneyAmount("4900", "NOK")
+
+            listOf(
+                UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(detaljer),
+                UbetalingToPdfDocumentContentMapper.toJournalpostPdfContent(detaljer, utbetalingFastSats, personalia),
+            ).forEach { pdf ->
+                val blokk = pdf.sections.single { it.title.text == "Valgte tilsagn" }.blocks.single().shouldBeInstanceOf<TableBlock>()
+                requireNotNull(blokk.table).columns.map { it.title } shouldBe listOf("Type", "Enhet", "Periode", "Totalbeløp")
+                val json = jsonPrettyPrint.encodeToString(pdf)
+                json.contains(navn) shouldBe false
+                json.contains(ident.value) shouldBe false
+                json.contains("4\u00a0900 NOK") shouldBe false
+                json.contains("/976663934/tilsagn/$tilsagnId") shouldBe false
+            }
         }
     }
 

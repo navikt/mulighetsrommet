@@ -2,6 +2,7 @@ package no.nav.mulighetsrommet.api.arrangorflate.dto
 
 import kotlinx.serialization.Serializable
 import no.nav.mulighetsrommet.model.DataDetails
+import no.nav.mulighetsrommet.model.DataDrivenTableDto
 
 @Serializable
 data class UtbetalingsdetaljerDto(
@@ -15,4 +16,5 @@ data class UtbetalingsdetaljerDto(
     val avbrytelse: DataDetails?,
     val tilsagnHeader: String,
     val tilsagn: List<DataDetails>,
+    val valgteTilsagn: DataDrivenTableDto? = null,
 )

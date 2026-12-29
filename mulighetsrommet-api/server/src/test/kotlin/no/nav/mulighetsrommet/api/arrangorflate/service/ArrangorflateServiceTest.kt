@@ -2,12 +2,14 @@ package no.nav.mulighetsrommet.api.arrangorflate.service
 
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import no.nav.mulighetsrommet.api.arrangorflate.ArrangorflateTestUtils
@@ -26,6 +28,7 @@ import no.nav.mulighetsrommet.api.tilsagn.db.TilsagnDbo
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningFastSatsPerBenyttetPlassPerManed
 import no.nav.mulighetsrommet.api.utbetaling.service.PersonaliaService
 import no.nav.mulighetsrommet.database.kotest.extensions.ApiDatabaseTestListener
+import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.NOK
 import no.nav.mulighetsrommet.model.Periode
 import java.time.LocalDate
@@ -93,7 +96,7 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn shouldBe emptyList()
+        result.detaljer.valgteTilsagn.shouldBeNull()
     }
 
     test("toArrangorflateUtbetaling returnerer ingen valgte tilsagn når settet er tomt") {
@@ -107,7 +110,7 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn shouldBe emptyList()
+        result.detaljer.valgteTilsagn.shouldBeNull()
     }
 
     test("toArrangorflateUtbetaling returnerer tilsagnet som er valgt ved innsending") {
@@ -121,7 +124,10 @@ class ArrangorflateServiceTest : FunSpec({
 
         val result = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 8, 1))
 
-        result.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
+        val tabell = result.detaljer.valgteTilsagn.shouldNotBeNull()
+        tabell.columns.map { it.label } shouldBe listOf("Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
+        tabell.rows.single().cells.keys shouldNotContain "deltakere"
+        tabell.rows.single().cells["type"] shouldBe DataElement.Link("Tilsagn (A-2025/1-1)", "/976663934/tilsagn/${tilsagn.id}")
     }
 
     test("toArrangorflateUtbetaling skjuler deltakere på valgt tilsagn fra og med 12 uker etter innsending") {
@@ -148,12 +154,42 @@ class ArrangorflateServiceTest : FunSpec({
         )
 
         val dagenFor = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 23))
-        dagenFor.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
-        dagenFor.valgteTilsagn.single().deltakere shouldHaveSize 1
+        val tabellDagenFor = dagenFor.detaljer.valgteTilsagn.shouldNotBeNull()
+        tabellDagenFor.columns.first().label shouldBe "Deltakere"
+        tabellDagenFor.rows.single().cells["deltakere"] shouldBe DataElement.Personalia("Testdeltaker", norskIdent = null, gradering = null)
 
         val etterTolvUker = service.toArrangorflateUtbetaling(krav, today = LocalDate.of(2024, 10, 24))
-        etterTolvUker.valgteTilsagn.map { it.id } shouldBe listOf(tilsagn.id)
-        etterTolvUker.valgteTilsagn.single().deltakere shouldBe emptyList()
+        val tabellEtterTolvUker = etterTolvUker.detaljer.valgteTilsagn.shouldNotBeNull()
+        tabellEtterTolvUker.columns.map { it.label } shouldBe listOf("Type", "Enhet", "Periode", "Totalbeløp", "Gjenstående beløp")
+        tabellEtterTolvUker.rows.single().cells.keys shouldNotContain "deltakere"
+        tabellEtterTolvUker.rows.single().cells["type"] shouldBe DataElement.Link("Tilsagn (A-2025/1-1)", "/976663934/tilsagn/${tilsagn.id}")
+    }
+
+    test("valgte tilsagn til PDF hentes uten deltakeroppslag og avgrenses til gjennomføringen") {
+        database.api.session {
+            queries.tilsagn.upsert(
+                tilsagn.copy(deltakere = listOf(TilsagnDbo.Deltaker(deltaker.id, innholdAnnet = null))),
+            )
+        }
+        val personaliaUtenOppslag = mockk<PersonaliaService>()
+        val service = ArrangorflateService(database.api, personaliaUtenOppslag, kontoregisterOrganisasjon)
+        val krav = service.getUtbetaling(utbetaling.id).shouldNotBeNull().copy(
+            innsending = ArrangorflateUtbetaling.Innsending(
+                tidspunkt = LocalDate.of(2024, 8, 1).atStartOfDay(),
+                valgteTilsagn = setOf(tilsagn.id),
+            ),
+        )
+        val annenGjennomforing = krav.copy(
+            gjennomforing = krav.gjennomforing.copy(id = UUID.fromString("00000000-0000-0000-0000-000000000001")),
+        )
+
+        val valgteTilsagn = service.getValgteTilsagnTilUtbetaling(krav, DeltakerOppslag.Ingen)
+        val tilsagnFraAnnenGjennomforing = service.getValgteTilsagnTilUtbetaling(annenGjennomforing, DeltakerOppslag.Ingen)
+
+        valgteTilsagn.single().id shouldBe tilsagn.id
+        valgteTilsagn.single().deltakere shouldBe emptyList()
+        tilsagnFraAnnenGjennomforing shouldBe emptyList()
+        coVerify(exactly = 0) { personaliaUtenOppslag.getPersonalia(any<List<UUID>>(), any()) }
     }
 
     test("getAdvarsler should return empty list when no advarsler exists") {

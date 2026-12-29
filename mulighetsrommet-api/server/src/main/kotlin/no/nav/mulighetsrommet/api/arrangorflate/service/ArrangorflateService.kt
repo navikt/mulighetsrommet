@@ -70,27 +70,11 @@ class ArrangorflateService(
             .map { ArrangorflateTilsagnDto.from(it, getPersonalia(it.deltakere.map { it.deltakerId })) }
     }
 
-    suspend fun getValgteTilsagnTilUtbetaling(utbetaling: ArrangorflateUtbetaling, erTolvUkerEtterInnsending: Boolean): List<ArrangorflateTilsagnDto> = db.session {
-        val valgteTilsagn = utbetaling.innsending?.valgteTilsagn
-        if (valgteTilsagn.isNullOrEmpty()) {
-            return@session emptyList()
-        }
-
-        queries.tilsagn
-            .getAll(
-                gjennomforingId = utbetaling.gjennomforing.id,
-                valgteTilsagn = valgteTilsagn,
-            )
-            .map { tilsagn ->
-                ArrangorflateTilsagnDto.from(
-                    tilsagn,
-                    deltakere = if (erTolvUkerEtterInnsending) {
-                        emptyList()
-                    } else {
-                        getPersonalia(tilsagn.deltakere.map { it.deltakerId })
-                    },
-                )
-            }
+    internal suspend fun getValgteTilsagnTilUtbetaling(
+        utbetaling: ArrangorflateUtbetaling,
+        deltakerOppslag: DeltakerOppslag,
+    ): List<ArrangorflateTilsagnDto> = db.session {
+        this.getValgteTilsagnTilUtbetaling(utbetaling, deltakerOppslag)
     }
 
     fun getAdvarsler(utbetaling: ArrangorflateUtbetaling): List<DeltakerAdvarsel> = db.session {
@@ -119,7 +103,8 @@ class ArrangorflateService(
                 .filter { it.id in deltakelser }
         }
 
-        val valgteTilsagn = getValgteTilsagnTilUtbetaling(utbetaling, erTolvUkerEtterInnsending)
+        val deltakerOppslag = if (erTolvUkerEtterInnsending) DeltakerOppslag.Ingen else DeltakerOppslag.MedDeltakere(::getPersonalia)
+        val valgteTilsagn = this.getValgteTilsagnTilUtbetaling(utbetaling, deltakerOppslag)
 
         val personalia = personaliaService.getPersonalia(deltakere.map { it.id }, PersonaliaService.OnBehalfOf.Arrangor)
             .associateBy { it.deltakerId }
@@ -135,6 +120,7 @@ class ArrangorflateService(
             skalViseBeregningMedDeltakelser = !erTolvUkerEtterInnsending,
             regenerering = regenerering,
             valgteTilsagn = valgteTilsagn,
+            visTilsagnsdeltakere = !erTolvUkerEtterInnsending,
         )
     }
 

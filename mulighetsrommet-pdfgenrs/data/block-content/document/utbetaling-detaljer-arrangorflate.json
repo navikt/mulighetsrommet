@@ -46,6 +46,52 @@
     },
     {
       "title": {
+        "text": "Valgte tilsagn",
+        "level": 2
+      },
+      "blocks": [
+        {
+          "type": "table",
+          "table": {
+            "columns": [
+              {
+                "title": "Type"
+              },
+              {
+                "title": "Enhet"
+              },
+              {
+                "title": "Periode"
+              },
+              {
+                "title": "Totalbeløp",
+                "align": "RIGHT"
+              }
+            ],
+            "rows": [
+              {
+                "cells": [
+                  {
+                    "value": "Tilsagn (A-2026/42-1)"
+                  },
+                  {
+                    "value": "Nav Gjøvik"
+                  },
+                  {
+                    "value": "01.01.2026 - 31.12.2026"
+                  },
+                  {
+                    "value": "5 555 NOK"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": {
         "text": "Utbetaling",
         "level": 2
       },

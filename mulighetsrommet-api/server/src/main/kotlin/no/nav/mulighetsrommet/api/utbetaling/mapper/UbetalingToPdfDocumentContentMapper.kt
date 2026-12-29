@@ -1,6 +1,7 @@
 package no.nav.mulighetsrommet.api.utbetaling.mapper
 
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
+import no.nav.mulighetsrommet.api.arrangorflate.service.ValgteTilsagnKolonne
 import no.nav.mulighetsrommet.api.arrangorflate.service.beregningStengt
 import no.nav.mulighetsrommet.api.domain.personalia.Gradering
 import no.nav.mulighetsrommet.api.domain.personalia.Personalia
@@ -22,8 +23,12 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningFri
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingBeregningOutputDeltakelse
 import no.nav.mulighetsrommet.api.utils.DatoUtils.formaterDatoTilEuropeiskDatoformat
 import no.nav.mulighetsrommet.model.DataDetails
+import no.nav.mulighetsrommet.model.DataDrivenTableDto
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.LabeledDataElement
+import no.nav.mulighetsrommet.model.Valuta
+import java.text.NumberFormat
+import java.util.Locale
 
 object UbetalingToPdfDocumentContentMapper {
     fun toUtbetalingsdetaljerPdfContent(
@@ -113,6 +118,7 @@ object UbetalingToPdfDocumentContentMapper {
 
 private fun PdfDocumentContentBuilder.addCommonSections(detaljer: UtbetalingsdetaljerDto) {
     addDetailsSection(detaljer.innsending)
+    addValgteTilsagnSection(detaljer.valgteTilsagn)
     section(requireNotNull(detaljer.utbetaling.header)) {
         detaljer.satsDetaljer.forEach { sats ->
             descriptionList {
@@ -123,6 +129,37 @@ private fun PdfDocumentContentBuilder.addCommonSections(detaljer: Utbetalingsdet
         descriptionList { addEntries(detaljer.utbetaling.entries) }
     }
     addDetailsSection(detaljer.betalingsinformasjon)
+}
+
+private fun PdfDocumentContentBuilder.addValgteTilsagnSection(valgteTilsagn: DataDrivenTableDto?) {
+    val rader = valgteTilsagn?.rows.orEmpty()
+    if (rader.isEmpty()) return
+
+    val tallformat = NumberFormat.getIntegerInstance(Locale.forLanguageTag("nb-NO"))
+
+    section("Valgte tilsagn") {
+        table {
+            column(ValgteTilsagnKolonne.TYPE.label)
+            column(ValgteTilsagnKolonne.ENHET.label)
+            column(ValgteTilsagnKolonne.PERIODE.label)
+            column(ValgteTilsagnKolonne.TOTALBELOP.label, align = TableBlock.Table.Column.Align.RIGHT)
+
+            rader.forEach { (cells) ->
+                val type = cells[ValgteTilsagnKolonne.TYPE.key] as? DataElement.Text
+                val enhet = cells[ValgteTilsagnKolonne.ENHET.key] as? DataElement.Text
+                val periode = cells[ValgteTilsagnKolonne.PERIODE.key] as? DataElement.Periode
+                val totalbelop = cells[ValgteTilsagnKolonne.TOTALBELOP.key] as? DataElement.MoneyAmount
+                val belop = totalbelop?.value?.toIntOrNull()
+                val valuta = Valuta.entries.firstOrNull { it.name == totalbelop?.currency }
+                row(
+                    TableBlock.Table.Cell(type?.value),
+                    TableBlock.Table.Cell(enhet?.value),
+                    TableBlock.Table.Cell(periode?.let { "${it.start} - ${it.slutt}" }),
+                    TableBlock.Table.Cell(if (belop != null && valuta != null) "${tallformat.format(belop)} $valuta" else null),
+                )
+            }
+        }
+    }
 }
 
 private fun PdfDocumentContentBuilder.addDetailsSection(details: DataDetails) {

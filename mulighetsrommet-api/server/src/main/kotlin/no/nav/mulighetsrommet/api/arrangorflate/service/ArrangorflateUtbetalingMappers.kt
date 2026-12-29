@@ -55,6 +55,7 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
     skalViseBeregningMedDeltakelser: Boolean,
     regenerering: RegenererStatus,
     valgteTilsagn: List<ArrangorflateTilsagnDto>,
+    visTilsagnsdeltakere: Boolean,
 ): ArrangorflateUtbetalingDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(
         utbetaling.status,
@@ -106,14 +107,13 @@ fun mapUtbetalingToArrangorflateUtbetalingDto(
         betalingsinformasjon = utbetaling.betalingsinformasjon,
         type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto(),
         linjer = linjer,
-        detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, linjer),
+        detaljer = UtbetalingsdetaljerMapper.medPersonopplysninger(utbetaling, linjer, valgteTilsagn, visTilsagnsdeltakere),
         advarsler = advarsler.map { advarsel ->
             DeltakerAdvarselDto.from(advarsel, personaliaById[advarsel.deltakerId]?.navn(), personaliaById[advarsel.deltakerId]?.norskIdent())
         },
         regenerering = regenerering,
         avbrytelse = avbrytStatus(utbetaling, status),
         blokkeringer = utbetaling.blokkeringer,
-        valgteTilsagn = valgteTilsagn,
     )
 }
 
