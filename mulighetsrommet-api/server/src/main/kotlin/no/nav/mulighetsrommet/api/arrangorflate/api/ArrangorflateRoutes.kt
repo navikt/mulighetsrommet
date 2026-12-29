@@ -37,6 +37,7 @@ import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateTilsagnKompak
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
 import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflateService
 import no.nav.mulighetsrommet.api.arrangorflate.service.ArrangorflateUtbetalingService
+import no.nav.mulighetsrommet.api.arrangorflate.service.DeltakerOppslag
 import no.nav.mulighetsrommet.api.arrangorflate.service.UtbetalingsdetaljerMapper
 import no.nav.mulighetsrommet.api.clients.kontoregisterOrganisasjon.KontonummerRegisterOrganisasjonError
 import no.nav.mulighetsrommet.api.pdfgen.PdfGenClient
@@ -448,8 +449,9 @@ fun Route.arrangorflateRoutes() {
             requireTilgangHosArrangor(altinnRettigheterService, utbetaling.arrangor.organisasjonsnummer)
 
             val linjer = arrangorflateService.getLinjer(utbetaling.id)
+            val valgteTilsagn = arrangorflateService.getValgteTilsagnTilUtbetaling(utbetaling, DeltakerOppslag.Ingen)
             val content = UbetalingToPdfDocumentContentMapper.toUtbetalingsdetaljerPdfContent(
-                detaljer = UtbetalingsdetaljerMapper.utenPersonopplysninger(utbetaling, linjer),
+                detaljer = UtbetalingsdetaljerMapper.utenPersonopplysninger(utbetaling, linjer, valgteTilsagn),
             )
             pdfClient.getPdfDocument(content)
                 .onRight { pdfContent ->

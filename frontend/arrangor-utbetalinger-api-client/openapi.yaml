@@ -1762,6 +1762,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DataDetails"
+        valgteTilsagn:
+          oneOf:
+          - type: "null"
+          - $ref: "#/components/schemas/DataDrivenTableDto"
       required:
       - arrangorNavn
       - avbrytelse

@@ -8,7 +8,9 @@ import kotlinx.serialization.Serializable
 import kotliquery.TransactionalSession
 import no.nav.mulighetsrommet.api.ApiDatabase
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
+import no.nav.mulighetsrommet.api.arrangorflate.service.DeltakerOppslag
 import no.nav.mulighetsrommet.api.arrangorflate.service.UtbetalingsdetaljerMapper
+import no.nav.mulighetsrommet.api.arrangorflate.service.getValgteTilsagnTilUtbetaling
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkClient
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.DokarkResponse
 import no.nav.mulighetsrommet.api.clients.teamdokumenthandtering.Journalpost
@@ -65,7 +67,8 @@ class JournalforUtbetaling(
         val gjennomforing = queries.gjennomforing.getGjennomforingAvtaleOrError(utbetaling.gjennomforing.id)
         val fagsakId = gjennomforing.lopenummer.value
         val arrangorflateUtbetaling = queries.arrangorflate.utbetaling.getOrError(id)
-        val detaljer = UtbetalingsdetaljerMapper.utenPersonopplysninger(arrangorflateUtbetaling, emptyList())
+        val valgteTilsagn = getValgteTilsagnTilUtbetaling(arrangorflateUtbetaling, DeltakerOppslag.Ingen)
+        val detaljer = UtbetalingsdetaljerMapper.utenPersonopplysninger(arrangorflateUtbetaling, emptyList(), valgteTilsagn)
 
         generatePdf(utbetaling, detaljer)
             .flatMap { pdf ->
@@ -79,7 +82,10 @@ class JournalforUtbetaling(
             }
     }
 
-    private suspend fun generatePdf(utbetaling: Utbetaling, detaljer: UtbetalingsdetaljerDto): Either<String, ByteArray> {
+    private suspend fun generatePdf(
+        utbetaling: Utbetaling,
+        detaljer: UtbetalingsdetaljerDto,
+    ): Either<String, ByteArray> {
         val deltakelseIds = utbetaling.beregning.deltakelsePerioder().map { it.deltakelseId }
         val personalia = personaliaService.getPersonalia(deltakelseIds, PersonaliaService.OnBehalfOf.System)
 

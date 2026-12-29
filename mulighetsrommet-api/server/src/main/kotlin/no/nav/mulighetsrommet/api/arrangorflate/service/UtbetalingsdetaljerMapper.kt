@@ -2,6 +2,7 @@ package no.nav.mulighetsrommet.api.arrangorflate.service
 
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangforflateUtbetalingLinje
 import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflatePris
+import no.nav.mulighetsrommet.api.arrangorflate.dto.ArrangorflateTilsagnDto
 import no.nav.mulighetsrommet.api.arrangorflate.dto.Avbrytelse
 import no.nav.mulighetsrommet.api.arrangorflate.dto.UtbetalingsdetaljerDto
 import no.nav.mulighetsrommet.api.arrangorflate.model.ArrangorflateUtbetaling
@@ -14,6 +15,8 @@ import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingLinjeStatus
 import no.nav.mulighetsrommet.api.utbetaling.model.UtbetalingStatusType
 import no.nav.mulighetsrommet.api.utils.DatoUtils.tilNorskDato
 import no.nav.mulighetsrommet.model.DataDetails
+import no.nav.mulighetsrommet.model.DataDrivenTableDto
+import no.nav.mulighetsrommet.model.DataDrivenTableDto.Column.Align
 import no.nav.mulighetsrommet.model.DataElement
 import no.nav.mulighetsrommet.model.LabeledDataElement
 import no.nav.mulighetsrommet.model.LabeledDataElementType
@@ -24,12 +27,15 @@ object UtbetalingsdetaljerMapper {
     fun medPersonopplysninger(
         utbetaling: ArrangorflateUtbetaling,
         linjer: List<ArrangforflateUtbetalingLinje>,
-    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, MappingVariant.MED_PERSONOPPLYSNINGER)
+        valgteTilsagn: List<ArrangorflateTilsagnDto>,
+        visTilsagnsdeltakere: Boolean,
+    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, valgteTilsagn, MappingVariant.MED_PERSONOPPLYSNINGER, visTilsagnsdeltakere)
 
     fun utenPersonopplysninger(
         utbetaling: ArrangorflateUtbetaling,
         linjer: List<ArrangforflateUtbetalingLinje>,
-    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, MappingVariant.UTEN_PERSONOPPLYSNINGER)
+        valgteTilsagn: List<ArrangorflateTilsagnDto>,
+    ): UtbetalingsdetaljerDto = mapUtbetalingsdetaljer(utbetaling, linjer, valgteTilsagn, MappingVariant.UTEN_PERSONOPPLYSNINGER, visTilsagnsdeltakere = false)
 }
 
 private enum class MappingVariant {
@@ -40,7 +46,9 @@ private enum class MappingVariant {
 private fun mapUtbetalingsdetaljer(
     utbetaling: ArrangorflateUtbetaling,
     linjer: List<ArrangforflateUtbetalingLinje>,
+    valgteTilsagn: List<ArrangorflateTilsagnDto>,
     mappingVariant: MappingVariant,
+    visTilsagnsdeltakere: Boolean,
 ): UtbetalingsdetaljerDto {
     val status = ArrangorflateUtbetalingStatus.fromUtbetaling(utbetaling.status, utbetaling.blokkeringer, utbetaling.avbrytelse)
     val type = UtbetalingType.from(utbetaling.korreksjon?.gjelderUtbetalingId, utbetaling.tilskuddstype).toDto()
@@ -165,7 +173,76 @@ private fun mapUtbetalingsdetaljer(
                 ),
             )
         },
+        valgteTilsagn = mapValgteTilsagn(
+            valgteTilsagn,
+            mappingVariant,
+            visDeltakere = visTilsagnsdeltakere && mappingVariant == MappingVariant.MED_PERSONOPPLYSNINGER,
+        ),
     )
+}
+
+internal enum class ValgteTilsagnKolonne(val key: String, val label: String, val align: Align = Align.LEFT) {
+    DELTAKERE("deltakere", "Deltakere"),
+    TYPE("type", "Type"),
+    ENHET("enhet", "Enhet"),
+    PERIODE("periode", "Periode"),
+    TOTALBELOP("totalbelop", "Totalbeløp", Align.RIGHT),
+    GJENSTAENDE_BELOP("gjenstaendeBelop", "Gjenstående beløp", Align.RIGHT),
+}
+
+private fun mapValgteTilsagn(
+    valgteTilsagn: List<ArrangorflateTilsagnDto>,
+    mappingVariant: MappingVariant,
+    visDeltakere: Boolean,
+): DataDrivenTableDto? {
+    if (valgteTilsagn.isEmpty()) return null
+
+    val kolonner = ValgteTilsagnKolonne.entries.filter { kolonne ->
+        when (kolonne) {
+            ValgteTilsagnKolonne.DELTAKERE -> visDeltakere
+            ValgteTilsagnKolonne.GJENSTAENDE_BELOP -> mappingVariant == MappingVariant.MED_PERSONOPPLYSNINGER
+            else -> true
+        }
+    }
+    return DataDrivenTableDto(
+        columns = kolonner.map { DataDrivenTableDto.Column(it.key, it.label, align = it.align) },
+        rows = valgteTilsagn.map { tilsagn ->
+            DataDrivenTableDto.Row(
+                cells = kolonner.associate { kolonne ->
+                    kolonne.key to when (kolonne) {
+                        ValgteTilsagnKolonne.DELTAKERE -> mapTilsagnsdeltakere(tilsagn.deltakere)
+                        ValgteTilsagnKolonne.TYPE -> mapTilsagnstype(tilsagn, mappingVariant)
+                        ValgteTilsagnKolonne.ENHET -> DataElement.text(tilsagn.kostnadssted.navn)
+                        ValgteTilsagnKolonne.PERIODE -> DataElement.periode(tilsagn.periode)
+                        ValgteTilsagnKolonne.TOTALBELOP -> DataElement.money(tilsagn.bruktBelop + tilsagn.gjenstaendeBelop)
+                        ValgteTilsagnKolonne.GJENSTAENDE_BELOP -> DataElement.money(tilsagn.gjenstaendeBelop)
+                    }
+                },
+            )
+        },
+    )
+}
+
+private fun mapTilsagnstype(tilsagn: ArrangorflateTilsagnDto, mappingVariant: MappingVariant): DataElement {
+    val tekst = "${tilsagn.type.displayName()} (${tilsagn.bestillingsnummer})"
+    return when (mappingVariant) {
+        MappingVariant.MED_PERSONOPPLYSNINGER -> DataElement.Link(
+            text = tekst,
+            href = "/${tilsagn.arrangor.organisasjonsnummer.value}/tilsagn/${tilsagn.id}",
+        )
+
+        MappingVariant.UTEN_PERSONOPPLYSNINGER -> DataElement.text(tekst)
+    }
+}
+
+private fun mapTilsagnsdeltakere(deltakere: List<ArrangorflatePersonalia>): DataElement? = when (deltakere.size) {
+    0 -> null
+
+    1 -> deltakere.single().let { deltaker ->
+        DataElement.Personalia(navn = deltaker.navn.orEmpty(), norskIdent = deltaker.norskIdent?.value, gradering = null)
+    }
+
+    else -> DataElement.text("${deltakere.size} deltakere")
 }
 
 private fun ArrangorflateUtbetalingStatus.toDataElement(): DataElement.Status = when (this) {
