@@ -1777,6 +1777,7 @@ components:
       - tilsagnHeader
       - tiltakstypeNavn
       - utbetaling
+      - valgteTilsagn
     ArrangforflateUtbetalingLinje:
       type: object
       properties:

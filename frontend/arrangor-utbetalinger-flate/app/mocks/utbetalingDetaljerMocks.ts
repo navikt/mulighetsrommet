@@ -661,6 +661,7 @@ export function medUtbetalingsdetaljer({
     detaljer: {
       arrangorNavn: utbetaling.arrangor.navn,
       tiltakstypeNavn: utbetaling.tiltakstype.navn,
+      valgteTilsagn: null,
       innsending: {
         header: utbetaling.type.displayNameLong ?? utbetaling.type.displayName,
         entries: innsendingsDetaljer,

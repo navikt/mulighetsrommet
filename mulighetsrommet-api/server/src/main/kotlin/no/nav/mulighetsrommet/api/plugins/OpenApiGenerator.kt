@@ -11,7 +11,6 @@ import io.github.smiley4.schemakenerator.serialization.SerializationSteps.analyz
 import io.github.smiley4.schemakenerator.swagger.SwaggerSteps
 import io.github.smiley4.schemakenerator.swagger.SwaggerSteps.compileReferencingRoot
 import io.github.smiley4.schemakenerator.swagger.SwaggerSteps.generateSwaggerSchema
-import io.github.smiley4.schemakenerator.swagger.SwaggerSteps.handleCoreAnnotations
 import io.github.smiley4.schemakenerator.swagger.SwaggerSteps.handleSchemaAnnotations
 import io.github.smiley4.schemakenerator.swagger.SwaggerSteps.mergePropertyAttributesIntoType
 import io.github.smiley4.schemakenerator.swagger.data.RefType
@@ -81,7 +80,6 @@ fun Application.configureOpenApiGenerator() {
 
                         customModules.addAll(customSchemaOverwrites)
                     }
-                    .handleCoreAnnotations()
                     .handleSchemaAnnotations()
                     .mergePropertyAttributesIntoType()
                     .compileReferencingRoot(
