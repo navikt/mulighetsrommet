@@ -168,10 +168,27 @@ sealed class TiltakshistorikkV2Dto {
         val tiltakstype: Tiltakstype,
         val gjennomforing: Gjennomforing,
         val arrangor: Arrangor,
+        /**
+         * Gjeldende deltakelsesprosent.
+         */
         val deltidsprosent: Float?,
+        /**
+         * Gjeldende antall dager per uke.
+         */
         val dagerPerUke: Float?,
+        /**
+         * Alle registrerte deltakelsesmengder, inkludert mengder med `gyldigFraDato` frem i tid.
+         */
+        val deltakelsesmengder: List<Deltakelsesmengde>,
     ) : TiltakshistorikkV2Dto() {
         override val opphav = Opphav.TEAM_KOMET
+
+        @Serializable
+        data class Deltakelsesmengde(
+            val deltakelsesprosent: Float?,
+            val dagerPerUke: Float?,
+            val gyldigFraDato: LocalDate,
+        )
 
         @Serializable
         data class Tiltakstype(

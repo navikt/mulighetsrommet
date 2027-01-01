@@ -138,7 +138,15 @@ object TestFixtures {
             opprettetTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
             oppdatertTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
             dagerPerUke = 2.5f,
-            prosentStilling = 50f,
+            deltakelsesprosent = 50f,
+            deltakelsesmengder = listOf(
+                KometDeltaker.Deltakelsesmengde(
+                    deltakelsesprosent = 50f,
+                    dagerPerUke = 2.5f,
+                    gyldigFraDato = LocalDate.of(2022, 1, 1),
+                    opprettetTidspunkt = Instant.parse("2021-12-31T23:00:00Z"),
+                ),
+            ),
         )
 
         val EnkelAmo = KometDeltaker(
@@ -153,7 +161,15 @@ object TestFixtures {
             opprettetTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
             oppdatertTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
             dagerPerUke = 2.5f,
-            prosentStilling = 50f,
+            deltakelsesprosent = 50f,
+            deltakelsesmengder = listOf(
+                KometDeltaker.Deltakelsesmengde(
+                    deltakelsesprosent = 50f,
+                    dagerPerUke = 2.5f,
+                    gyldigFraDato = LocalDate.of(2022, 1, 1),
+                    opprettetTidspunkt = Instant.parse("2021-12-31T23:00:00Z"),
+                ),
+            ),
         )
     }
 

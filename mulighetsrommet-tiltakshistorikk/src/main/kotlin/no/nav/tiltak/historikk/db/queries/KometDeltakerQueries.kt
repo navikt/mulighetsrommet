@@ -1,5 +1,6 @@
 package no.nav.tiltak.historikk.db.queries
 
+import kotlinx.serialization.json.Json
 import kotliquery.Row
 import kotliquery.Session
 import kotliquery.queryOf
@@ -31,7 +32,8 @@ class KometDeltakerQueries(private val session: Session) {
                 opprettet_tidspunkt,
                 oppdatert_tidspunkt,
                 dager_per_uke,
-                prosent_stilling
+                deltakelsesprosent,
+                deltakelsesmengder
             ) values (
                 :id::uuid,
                 :gjennomforing_id::uuid,
@@ -44,7 +46,8 @@ class KometDeltakerQueries(private val session: Session) {
                 :opprettet_tidspunkt,
                 :oppdatert_tidspunkt,
                 :dager_per_uke,
-                :prosent_stilling
+                :deltakelsesprosent,
+                :deltakelsesmengder::jsonb
             )
             on conflict (id) do update set
                 gjennomforing_id            = excluded.gjennomforing_id,
@@ -57,7 +60,8 @@ class KometDeltakerQueries(private val session: Session) {
                 opprettet_tidspunkt         = excluded.opprettet_tidspunkt,
                 oppdatert_tidspunkt         = excluded.oppdatert_tidspunkt,
                 dager_per_uke               = excluded.dager_per_uke,
-                prosent_stilling            = excluded.prosent_stilling
+                deltakelsesprosent          = excluded.deltakelsesprosent,
+                deltakelsesmengder          = excluded.deltakelsesmengder
         """.trimIndent()
 
         val params = mapOf(
@@ -72,7 +76,10 @@ class KometDeltakerQueries(private val session: Session) {
             "opprettet_tidspunkt" to deltaker.opprettetTidspunkt,
             "oppdatert_tidspunkt" to deltaker.oppdatertTidspunkt,
             "dager_per_uke" to deltaker.dagerPerUke,
-            "prosent_stilling" to deltaker.prosentStilling,
+            "deltakelsesprosent" to deltaker.deltakelsesprosent,
+            "deltakelsesmengder" to Json.encodeToString(
+                deltaker.deltakelsesmengder.sortedWith(compareBy({ it.gyldigFraDato }, { it.opprettetTidspunkt })),
+            ),
         )
 
         session.execute(queryOf(query, params))
@@ -91,8 +98,9 @@ class KometDeltakerQueries(private val session: Session) {
                     deltaker.status_type,
                     deltaker.status_aarsak,
                     deltaker.status_opprettet_tidspunkt,
-                    deltaker.prosent_stilling,
+                    deltaker.deltakelsesprosent,
                     deltaker.dager_per_uke,
+                    deltaker.deltakelsesmengder,
                     deltaker.opprettet_tidspunkt,
                     deltaker.oppdatert_tidspunkt,
                     gjennomforing.id as gjennomforing_id,
@@ -155,7 +163,8 @@ private fun Row.toTiltakshistorikkKometDeltaker(): KometDeltaker {
         opprettetTidspunkt = localDateTime("opprettet_tidspunkt"),
         oppdatertTidspunkt = localDateTime("oppdatert_tidspunkt"),
         dagerPerUke = floatOrNull("dager_per_uke"),
-        prosentStilling = floatOrNull("prosent_stilling"),
+        deltakelsesprosent = floatOrNull("deltakelsesprosent"),
+        deltakelsesmengder = deltakelsesmengder(),
     )
 }
 
@@ -201,7 +210,18 @@ private fun Row.toTeamKometDeltakelse(): TiltakshistorikkV2Dto.TeamKometDeltakel
             deltidsprosent = floatOrNull("gjennomforing_deltidsprosent"),
         ),
         arrangor = arrangor,
-        deltidsprosent = floatOrNull("prosent_stilling"),
+        deltidsprosent = floatOrNull("deltakelsesprosent"),
         dagerPerUke = floatOrNull("dager_per_uke"),
+        deltakelsesmengder = deltakelsesmengder().map {
+            TiltakshistorikkV2Dto.TeamKometDeltakelse.Deltakelsesmengde(
+                deltakelsesprosent = it.deltakelsesprosent,
+                dagerPerUke = it.dagerPerUke,
+                gyldigFraDato = it.gyldigFraDato,
+            )
+        },
     )
+}
+
+private fun Row.deltakelsesmengder(): List<KometDeltaker.Deltakelsesmengde> {
+    return Json.decodeFromString(string("deltakelsesmengder"))
 }

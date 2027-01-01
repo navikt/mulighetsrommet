@@ -1,6 +1,7 @@
 package no.nav.tiltak.historikk.kafka.consumers
 
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -13,12 +14,11 @@ import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.tiltak.historikk.TestFixtures
 import no.nav.tiltak.historikk.databaseConfig
 import no.nav.tiltak.historikk.db.TiltakshistorikkDatabase
+import no.nav.tiltak.historikk.model.KometDeltaker
 import no.nav.tiltak.historikk.replikering.KometDeltakerReplikering
-import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 
 class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
     val database = extension(FlywayDatabaseTestListener(databaseConfig))
@@ -48,15 +48,14 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
                 opprettetTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
             ),
         ),
+        deltakelsesprosent = 50f,
+        dagerPerUke = 2.5f,
     )
 
     context("consume deltakere") {
         val db = TiltakshistorikkDatabase(database.db)
 
-        val deltakerConsumer = ReplikerAmtDeltakerEksternV1KafkaConsumer(
-            KometDeltakerReplikering(db),
-            Clock.fixed(Instant.parse("2025-01-31T23:30:00Z"), ZoneId.of("Europe/Oslo")),
-        )
+        val deltakerConsumer = ReplikerAmtDeltakerEksternV1KafkaConsumer(KometDeltakerReplikering(db))
 
         beforeEach {
             db.session {
@@ -165,85 +164,94 @@ class ReplikerAmtDeltakerEksternV1KafkaConsumerTest : FunSpec({
             }
         }
 
-        test("lagrer gjeldende deltakelsesmengde i norsk tid uavhengig av kilde") {
+        test("lagrer gjeldende deltakelsesmengde og alle deltakelsesmengder, inkludert fremtidige") {
             val deltaker = amtDeltakerEksternV1.copy(
-                kilde = AmtDeltakerEksternV1Dto.Kilde.ARENA,
                 deltakelsesmengder = listOf(
                     AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
-                        deltakelsesprosent = 75f,
-                        dagerPerUke = 3f,
-                        gyldigFraDato = LocalDate.of(2025, 2, 1),
-                        opprettetTidspunkt = LocalDateTime.of(2025, 1, 15, 12, 0),
-                    ),
-                    AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
-                        deltakelsesprosent = 90f,
-                        dagerPerUke = 4f,
+                        deltakelsesprosent = 100f,
+                        dagerPerUke = 5f,
                         gyldigFraDato = LocalDate.of(2025, 3, 1),
                         opprettetTidspunkt = LocalDateTime.of(2025, 1, 15, 12, 0),
                     ),
-                    amtDeltakerEksternV1.deltakelsesmengder.single(),
+                    AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
+                        deltakelsesprosent = 75f,
+                        dagerPerUke = null,
+                        gyldigFraDato = LocalDate.of(2025, 2, 1),
+                        opprettetTidspunkt = LocalDateTime.of(2025, 1, 15, 12, 0),
+                    ),
                 ),
+                deltakelsesprosent = 75f,
+                dagerPerUke = null,
             )
 
             deltakerConsumer.consume(deltaker.id, Json.encodeToJsonElement(deltaker))
 
             db.session {
                 val lagret = queries.kometDeltaker.get(deltaker.id).shouldNotBeNull()
-                lagret.prosentStilling shouldBe 75f
-                lagret.dagerPerUke shouldBe 3f
+                lagret.deltakelsesprosent shouldBe 75f
+                lagret.dagerPerUke.shouldBeNull()
+                lagret.deltakelsesmengder shouldBe listOf(
+                    KometDeltaker.Deltakelsesmengde(
+                        deltakelsesprosent = 75f,
+                        dagerPerUke = null,
+                        gyldigFraDato = LocalDate.of(2025, 2, 1),
+                        opprettetTidspunkt = Instant.parse("2025-01-15T11:00:00Z"),
+                    ),
+                    KometDeltaker.Deltakelsesmengde(
+                        deltakelsesprosent = 100f,
+                        dagerPerUke = 5f,
+                        gyldigFraDato = LocalDate.of(2025, 3, 1),
+                        opprettetTidspunkt = Instant.parse("2025-01-15T11:00:00Z"),
+                    ),
+                )
             }
         }
-    }
 
-    context("deltakelsesmengde") {
-        val deltaker = amtDeltakerEksternV1.copy(
-            startDato = LocalDate.of(2025, 1, 1),
-            sluttDato = LocalDate.of(2025, 3, 31),
-            deltakelsesmengder = listOf(
-                AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
-                    deltakelsesprosent = 80f,
-                    dagerPerUke = 4f,
-                    gyldigFraDato = LocalDate.of(2025, 3, 1),
-                    opprettetTidspunkt = LocalDateTime.of(2025, 1, 1, 0, 0),
-                ),
-                AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
-                    deltakelsesprosent = 50f,
-                    dagerPerUke = 2.5f,
-                    gyldigFraDato = LocalDate.of(2025, 1, 1),
-                    opprettetTidspunkt = LocalDateTime.of(2025, 1, 1, 0, 0),
-                ),
-                AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
-                    deltakelsesprosent = 100f,
-                    dagerPerUke = 5f,
-                    gyldigFraDato = LocalDate.of(2025, 4, 1),
-                    opprettetTidspunkt = LocalDateTime.of(2025, 1, 1, 0, 0),
-                ),
-            ),
-        )
+        test("erstatter lagrede deltakelsesmengder ved oppdatering") {
+            deltakerConsumer.consume(amtDeltakerEksternV1.id, Json.encodeToJsonElement(amtDeltakerEksternV1))
 
-        test("bruker første mengde før deltakelsen starter") {
-            val result = deltaker.toKometDeltaker(LocalDate.of(2024, 12, 1))
-
-            result.prosentStilling shouldBe 50f
-            result.dagerPerUke shouldBe 2.5f
-        }
-
-        test("bruker siste gjeldende mengde etter at deltakelsen er avsluttet") {
-            val result = deltaker.toKometDeltaker(LocalDate.of(2025, 5, 1))
-
-            result.prosentStilling shouldBe 80f
-            result.dagerPerUke shouldBe 4f
-        }
-
-        test("beholder ukjent prosent og dager som null") {
-            val result = deltaker.copy(
+            val oppdatertDeltaker = amtDeltakerEksternV1.copy(
+                endretTidspunkt = LocalDateTime.of(2022, 1, 2, 0, 0),
                 deltakelsesmengder = listOf(
-                    deltaker.deltakelsesmengder.first().copy(deltakelsesprosent = null, dagerPerUke = null),
+                    AmtDeltakerEksternV1Dto.DeltakelsesmengdeDto(
+                        deltakelsesprosent = 80f,
+                        dagerPerUke = 4f,
+                        gyldigFraDato = LocalDate.of(2022, 1, 2),
+                        opprettetTidspunkt = LocalDateTime.of(2022, 1, 2, 0, 0),
+                    ),
                 ),
-            ).toKometDeltaker(LocalDate.of(2025, 3, 1))
+                deltakelsesprosent = 80f,
+                dagerPerUke = 4f,
+            )
+            deltakerConsumer.consume(oppdatertDeltaker.id, Json.encodeToJsonElement(oppdatertDeltaker))
 
-            result.prosentStilling.shouldBeNull()
-            result.dagerPerUke.shouldBeNull()
+            db.session {
+                queries.kometDeltaker.get(amtDeltakerEksternV1.id).shouldNotBeNull().deltakelsesmengder shouldBe listOf(
+                    KometDeltaker.Deltakelsesmengde(
+                        deltakelsesprosent = 80f,
+                        dagerPerUke = 4f,
+                        gyldigFraDato = LocalDate.of(2022, 1, 2),
+                        opprettetTidspunkt = Instant.parse("2022-01-01T23:00:00Z"),
+                    ),
+                )
+            }
+        }
+
+        test("lagrer ikke gjeldende deltakelsesmengde når deltakelsesmengder mangler") {
+            val deltaker = amtDeltakerEksternV1.copy(
+                deltakelsesmengder = listOf(),
+                deltakelsesprosent = 75f,
+                dagerPerUke = 3f,
+            )
+
+            deltakerConsumer.consume(deltaker.id, Json.encodeToJsonElement(deltaker))
+
+            db.session {
+                val lagret = queries.kometDeltaker.get(deltaker.id).shouldNotBeNull()
+                lagret.deltakelsesprosent.shouldBeNull()
+                lagret.dagerPerUke.shouldBeNull()
+                lagret.deltakelsesmengder.shouldBeEmpty()
+            }
         }
     }
 })

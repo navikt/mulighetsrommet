@@ -351,6 +351,13 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         ),
                         deltidsprosent = 50f,
                         dagerPerUke = 2.5f,
+                        deltakelsesmengder = listOf(
+                            TiltakshistorikkV2Dto.TeamKometDeltakelse.Deltakelsesmengde(
+                                deltakelsesprosent = 50f,
+                                dagerPerUke = 2.5f,
+                                gyldigFraDato = LocalDate.of(2022, 1, 1),
+                            ),
+                        ),
                     ),
                 )
             }
@@ -364,7 +371,7 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                     personIdent = "99999999999",
                     startDato = null,
                     sluttDato = null,
-                    prosentStilling = null,
+                    deltakelsesprosent = null,
                     dagerPerUke = null,
                 )
 
