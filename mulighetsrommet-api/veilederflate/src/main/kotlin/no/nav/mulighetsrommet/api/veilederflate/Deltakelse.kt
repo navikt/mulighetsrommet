@@ -77,6 +77,18 @@ sealed class Deltakelse {
         override val tittel: String,
         override val status: DeltakelseStatus,
     ) : Deltakelse()
+
+    @Serializable
+    @SerialName("EKSPERTBISTAND")
+    data class EkspertbistandDeltakelse(
+        @Serializable(with = UUIDSerializer::class)
+        override val id: UUID,
+        override val tilstand: DeltakelseTilstand,
+        override val tiltakstype: DeltakelseTiltakstype,
+        override val periode: DeltakelsePeriode,
+        override val tittel: String,
+        override val status: DeltakelseStatus,
+    ) : Deltakelse()
 }
 
 @Serializable

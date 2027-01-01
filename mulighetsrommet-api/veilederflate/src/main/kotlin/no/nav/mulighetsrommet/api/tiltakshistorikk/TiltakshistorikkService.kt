@@ -23,7 +23,7 @@ import no.nav.mulighetsrommet.model.DeltakerStatusType
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.tokenprovider.AccessType
 import no.nav.tiltak.historikk.TiltakshistorikkClient
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
@@ -102,13 +102,14 @@ class TiltakshistorikkService(
      * Ideelt sett hadde vi bare mappet disse komet deltakelsene fra tiltakshistorikken
      * Se [TiltakshistorikkService.getDeltakelserKomet]
      */
-    private fun toDeltakelse(it: TiltakshistorikkV1Dto): Deltakelse? = when (it) {
-        is TiltakshistorikkV1Dto.ArenaDeltakelse -> toDeltakelse(it)
-        is TiltakshistorikkV1Dto.TeamKometDeltakelse -> null
-        is TiltakshistorikkV1Dto.TeamTiltakAvtale -> toDeltakelse(it)
+    private fun toDeltakelse(it: TiltakshistorikkV2Dto): Deltakelse? = when (it) {
+        is TiltakshistorikkV2Dto.ArenaDeltakelse -> toDeltakelse(it)
+        is TiltakshistorikkV2Dto.TeamKometDeltakelse -> null
+        is TiltakshistorikkV2Dto.TeamTiltakAvtale -> toDeltakelse(it)
+        is TiltakshistorikkV2Dto.EkspertbistandDeltakelse -> toDeltakelse(it)
     }
 
-    private fun toDeltakelse(deltakelse: TiltakshistorikkV1Dto.ArenaDeltakelse): Deltakelse {
+    private fun toDeltakelse(deltakelse: TiltakshistorikkV2Dto.ArenaDeltakelse): Deltakelse {
         return Deltakelse.ArenaDeltakelse(
             id = deltakelse.id,
             periode = DeltakelsePeriode(
@@ -125,8 +126,25 @@ class TiltakshistorikkService(
         )
     }
 
-    private fun toDeltakelse(deltakelse: TiltakshistorikkV1Dto.TeamTiltakAvtale): Deltakelse {
+    private fun toDeltakelse(deltakelse: TiltakshistorikkV2Dto.TeamTiltakAvtale): Deltakelse {
         return Deltakelse.TiltakArbeidsgiverDeltakelse(
+            id = deltakelse.id,
+            periode = DeltakelsePeriode(
+                startDato = deltakelse.startDato,
+                sluttDato = deltakelse.sluttDato,
+            ),
+            status = DeltakelseStatus(
+                type = getStatusDataElement(deltakelse.status),
+                aarsak = null,
+            ),
+            tittel = deltakelse.tittel,
+            tiltakstype = DeltakelseTiltakstype(deltakelse.tiltakstype.navn),
+            tilstand = getTilstand(deltakelse.status),
+        )
+    }
+
+    private fun toDeltakelse(deltakelse: TiltakshistorikkV2Dto.EkspertbistandDeltakelse): Deltakelse {
+        return Deltakelse.EkspertbistandDeltakelse(
             id = deltakelse.id,
             periode = DeltakelsePeriode(
                 startDato = deltakelse.startDato,
@@ -265,43 +283,71 @@ private fun getTilstand(type: DeltakerStatusType): DeltakelseTilstand = when (ty
     -> DeltakelseTilstand.AVSLUTTET
 }
 
-private fun getTilstand(status: TiltakshistorikkV1Dto.TeamTiltakAvtale.Status): DeltakelseTilstand = when (status) {
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.PAABEGYNT,
+private fun getTilstand(status: TiltakshistorikkV2Dto.TeamTiltakAvtale.Status): DeltakelseTilstand = when (status) {
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.PAABEGYNT,
     -> DeltakelseTilstand.KLADD
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.MANGLER_GODKJENNING,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.MANGLER_GODKJENNING,
     -> DeltakelseTilstand.UTKAST
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.KLAR_FOR_OPPSTART,
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.KLAR_FOR_OPPSTART,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
     -> DeltakelseTilstand.AKTIV
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.AVSLUTTET,
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.AVBRUTT,
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.ANNULLERT,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.AVSLUTTET,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.AVBRUTT,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.ANNULLERT,
     -> DeltakelseTilstand.AVSLUTTET
 }
 
-private fun getStatusDataElement(status: TiltakshistorikkV1Dto.TeamTiltakAvtale.Status): DataElement.Status = when (status) {
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.PAABEGYNT,
+private fun getStatusDataElement(status: TiltakshistorikkV2Dto.TeamTiltakAvtale.Status): DataElement.Status = when (status) {
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.PAABEGYNT,
     -> DataElement.Status("Påbegynt", DataElement.Status.Variant.WARNING)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.MANGLER_GODKJENNING,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.MANGLER_GODKJENNING,
     -> DataElement.Status("Mangler godkjenning", DataElement.Status.Variant.INFO)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.KLAR_FOR_OPPSTART,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.KLAR_FOR_OPPSTART,
     -> DataElement.Status("Klar for oppstart", DataElement.Status.Variant.INFO)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.GJENNOMFORES,
     -> DataElement.Status("Gjennomføres", DataElement.Status.Variant.BLANK)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.AVSLUTTET,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.AVSLUTTET,
     -> DataElement.Status("Avsluttet", DataElement.Status.Variant.ALT_1)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.AVBRUTT,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.AVBRUTT,
     -> DataElement.Status("Avbrutt", DataElement.Status.Variant.NEUTRAL)
 
-    TiltakshistorikkV1Dto.TeamTiltakAvtale.Status.ANNULLERT,
+    TiltakshistorikkV2Dto.TeamTiltakAvtale.Status.ANNULLERT,
+    -> DataElement.Status("Annullert", DataElement.Status.Variant.NEUTRAL)
+}
+
+private fun getTilstand(status: TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status): DeltakelseTilstand = when (status) {
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.KLAR_FOR_OPPSTART,
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.GJENNOMFORES,
+    -> DeltakelseTilstand.AKTIV
+
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.AVSLUTTET,
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.AVBRUTT,
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.ANNULLERT,
+    -> DeltakelseTilstand.AVSLUTTET
+}
+
+private fun getStatusDataElement(status: TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status): DataElement.Status = when (status) {
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.KLAR_FOR_OPPSTART,
+    -> DataElement.Status("Klar for oppstart", DataElement.Status.Variant.INFO)
+
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.GJENNOMFORES,
+    -> DataElement.Status("Gjennomføres", DataElement.Status.Variant.BLANK)
+
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.AVSLUTTET,
+    -> DataElement.Status("Avsluttet", DataElement.Status.Variant.ALT_1)
+
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.AVBRUTT,
+    -> DataElement.Status("Avbrutt", DataElement.Status.Variant.NEUTRAL)
+
+    TiltakshistorikkV2Dto.EkspertbistandDeltakelse.Status.ANNULLERT,
     -> DataElement.Status("Annullert", DataElement.Status.Variant.NEUTRAL)
 }
 

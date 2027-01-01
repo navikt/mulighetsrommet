@@ -1,7 +1,7 @@
 {
   "request": {
     "method": "POST",
-    "urlPathPattern": "/api/v1/historikk"
+    "urlPathPattern": "/api/v2/historikk"
   },
   "response": {
     "status": 200,

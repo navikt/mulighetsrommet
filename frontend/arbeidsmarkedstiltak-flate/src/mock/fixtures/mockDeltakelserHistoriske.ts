@@ -47,6 +47,20 @@ export const deltakelserHistoriske: Deltakelse[] = [
     periode: { startDato: null, sluttDato: null },
   },
   {
+    type: "EKSPERTBISTAND",
+    tittel: "Ekspertbistand hos Fretex AS",
+    tiltakstype: {
+      navn: "Ekspertbistand",
+    },
+    id: window.crypto.randomUUID(),
+    status: {
+      type: { value: "Avsluttet", variant: DataElementStatusVariant.ALT_1, description: null },
+      aarsak: null,
+    },
+    tilstand: DeltakelseTilstand.AVSLUTTET,
+    periode: { startDato: "2024-03-01", sluttDato: "2024-06-30" },
+  },
+  {
     type: "TILTAKSADMINISTRASJON",
     tittel: "Oppfølging hos Muligheter AS",
     tiltakstype: {

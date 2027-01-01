@@ -39,13 +39,13 @@ class TiltakshistorikkTest : FunSpec({
     }
 
     val db by lazy { TiltakshistorikkDatabase(database.db) }
-    val request = TiltakshistorikkV1Request(listOf(NorskIdent("10101010100")))
+    val request = TiltakshistorikkV2Request(listOf(NorskIdent("10101010100")))
     val readClaims = mapOf("roles" to TiltakshistorikkReadRoles)
 
     context("tilgangskontroll") {
         test("unauthorized når token mangler") {
             withTestApplication(oauth) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     contentType(ContentType.Application.Json)
                     setBody(request)
                 }
@@ -56,7 +56,7 @@ class TiltakshistorikkTest : FunSpec({
 
         test("unauthorized når riktige roles mangler") {
             withTestApplication(oauth) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = mapOf("roles" to listOf(ACCESS_AS_APPLICATION))).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
@@ -86,10 +86,10 @@ class TiltakshistorikkTest : FunSpec({
             }
 
             val responseBody = withTestApplication(oauth) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
-                    setBody(TiltakshistorikkV1Request(listOf(NorskIdent("22345623456"))))
+                    setBody(TiltakshistorikkV2Request(listOf(NorskIdent("22345623456"))))
                 }
 
                 response.status shouldBe HttpStatusCode.OK
@@ -104,7 +104,7 @@ class TiltakshistorikkTest : FunSpec({
             }
 
             val responseBody = withTestApplication(oauth) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
@@ -122,7 +122,7 @@ class TiltakshistorikkTest : FunSpec({
             }
 
             val responseBody = withTestApplication(oauth) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
@@ -146,7 +146,7 @@ class TiltakshistorikkTest : FunSpec({
             )
 
             val responseBody = withTestApplication(oauth, config = config) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
@@ -156,6 +156,52 @@ class TiltakshistorikkTest : FunSpec({
                 response.bodyAsText().prettyPrintJson()
             }
             expectSelfie(responseBody).toMatchDisk()
+        }
+
+        test("returnerer Ekspertbistand-deltakelse som JSON") {
+            db.session {
+                queries.tiltakstype.upsert(TestFixtures.Tiltakstype.Ekspertbistand)
+                queries.ekspertbistandDeltakelse.upsert(TestFixtures.Ekspertbistand.Deltakelse)
+            }
+
+            val responseBody = withTestApplication(oauth) {
+                val response = client.post("/api/v2/historikk") {
+                    bearerAuth(oauth.issueToken(claims = readClaims).serialize())
+                    contentType(ContentType.Application.Json)
+                    setBody(request)
+                }
+
+                response.status shouldBe HttpStatusCode.OK
+                response.bodyAsText().prettyPrintJson()
+            }
+            expectSelfie(responseBody).toMatchDisk()
+        }
+    }
+
+    context("v1") {
+        test("returnerer historikk uten deltakelser fra Ekspertbistand") {
+            db.session {
+                queries.virksomhet.upsert(TestFixtures.Virksomhet.Arrangor)
+                queries.virksomhet.upsert(TestFixtures.Virksomhet.Arbeidsgiver)
+                queries.tiltakstype.upsert(TestFixtures.Tiltakstype.EnkelAmo)
+                queries.tiltakstype.upsert(TestFixtures.Tiltakstype.Ekspertbistand)
+                queries.arenaGjennomforing.upsert(TestFixtures.ArenaGjennomforing.EnkelAmo)
+                queries.arenaDeltaker.upsertArenaDeltaker(TestFixtures.ArenaDeltaker.EnkelAmo)
+                queries.ekspertbistandDeltakelse.upsert(TestFixtures.Ekspertbistand.Deltakelse)
+            }
+
+            withTestApplication(oauth) {
+                val response = client.post("/api/v1/historikk") {
+                    bearerAuth(oauth.issueToken(claims = readClaims).serialize())
+                    contentType(ContentType.Application.Json)
+                    setBody(TiltakshistorikkV1Request(listOf(NorskIdent("10101010100"))))
+                }
+
+                response.status shouldBe HttpStatusCode.OK
+                response.body<TiltakshistorikkV1Response>().historikk.map { it.id } shouldBe listOf(
+                    TestFixtures.ArenaDeltaker.EnkelAmo.id,
+                )
+            }
         }
     }
 
@@ -184,14 +230,14 @@ class TiltakshistorikkTest : FunSpec({
             )
 
             withTestApplication(oauth, config = config) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
                 }
 
                 response.status shouldBe HttpStatusCode.OK
-                response.body<TiltakshistorikkV1Response>().historikk shouldMatchExactlyIds listOf(
+                response.body<TiltakshistorikkV2Response>().historikk shouldMatchExactlyIds listOf(
                     TestFixtures.ArenaDeltaker.EnkelAmo.id,
                 )
             }
@@ -209,14 +255,14 @@ class TiltakshistorikkTest : FunSpec({
             )
 
             withTestApplication(oauth, config = config) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
                 }
 
                 response.status shouldBe HttpStatusCode.OK
-                response.body<TiltakshistorikkV1Response>().historikk shouldMatchExactlyIds listOf(
+                response.body<TiltakshistorikkV2Response>().historikk shouldMatchExactlyIds listOf(
                     TestFixtures.Deltaker.EnkelAmo.id,
                 )
             }
@@ -234,14 +280,14 @@ class TiltakshistorikkTest : FunSpec({
             )
 
             withTestApplication(oauth, config = config) {
-                val response = client.post("/api/v1/historikk") {
+                val response = client.post("/api/v2/historikk") {
                     bearerAuth(oauth.issueToken(claims = readClaims).serialize())
                     contentType(ContentType.Application.Json)
                     setBody(request)
                 }
 
                 response.status shouldBe HttpStatusCode.OK
-                response.body<TiltakshistorikkV1Response>().historikk shouldMatchExactlyIds listOf(
+                response.body<TiltakshistorikkV2Response>().historikk shouldMatchExactlyIds listOf(
                     TestFixtures.Avtale.Arbeidstrening.avtaleId,
                 )
             }

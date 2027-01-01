@@ -5,6 +5,7 @@ import no.nav.mulighetsrommet.database.Database
 import no.nav.tiltak.historikk.db.queries.ArbeidsgiverAvtaleQueries
 import no.nav.tiltak.historikk.db.queries.ArenaDeltakerQueries
 import no.nav.tiltak.historikk.db.queries.ArenaGjennomforingQueries
+import no.nav.tiltak.historikk.db.queries.EkspertbistandDeltakelseQueries
 import no.nav.tiltak.historikk.db.queries.GjennomforingQueries
 import no.nav.tiltak.historikk.db.queries.KometDeltakerQueries
 import no.nav.tiltak.historikk.db.queries.TiltakstypeQueries
@@ -43,5 +44,6 @@ class QueryContext(val session: Session) {
         val arenaDeltaker = ArenaDeltakerQueries(session)
         val virksomhet = VirksomhetQueries(session)
         val arbeidsgiverAvtale = ArbeidsgiverAvtaleQueries(session)
+        val ekspertbistandDeltakelse = EkspertbistandDeltakelseQueries(session)
     }
 }

@@ -19,6 +19,7 @@ import no.nav.mulighetsrommet.ktor.plugins.configureMonitoring
 import no.nav.tiltak.historikk.db.TiltakshistorikkDatabase
 import no.nav.tiltak.historikk.kafka.consumers.ReplikerAmtDeltakerEksternV1KafkaConsumer
 import no.nav.tiltak.historikk.kafka.consumers.ReplikerAmtVirksomheterV1KafkaConsumer
+import no.nav.tiltak.historikk.kafka.consumers.ReplikerEkspertbistandDeltakelseKafkaConsumer
 import no.nav.tiltak.historikk.kafka.consumers.ReplikerSisteTiltaksgjennomforingerV2KafkaConsumer
 import no.nav.tiltak.historikk.kafka.consumers.ReplikerSisteTiltakstyperV3KafkaConsumer
 import no.nav.tiltak.historikk.kafka.consumers.ReplikerTiltakAvtaleKafkaConsumer
@@ -28,6 +29,7 @@ import no.nav.tiltak.historikk.plugins.configureSerialization
 import no.nav.tiltak.historikk.replikering.ArbeidsgiverAvtaleReplikering
 import no.nav.tiltak.historikk.replikering.ArenaDeltakerReplikering
 import no.nav.tiltak.historikk.replikering.ArenaGjennomforingReplikering
+import no.nav.tiltak.historikk.replikering.EkspertbistandDeltakelseReplikering
 import no.nav.tiltak.historikk.replikering.GjennomforingReplikering
 import no.nav.tiltak.historikk.replikering.KometDeltakerReplikering
 import no.nav.tiltak.historikk.replikering.TiltakstypeReplikering
@@ -123,6 +125,9 @@ fun Application.configureKafka(
         config.consumers.replikerAmtVirksomhet to ReplikerAmtVirksomheterV1KafkaConsumer(virksomheter),
         config.consumers.replikerTiltakAvtale to ReplikerTiltakAvtaleKafkaConsumer(
             ArbeidsgiverAvtaleReplikering(db),
+        ),
+        config.consumers.replikerEkspertbistandDeltakelser to ReplikerEkspertbistandDeltakelseKafkaConsumer(
+            EkspertbistandDeltakelseReplikering(db),
         ),
     )
 

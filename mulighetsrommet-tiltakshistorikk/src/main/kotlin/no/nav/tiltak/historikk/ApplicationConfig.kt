@@ -77,4 +77,9 @@ data class KafkaConsumers(
         topic = "arbeidsgiver.tiltak-avtale-hendelse-compact",
         consumerProperties = KafkaPropertiesPreset.aivenDefaultConsumerProperties("tiltakshistorikk.tiltak-avtale.v1"),
     ),
+    val replikerEkspertbistandDeltakelser: KafkaTopicConsumer.Config = KafkaTopicConsumer.Config(
+        id = "repliker-ekspertbistand-deltakelser",
+        topic = "fager.ekspertbistand.deltakelser-v1",
+        consumerProperties = KafkaPropertiesPreset.aivenDefaultConsumerProperties("tiltakshistorikk.ekspertbistand-deltakelser.v1"),
+    ),
 )

@@ -8,7 +8,7 @@ import no.nav.mulighetsrommet.model.ArenaDeltakerStatus
 import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.tiltak.historikk.TiltakshistorikkArenaDeltaker
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto
 import no.nav.tiltak.historikk.util.Tiltaksnavn
 import org.intellij.lang.annotations.Language
 import java.util.UUID
@@ -72,7 +72,7 @@ class ArenaDeltakerQueries(private val session: Session) {
 
     fun getArenaHistorikk(
         identer: List<NorskIdent>,
-    ): List<TiltakshistorikkV1Dto.ArenaDeltakelse> {
+    ): List<TiltakshistorikkV2Dto.ArenaDeltakelse> {
         @Language("PostgreSQL")
         val query = """
                 select
@@ -122,24 +122,24 @@ class ArenaDeltakerQueries(private val session: Session) {
     }
 }
 
-private fun Row.toArenaDeltakelse(): TiltakshistorikkV1Dto.ArenaDeltakelse {
-    val tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
+private fun Row.toArenaDeltakelse(): TiltakshistorikkV2Dto.ArenaDeltakelse {
+    val tiltakstype = TiltakshistorikkV2Dto.ArenaDeltakelse.Tiltakstype(
         tiltakskode = string("tiltakstype_tiltakskode"),
         navn = string("tiltakstype_navn"),
     )
-    val arrangor = TiltakshistorikkV1Dto.Arrangor(
+    val arrangor = TiltakshistorikkV2Dto.Arrangor(
         hovedenhet = stringOrNull("arrangor_hovedenhet_organisasjonsnummer")?.let {
-            TiltakshistorikkV1Dto.Virksomhet(
+            TiltakshistorikkV2Dto.Virksomhet(
                 organisasjonsnummer = Organisasjonsnummer(it),
                 navn = stringOrNull("arrangor_hovedenhet_navn"),
             )
         },
-        underenhet = TiltakshistorikkV1Dto.Virksomhet(
+        underenhet = TiltakshistorikkV2Dto.Virksomhet(
             organisasjonsnummer = Organisasjonsnummer(string("arrangor_organisasjonsnummer")),
             navn = stringOrNull("arrangor_navn"),
         ),
     )
-    return TiltakshistorikkV1Dto.ArenaDeltakelse(
+    return TiltakshistorikkV2Dto.ArenaDeltakelse(
         norskIdent = NorskIdent(string("norsk_ident")),
         id = uuid("id"),
         arenaId = int("arena_deltaker_id"),
@@ -150,7 +150,7 @@ private fun Row.toArenaDeltakelse(): TiltakshistorikkV1Dto.ArenaDeltakelse {
         oppdatertTidspunkt = instant("oppdatert_tidspunkt"),
         tittel = Tiltaksnavn.hosTitleCaseVirksomhet(tiltakstype.navn, arrangor.underenhet.navn),
         tiltakstype = tiltakstype,
-        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
             id = uuid("gjennomforing_id"),
             navn = stringOrNull("gjennomforing_navn"),
             deltidsprosent = floatOrNull("gjennomforing_deltidsprosent"),

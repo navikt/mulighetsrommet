@@ -12,7 +12,7 @@ import no.nav.mulighetsrommet.model.NorskIdent
 import no.nav.mulighetsrommet.model.Organisasjonsnummer
 import no.nav.tiltak.historikk.TestFixtures
 import no.nav.tiltak.historikk.TiltakshistorikkArenaDeltaker
-import no.nav.tiltak.historikk.TiltakshistorikkV1Dto
+import no.nav.tiltak.historikk.TiltakshistorikkV2Dto
 import no.nav.tiltak.historikk.databaseConfig
 import no.nav.tiltak.historikk.model.Virksomhet
 import java.time.Instant
@@ -135,7 +135,7 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                 queries.arenaDeltaker.getArenaHistorikk(
                     identer = listOf(NorskIdent("12345678910")),
                 ) shouldContainExactlyInAnyOrder listOf(
-                    TiltakshistorikkV1Dto.ArenaDeltakelse(
+                    TiltakshistorikkV2Dto.ArenaDeltakelse(
                         id = mentorArenaDeltakelse.id,
                         arenaId = 2,
                         norskIdent = NorskIdent("12345678910"),
@@ -145,21 +145,21 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         oppdatertTidspunkt = Instant.parse("2023-12-31T23:00:00Z"),
                         tittel = "Mentor hos Arrangør",
                         status = ArenaDeltakerStatus.GJENNOMFORES,
-                        tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
+                        tiltakstype = TiltakshistorikkV2Dto.ArenaDeltakelse.Tiltakstype(
                             tiltakskode = "MENTOR",
                             navn = "Mentor",
                         ),
-                        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+                        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
                             id = arenaMentor.id,
                             navn = "Mentortiltak hos Joblearn",
                             deltidsprosent = 100f,
                         ),
-                        arrangor = TiltakshistorikkV1Dto.Arrangor(
-                            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(
+                        arrangor = TiltakshistorikkV2Dto.Arrangor(
+                            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 hovedenhet.organisasjonsnummer,
                                 hovedenhet.navn,
                             ),
-                            underenhet = TiltakshistorikkV1Dto.Virksomhet(
+                            underenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 underenhet.organisasjonsnummer,
                                 underenhet.navn,
                             ),
@@ -167,7 +167,7 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         deltidsprosent = 100f,
                         dagerPerUke = 5f,
                     ),
-                    TiltakshistorikkV1Dto.ArenaDeltakelse(
+                    TiltakshistorikkV2Dto.ArenaDeltakelse(
                         id = arbeidstreningArenaDeltakelse.id,
                         arenaId = 1,
                         norskIdent = NorskIdent("12345678910"),
@@ -177,21 +177,21 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         opprettetTidspunkt = Instant.parse("2023-12-31T23:00:00Z"),
                         oppdatertTidspunkt = Instant.parse("2023-12-31T23:00:00Z"),
                         tittel = "Arbeidstrening hos Arrangør",
-                        tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
+                        tiltakstype = TiltakshistorikkV2Dto.ArenaDeltakelse.Tiltakstype(
                             tiltakskode = "ARBTREN",
                             navn = "Arbeidstrening",
                         ),
-                        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+                        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
                             id = arenaArbeidstrening.id,
                             navn = "Arbeidstrening hos Fretex",
                             deltidsprosent = 80f,
                         ),
-                        arrangor = TiltakshistorikkV1Dto.Arrangor(
-                            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(
+                        arrangor = TiltakshistorikkV2Dto.Arrangor(
+                            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 hovedenhet.organisasjonsnummer,
                                 hovedenhet.navn,
                             ),
-                            underenhet = TiltakshistorikkV1Dto.Virksomhet(
+                            underenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 underenhet.organisasjonsnummer,
                                 underenhet.navn,
                             ),
@@ -206,7 +206,7 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                 queries.arenaDeltaker.getArenaHistorikk(
                     identer = listOf(NorskIdent("12345678910")),
                 ) shouldBe listOf(
-                    TiltakshistorikkV1Dto.ArenaDeltakelse(
+                    TiltakshistorikkV2Dto.ArenaDeltakelse(
                         id = arbeidstreningArenaDeltakelse.id,
                         arenaId = 1,
                         norskIdent = NorskIdent("12345678910"),
@@ -216,21 +216,21 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         opprettetTidspunkt = Instant.parse("2023-12-31T23:00:00Z"),
                         oppdatertTidspunkt = Instant.parse("2023-12-31T23:00:00Z"),
                         tittel = "Arbeidstrening hos Arrangør",
-                        tiltakstype = TiltakshistorikkV1Dto.ArenaDeltakelse.Tiltakstype(
+                        tiltakstype = TiltakshistorikkV2Dto.ArenaDeltakelse.Tiltakstype(
                             tiltakskode = "ARBTREN",
                             navn = "Arbeidstrening",
                         ),
-                        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+                        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
                             id = arenaArbeidstrening.id,
                             navn = "Arbeidstrening hos Fretex",
                             deltidsprosent = 80f,
                         ),
-                        arrangor = TiltakshistorikkV1Dto.Arrangor(
-                            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(
+                        arrangor = TiltakshistorikkV2Dto.Arrangor(
+                            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 hovedenhet.organisasjonsnummer,
                                 hovedenhet.navn,
                             ),
-                            underenhet = TiltakshistorikkV1Dto.Virksomhet(
+                            underenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 underenhet.organisasjonsnummer,
                                 underenhet.navn,
                             ),
@@ -317,7 +317,7 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                 queries.kometDeltaker.getKometHistorikk(
                     identer = listOf(NorskIdent(kometDeltaker.personIdent)),
                 ) shouldBe listOf(
-                    TiltakshistorikkV1Dto.TeamKometDeltakelse(
+                    TiltakshistorikkV2Dto.TeamKometDeltakelse(
                         id = kometDeltaker.id,
                         norskIdent = NorskIdent("10101010100"),
                         startDato = null,
@@ -325,26 +325,26 @@ class TiltakshistorikkDatabaseTest : FunSpec({
                         opprettetTidspunkt = Instant.parse("2021-12-31T23:00:00Z"),
                         oppdatertTidspunkt = Instant.parse("2021-12-31T23:00:00Z"),
                         tittel = "Arbeidsmarkedsopplæring (gruppe) hos Arrangør Foretak",
-                        status = TiltakshistorikkV1Dto.TeamKometDeltakelse.Status(
+                        status = TiltakshistorikkV2Dto.TeamKometDeltakelse.Status(
                             type = DeltakerStatusType.VENTER_PA_OPPSTART,
                             aarsak = null,
                             opprettetTidspunkt = LocalDateTime.of(2022, 1, 1, 0, 0),
                         ),
-                        tiltakstype = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakstype(
-                            tiltakskode = TiltakshistorikkV1Dto.TeamKometDeltakelse.Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
+                        tiltakstype = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakstype(
+                            tiltakskode = TiltakshistorikkV2Dto.TeamKometDeltakelse.Tiltakskode.GRUPPE_ARBEIDSMARKEDSOPPLAERING,
                             navn = "Arbeidsmarkedsopplæring (gruppe)",
                         ),
-                        gjennomforing = TiltakshistorikkV1Dto.Gjennomforing(
+                        gjennomforing = TiltakshistorikkV2Dto.Gjennomforing(
                             id = gruppeAmo.id,
                             navn = gruppeAmo.navn,
                             deltidsprosent = 80f,
                         ),
-                        arrangor = TiltakshistorikkV1Dto.Arrangor(
-                            hovedenhet = TiltakshistorikkV1Dto.Virksomhet(
+                        arrangor = TiltakshistorikkV2Dto.Arrangor(
+                            hovedenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 hovedenhet.organisasjonsnummer,
                                 hovedenhet.navn,
                             ),
-                            underenhet = TiltakshistorikkV1Dto.Virksomhet(
+                            underenhet = TiltakshistorikkV2Dto.Virksomhet(
                                 underenhet.organisasjonsnummer,
                                 underenhet.navn,
                             ),
